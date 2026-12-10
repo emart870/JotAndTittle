@@ -47,6 +47,8 @@
             </div>
             <div class="stk-gloss" th:text="${w.gloss}">loved</div>
             <div class="stk-strongs"><th:block th:replace="~{layouts :: headStrongs(${w})}"></th:block></div>
+            <button type="button" class="stk-up" th:if="${ids}" data-back-up title="Back up to the verse"
+                    aria-label="Back up to the verse"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1 15 13H1z"/></svg></button>
         </header>
         <div class="stk-body">
             <div class="stk-titles lay-part" th:classappend="${#lists.isEmpty(w.pieces)} ? '' : 'has-piece'" aria-hidden="true">
@@ -76,7 +78,8 @@
 
 <!-- ===================================================================== 4. Reading line
      The verse first, word by word in reading order (right to left for Hebrew) like a printed interlinear: Strong's
-     number, the word, how to say it and its English. Click a word to go to its grammar, listed below.
+     number, the word, how to say it and its English. Click a Strong's number for its page (/strongs/...), anywhere
+     else on a word to go to its grammar, listed below; the ▲ button on a word's grammar goes back up (grammar.js).
      The word's main Strong's number has a (hidden) tick box: with "Search Multiple Words" on, clicking a word ticks it,
      and the picked words can be searched for together (wordPick below; grammar.js). -->
 <div th:fragment="reading(words, book, lxx, ids)" class="lay-reading">
@@ -88,10 +91,12 @@
 <div th:fragment="readingLine(words, book, lxx, ids)" class="rl-line" th:dir="${book.oldTestament and !lxx} ? 'rtl' : null">
         <div class="rl-word" th:each="w : ${words}">
             <span class="rl-nums" dir="ltr">
-                <th:block th:if="${#lists.isEmpty(w.pieces)}"><span th:each="t : ${w.prefixes}" th:text="${t.display}">H9001</span><th:block
+                <th:block th:if="${#lists.isEmpty(w.pieces)}"><a class="rl-num" th:each="t : ${w.prefixes}" th:href="@{/strongs/{n}(n=${t.display})}"
+                        th:text="${t.display}" th:title="'Open ' + ${t.display}">H9001</a><th:block
                         th:if="${w.main}"><label th:replace="~{layouts :: pick(${w.main}, ${w})}"></label></th:block></th:block>
                 <th:block th:each="pc : ${w.pieces}" th:if="${pc.tag}"><th:block th:if="${pc.tag == w.main}"><label
-                        th:replace="~{layouts :: pick(${pc.tag}, ${w})}"></label></th:block><span th:unless="${pc.tag == w.main}" th:text="${pc.tag.display}">H9003</span></th:block>
+                        th:replace="~{layouts :: pick(${pc.tag}, ${w})}"></label></th:block><a class="rl-num" th:unless="${pc.tag == w.main}" th:href="@{/strongs/{n}(n=${pc.tag.display})}"
+                        th:text="${pc.tag.display}" th:title="'Open ' + ${pc.tag.display}">H9003</a></th:block>
             </span>
             <button type="button" class="rl-go" th:attr="data-goto=${ids} + '-' + ${w.position}" title="Show this word's grammar">
                 <span class="rl-original" th:title="${w.lemmaTitle}" th:lang="${book.oldTestament and !lxx} ? 'he' : 'grc'" th:text="${w.original}">ἠγάπησεν</span>
@@ -105,8 +110,8 @@
      whole word is clicked instead, with "Search Multiple Words" on. -->
 <label th:fragment="pick(t, w)" class="rl-pick"><input
         type="checkbox" class="rl-check" th:value="${t.display}"
-        th:attr="aria-label='Pick ' + ${t.display} + (${w.gloss} ? ' (' + ${w.gloss} + ')' : '') + ' for the word search'"><span
-        th:text="${t.display}">G25</span></label>
+        th:attr="aria-label='Pick ' + ${t.display} + (${w.gloss} ? ' (' + ${w.gloss} + ')' : '') + ' for the word search'"><span><a
+        class="rl-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}" th:title="'Open ' + ${t.display}">G25</a></span></label>
 
 <!-- The bar that appears at the foot of the window once a word is picked: the picked numbers, how many verses apart
      they may be, and a button that opens the word search (/word-search) with them. The range's top (20) is

@@ -84,7 +84,8 @@ Give this file to a new session as its starting context. Read `README.md` too: i
   - `.hl-off body:not(.keep-colours) .hl` holds the rules for when colour coding is turned off.
   - The switch (`.hl-switch`) is plain gold (`--accent`), with no rainbow.
 - **`static/grammar.js`:**
-  - Reading line: clicking a word (or Enter / Space) scrolls to its grammar and flashes it (`data-goto`).
+  - Reading line: the Strong's numbers on the line are links (`a.rl-num`, inside `label.rl-pick` for the main number, which keeps `pointer-events: auto` though the label has none) to `/strongs/...`. A click anywhere else in a word's box (`.rl-word`), or Enter / Space on its `button.rl-go`, scrolls to its grammar and flashes it (`data-goto`).
+  - And back: the ▲ button in each word's grammar header (`button.stk-up[data-back-up]`, in `layouts :: stacked` when it has ids) scrolls up to the section's `.grammar-head` ("Greek Interlinear"), just below the sticky header (its real height, taller on phones), and flashes the word in the line (`.rl-word.flash`). The user first had "click anywhere in the grammar" and replaced it with this button. In Search Multiple Words mode, a click on the number picks the word instead (the capture handler cancels the link).
   - Hover rings link a grammar piece to its words in "What it means" (same `data-slot`, same row).
   - The persistent Colour coding switch uses localStorage key `bibleStudy.grammarColours = 'off'`.
   - An inline script in the `fragments.html` head sets `html.hl-off` before the page draws.

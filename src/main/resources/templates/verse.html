@@ -36,8 +36,9 @@
 
         <section class="grammar-detail">
             <div th:replace="~{:: interlinearHead(${book.language} + ' Interlinear')}"></div>
-            <p class="hint">Click a word to go to its grammar below; there, click a Strong's number to see what the word
-                means and every place it appears. Point at a word to see its dictionary form. Turn on <strong>Search Multiple
+            <p class="hint">Click a word to go to its grammar below, or click its Strong's number to see what the word
+                means and every place it appears. The ▲ button on a word's grammar brings you back up to the verse.
+                Point at a word to see its dictionary form. Turn on <strong>Search Multiple
                 Words</strong>, then click words to pick them and find the verses where they appear together.</p>
             <th:block th:if="${book.oldTestament}">
                 <p class="hint">Hebrew often joins small words onto the main word (like “and”, “the”, “in”, or “his”), so one word can have several parts.</p>
@@ -56,8 +57,9 @@
         <section class="grammar-detail">
             <div th:replace="~{:: interlinearHead('Greek Interlinear (LXX)')}"></div>
             <p class="hint">The Septuagint (LXX) is the ancient Greek translation of the Old Testament, often quoted in the New Testament.
-                Its verse numbers sometimes differ from English Bibles. Click a word to go to its grammar below; there, click a
-                Strong's number to see what the word means and every place it appears. Point at a word to see its dictionary form.
+                Its verse numbers sometimes differ from English Bibles. Click a word to go to its grammar below, or click its
+                Strong's number to see what the word means and every place it appears. The ▲ button on a word's grammar
+                brings you back up to the verse. Point at a word to see its dictionary form.
                 Turn on <strong>Search Multiple Words</strong>, then click words to pick them and find the verses where they appear together.</p>
             <p th:if="${#lists.isEmpty(lxxVerses)}" class="muted">The LXX has no verse matching this one.</p>
 

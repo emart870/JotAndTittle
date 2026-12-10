@@ -33,7 +33,8 @@
         show();
     });
     show();
-    // The reading line: a word (click, or Enter / Space) goes to its grammar below and lights it up for a moment.
+    // The reading line: a click anywhere on a word (or Enter / Space on it) goes to its grammar below and lights it
+    // up for a moment; its Strong's numbers are links to their own pages.
     function goTo(word) {
         var target = document.getElementById(word.getAttribute('data-goto'));
         if (!target) return;
@@ -43,8 +44,32 @@
         target.classList.add('flash');
     }
     addEventListener('click', function (e) {
-        var word = e.target.closest && e.target.closest('[data-goto]');
+        if (!e.target.closest || e.target.closest('a, .rl-check')) return;
+        var box = e.target.closest('.rl-word');
+        var word = e.target.closest('[data-goto]') || (box && box.querySelector('[data-goto]'));
         if (word) goTo(word);
+    });
+    // And back: the ▲ button on a word's grammar goes back up to the section's heading ("Greek Interlinear"), so
+    // the heading and the verse's reading line are in view, and lights up that word in the line.
+    addEventListener('click', function (e) {
+        var button = e.target.closest && e.target.closest('[data-back-up]');
+        var details = button && button.closest('.stk-word[id]');
+        if (!details) return;
+        var section = details.closest('.grammar-detail');
+        var head = section && section.querySelector('.grammar-head');
+        var go = document.querySelector('.rl-go[data-goto="' + details.id + '"]');
+        var word = go && go.closest('.rl-word');
+        var target = head || (word && word.closest('.rl-line'));
+        if (target) {
+            // Just below the header at the top of the window (taller on a phone, where the search box has its own row).
+            var bar = document.querySelector('.site-header');
+            var below = bar && getComputedStyle(bar).position !== 'static' ? bar.getBoundingClientRect().bottom : 0;
+            scrollTo({ top: target.getBoundingClientRect().top + scrollY - below - 12, behavior: 'smooth' });
+        }
+        if (!word) return;
+        word.classList.remove('flash');
+        void word.offsetWidth;
+        word.classList.add('flash');
     });
     // Picking words on the reading line for the word search. With "Search Multiple Words" on (the class
     // picking-words on <body>, or on its [data-pick-scope] on the test showcase), clicking a word ticks its hidden
