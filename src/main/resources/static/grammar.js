@@ -59,7 +59,7 @@
     addEventListener('keydown', function (e) {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+        if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [data-col-handle]')) return;
         var words = Array.from(document.querySelectorAll('.rl-go'));
         var on = document.querySelector('.rl-word.on .rl-go');
         if (!words.length) return;
@@ -94,6 +94,96 @@
             }, 400);
         });
     }
+    // The widths of the columns. Dragging a line between them (or focusing it and pressing ← →) moves width from
+    // one column to its neighbour: the verse takes whatever the note and your notes leave. The widths are kept for
+    // this tab while you stay on this verse (selecting other words, reloading, switching Hebrew / LXX), and are
+    // dropped when you open another verse, so coming back shows the usual widths. A double-click puts them back.
+    var page = document.querySelector('main[data-verse]');
+    if (page) {
+        var COLS = 'bibleStudy.verseColumns', MIN = { note: 240, notes: 220, side: 260, text: 360 };
+        var wide = matchMedia('(min-width: 1660px)');
+        function width(name) {
+            var el = { text: '.text', note: '.note-word', notes: '.notes', side: '.side' }[name];
+            return page.querySelector(el).getBoundingClientRect().width;
+        }
+        function set(widths, keep) {
+            ['note', 'notes', 'side'].forEach(function (k) {
+                if (widths && widths[k]) page.style.setProperty('--w-' + k, Math.round(widths[k]) + 'px');
+                else page.style.removeProperty('--w-' + k);
+            });
+            if (!keep) return;
+            try {
+                var now = {};
+                ['note', 'notes', 'side'].forEach(function (k) {
+                    var v = page.style.getPropertyValue('--w-' + k);
+                    if (v) now[k] = parseFloat(v);
+                });
+                sessionStorage.setItem(COLS, JSON.stringify({ verse: page.dataset.verse, widths: now }));
+            } catch (x) {}
+        }
+        function restore() {
+            var saved = null;
+            try { saved = JSON.parse(sessionStorage.getItem(COLS)); } catch (x) {}
+            if (saved && saved.verse === page.dataset.verse) { set(saved.widths); return; }
+            set(null);
+            try { sessionStorage.removeItem(COLS); } catch (x) {}
+        }
+        restore();
+        addEventListener('pageshow', function (e) { if (e.persisted) restore(); });
+
+        // Move the line by dx pixels (to the right is positive), from the widths at the start.
+        function move(handle, start, dx) {
+            var widths = {};
+            ['note', 'notes', 'side'].forEach(function (k) {
+                var v = page.style.getPropertyValue('--w-' + k);
+                if (v) widths[k] = parseFloat(v);
+            });
+            if (handle === 'note') {   // between the note on the word and your notes
+                var both = start.note + start.notes;
+                widths.note = Math.max(MIN.note, Math.min(both - MIN.notes, start.note + dx));
+                widths.notes = both - widths.note;
+            } else {                   // between the verse and the column(s) beside it
+                var k = wide.matches ? 'note' : 'side';
+                widths[k] = Math.max(MIN[k], Math.min(start[k] + start.text - MIN.text, start[k] - dx));
+            }
+            set(widths, true);
+        }
+        function startWidths() {
+            return { text: width('text'), note: width('note'), notes: width('notes'), side: width('side') };
+        }
+        page.querySelectorAll('[data-col-handle]').forEach(function (h) {
+            var name = h.getAttribute('data-col-handle'), x0, start;
+            h.addEventListener('pointerdown', function (e) {
+                if (e.button !== 0) return;
+                x0 = e.clientX;
+                start = startWidths();
+                h.setPointerCapture(e.pointerId);
+                h.classList.add('dragging');
+                document.body.classList.add('resizing-columns');
+                e.preventDefault();
+            });
+            h.addEventListener('pointermove', function (e) {
+                if (start) move(name, start, e.clientX - x0);
+            });
+            function stop() {
+                start = null;
+                h.classList.remove('dragging');
+                document.body.classList.remove('resizing-columns');
+            }
+            h.addEventListener('pointerup', stop);
+            h.addEventListener('pointercancel', stop);
+            h.addEventListener('keydown', function (e) {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                move(name, startWidths(), (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 64 : 16));
+                e.preventDefault();
+            });
+            h.addEventListener('dblclick', function () {
+                set(null);
+                try { sessionStorage.removeItem(COLS); } catch (x) {}
+            });
+        });
+    }
+
     // Picking words on the reading line for the word search. With "Search Multiple Words" on (the class
     // picking-words on <body>), clicking a word ticks its hidden box instead of showing its note. Ticking a number ticks the same number elsewhere on the page (or inside
     // its [data-pick-scope]), and the bar at the foot of the window lists the picked numbers.

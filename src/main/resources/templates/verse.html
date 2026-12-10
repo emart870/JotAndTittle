@@ -6,7 +6,7 @@
 <!-- A verse, word by word, in three columns: the margin (the book and chapter, the verses before and after, and for
      the Old Testament the Hebrew or the LXX's Greek); the text (the English of the verses around it, then the verse
      word by word); and beside it the note on the selected word and your own notes on the verse. -->
-<main class="verse-page">
+<main class="verse-page" th:attr="data-verse=${book.code + '.' + chapter + '.' + verse}">
     <div class="margin">
         <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">John</a>
         <a class="m-big" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}"
@@ -91,6 +91,11 @@
             <p class="notes-saved" data-notes-saved>Kept on this computer</p>
         </aside>
     </div>
+    <!-- The lines between the columns, to drag (grammar.js). The widths stay while you are on this verse. -->
+    <div class="col-handle" data-col-handle="text" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="Width of the verse and the note beside it" title="Drag to change the widths · double-click to put them back"></div>
+    <div class="col-handle" data-col-handle="note" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="Width of the note on the word and your notes" title="Drag to change the widths · double-click to put them back"></div>
 </main>
 <form th:replace="~{layouts :: wordPick(${lxx})}"></form>
 <footer th:replace="~{fragments :: footer}"></footer>

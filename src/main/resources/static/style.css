@@ -215,8 +215,17 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 
 /* ---------- a verse, word by word ---------- */
 
-.verse-page { grid-template-columns: var(--margin) minmax(0, 640px) minmax(330px, 1fr); }
-.verse-page .text { min-width: 0; }
+/* The columns of a verse page, with a gutter track between each (where the drag handles sit). The text takes the
+   width left over; the note on the word and your notes have set widths (--w-note, --w-notes; one --w-side when the
+   two share a column), which dragging a handle changes for this verse (grammar.js). */
+.verse-page {
+    --w-note: 320px; --w-notes: 340px; --w-side: 320px;
+    column-gap: 0;
+    grid-template-columns: var(--margin) var(--gutter) minmax(360px, 1fr) var(--gutter) var(--w-note) var(--gutter) var(--w-notes);
+}
+.verse-page > .margin { grid-column: 1; grid-row: 1; }
+.verse-page > .text { grid-column: 3; grid-row: 1; min-width: 0; }
+.verse-page .prose, .verse-page .hint { max-width: none; }
 
 /* The line that opens the interlinear, with its two switches at its end */
 .grammar-head { flex-wrap: wrap; }
@@ -313,28 +322,48 @@ body.picking { padding-bottom: 88px; }
 
 /* ---------- a verse: the side column (the note on the selected word, and your notes) ---------- */
 
-.side { display: grid; grid-template-columns: 300px minmax(300px, 1fr); gap: 0 var(--gutter); align-items: start; min-width: 0; }
-.note-word, .notes {
-    position: sticky; top: 32px; max-height: calc(100vh - 64px); overflow: auto;
-    border-left: 1px solid var(--rule); padding: 4px 4px 8px 28px;
+.side { display: contents; }
+.note-word, .notes { position: sticky; top: 32px; align-self: start; max-height: calc(100vh - 64px); overflow: auto; min-width: 0; padding: 4px 4px 8px 0; }
+.note-word { grid-column: 5; grid-row: 1; }
+.notes { grid-column: 7; grid-row: 1; }
+
+/* The lines between the columns: drag one to change the widths, or focus it and use the arrow keys; a double-click
+   puts the widths back. Each is a narrow strip in the middle of its gutter, with the hairline down its centre. */
+.col-handle {
+    position: sticky; top: 32px; grid-row: 1; align-self: start; justify-self: center;
+    display: flex; justify-content: center; width: 17px; height: calc(100vh - 64px);
+    cursor: col-resize; touch-action: none;
 }
-/* Narrower: the notes go under the note on the word, the two scrolling together */
+.col-handle[data-col-handle="text"] { grid-column: 4; }
+.col-handle[data-col-handle="note"] { grid-column: 6; }
+.col-handle::before {
+    content: ""; width: 1px; height: 100%; border-radius: 2px; background: var(--rule);
+    transition: background-color 0.15s, width 0.15s;
+}
+.col-handle:hover::before, .col-handle.dragging::before, .col-handle:focus-visible::before { width: 3px; background: var(--acc); }
+.col-handle:focus-visible { outline: none; }
+body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; user-select: none; }
+
+/* Narrower: the notes go under the note on the word, in one column that scrolls as one */
 @media (max-width: 1659px) {
+    .verse-page { grid-template-columns: var(--margin) var(--gutter) minmax(360px, 1fr) var(--gutter) var(--w-side); }
     .side {
-        position: sticky; top: 32px; max-height: calc(100vh - 64px); overflow: auto; grid-template-columns: minmax(0, 1fr);
-        border-left: 1px solid var(--rule); padding: 4px 4px 8px 28px;
+        display: block; grid-column: 5; grid-row: 1; position: sticky; top: 32px; align-self: start;
+        max-height: calc(100vh - 64px); overflow: auto; min-width: 0; padding: 4px 4px 8px 0;
     }
-    .note-word, .notes { position: static; max-height: none; overflow: visible; border: 0; padding: 0; }
+    .note-word, .notes { position: static; max-height: none; overflow: visible; padding: 0; }
     .notes { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--rule); }
+    .col-handle[data-col-handle="note"] { display: none; }
 }
-/* Narrower still: the side column goes under the verse */
+/* Narrower still: the side column goes under the verse, and the widths are fixed */
 @media (max-width: 1180px) {
-    .verse-page { grid-template-columns: var(--margin) minmax(0, 1fr); }
-    .side { grid-column: 2; position: static; max-height: none; overflow: visible; margin-top: 64px; padding: 32px 0 0; border-left: 0; border-top: 1px solid var(--rule); }
+    .verse-page { grid-template-columns: var(--margin) var(--gutter) minmax(0, 1fr); }
+    .side { grid-column: 3; grid-row: 2; position: static; max-height: none; overflow: visible; margin-top: 64px; padding: 32px 0 0; border-top: 1px solid var(--rule); }
+    .col-handle { display: none; }
 }
 @media (max-width: 900px) {
     .verse-page { grid-template-columns: minmax(0, 1fr); }
-    .side { grid-column: 1; }
+    .verse-page > .margin, .verse-page > .text, .side { grid-column: 1; grid-row: auto; }
 }
 
 /* The note on the selected word */
