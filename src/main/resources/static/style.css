@@ -426,7 +426,7 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .notes-text {
     display: block; width: 100%; min-height: max(420px, calc(100vh - 260px)); resize: vertical; padding: 0; border: 0; outline: 0;
     background: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
-    font: italic 17px/32px var(--serif); color: var(--ink); caret-color: var(--acc);
+    font: italic 17px/32px var(--serif); color: var(--ink); caret-color: var(--acc); tab-size: 4;
 }
 .notes-text::placeholder { color: var(--ink3); }
 .notes-saved { margin: 10px 0 0; min-height: 1.5em; font: 12px/1.5 var(--sans); color: var(--ink3); }

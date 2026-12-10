@@ -93,6 +93,47 @@
                 } catch (x) { saved.textContent = 'Could not save: this browser is not keeping data'; }
             }, 400);
         });
+        // Tab types a tab instead of leaving the box. With several lines selected, Tab indents them all and
+        // Shift+Tab takes one tab off the start of each (or of the line the cursor is on). Escape, then Tab, leaves
+        // the box as usual, for the keyboard.
+        var escaped = false;
+        function replace(from, to, text, selStart, selEnd) {
+            notes.focus();
+            notes.setSelectionRange(from, to);
+            // execCommand keeps Ctrl+Z working; setRangeText is the fallback.
+            if (!document.execCommand || !document.execCommand('insertText', false, text)) {
+                notes.setRangeText(text, from, to, 'end');
+                notes.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            notes.setSelectionRange(selStart, selEnd);
+        }
+        notes.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { escaped = true; return; }
+            if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) { escaped = false; return; }
+            if (escaped) { escaped = false; return; }
+            e.preventDefault();
+            var v = notes.value, a = notes.selectionStart, b = notes.selectionEnd;
+            var multi = v.slice(a, b).indexOf('\n') >= 0;
+            if (!e.shiftKey && !multi) {
+                replace(a, b, '\t', a + 1, a + 1);
+                return;
+            }
+            var start = v.lastIndexOf('\n', a - 1) + 1;
+            var end = b > a && v[b - 1] === '\n' ? b - 1 : b;
+            var lines = v.slice(start, end).split('\n');
+            var first = 0, removed = 0;
+            lines = lines.map(function (line, i) {
+                if (!e.shiftKey) { if (i === 0) first = 1; removed -= 1; return '\t' + line; }
+                if (line[0] !== '\t') return line;
+                if (i === 0) first = -1;
+                removed += 1;
+                return line.slice(1);
+            });
+            if (!removed) return;
+            var text = lines.join('\n');
+            if (multi) replace(start, end, text, start, start + text.length);
+            else replace(start, end, text, Math.max(start, a + first), Math.max(start, b + first));
+        });
     }
     // The widths of the columns. Dragging a line between them (or focusing it and pressing ← →) moves width from
     // one column to its neighbour: the verse takes whatever the note and your notes leave. The widths are kept for

@@ -72,7 +72,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - **`static/style.css`:** rewritten for Vellum (about 600 lines, every colour a variable in `:root`). Pixel sizes (no 112.5% root any more). Colour coding off (`html.hl-off`): grammar text in ink and grey underlines.
 - **`static/grammar.js`:**
   - Selecting a word: a click on a `.rl-word` (not on its Strong's links), Enter / Space on its `button.rl-go`, or ← → (reversed for Hebrew) shows the note whose id is the button's `data-goto`, marks the word `.on`, and puts `#w=<id>` in the address (so Back and reload keep the word). On a narrow window it scrolls the note into view if it is out of sight.
-  - Your notes: load and save (debounced 400 ms) per verse.
+  - Your notes: load and save (debounced 400 ms) per verse. **Tab types a tab** (user's request; `tab-size: 4`); with several lines selected Tab indents them all and Shift+Tab takes a tab off each (or off the cursor's line). It goes through `execCommand('insertText')` so Ctrl+Z still works (`setRangeText` as fallback). Escape, then Tab, leaves the box for keyboard users.
   - Hover rings link a grammar piece and its words in the meaning (same `data-slot` inside one `[data-pair]`).
   - The persistent Colour coding switch uses localStorage key `bibleStudy.grammarColours = 'off'`; an inline script in the `fragments.html` head sets `html.hl-off` before the page draws.
   - Search Multiple Words: unchanged (capture-phase click on `.picking-words .rl-word` ticks the hidden `.rl-check`; the bar at the foot).
