@@ -7,6 +7,8 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - A private Java Bible study app, modelled on BibleHub's interlinear.
 - Built with Spring Boot 4.2, Java 17 (stay on 17), Thymeleaf templates and a SQLite database (`data/bible.db`).
 - It runs as a web app on 127.0.0.1 and is also packaged with jpackage as a Windows desktop app (tray icon, opens the browser).
+- **Name:** the GitHub repository is **Jot & Tittle** (`JotAndTittle`; GitHub names can't contain "&"), picked from ten suggested names. Inside the app it is still called "Bible Study" (page titles, header, desktop shortcut, `%LOCALAPPDATA%\Bible Study`); renaming it in the app was offered but not asked for.
+- **Code:** https://github.com/emart870/JotAndTittle (public). See "Git" below.
 
 
 ## How to work on it
@@ -40,7 +42,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - **`templates/verse.html`:** the verse page.
   - Contents: English text, then the **Hebrew Interlinear / Greek Interlinear** section, drawn with the **Reading line** layout (`layouts :: reading(words, book, lxx, ids)`), chosen by the user from the five on /test-showcase. It replaced the table.
   - LXX view: one section titled "Greek Interlinear (LXX)", with an `h3` heading, English text and a reading line for *each* LXX verse (element ids `lxx<n>-word-<position>`).
-  - Holds the `interlinearHead(title)` fragment: the heading plus the Colour coding switch.
+  - Holds the `interlinearHead(title)` fragment: the heading plus two switches, Search Multiple Words and Colour coding.
   - The old block-style interlinear was **removed** at the user's request.
 - **`templates/grammar.html`:** the small pieces of the interlinear, and the old table (no longer shown anywhere).
   - Fragment `grammarTable(words, book, lxx)`, plus `wordCell`, `pieceCell`, `tagLine` and `grammarCells`.
@@ -116,19 +118,28 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - **Main search box**: two or more Strong's numbers redirect to the word search.
 - **Range stepper** (user's choice): `fragments :: rangeStepper(value, max)` (`span.rp-stepper`: − button, number input `name=range`, `.rp-unit` verse/verses, + button), run by **`static/stepper.js`** (clamps 0..max, greys out the ends). Used in `word-search.html` and in the verse-page bar.
 - **Search Multiple Words** (user's choice, pick mode): a switch `[data-pick-mode]` in `verse.html`'s `interlinearHead`, beside Colour coding (not remembered between pages; turned back on if the page comes back with words still picked). It puts `picking-words` on `<body>`; `grammar.js` then catches clicks on `.rl-word` (capture phase) and ticks the word's hidden `.rl-check` instead of going to its grammar. CSS `:is(.grammar-detail, .pick-4)` hides the boxes and makes picked words gold.
-- **Reading line tick boxes** (hidden on verse pages): `layouts :: pick` on each word's main Strong's number (Hebrew prefixes stay plain); the word itself is a `button.rl-go` (data-goto). The bar `layouts :: wordPick(lxx)` (verse pages) is run by `grammar.js`. `layouts :: reading` = `readingLine` (the word line) + the grammar below it.
+- **Reading line tick boxes** (hidden on verse pages): `layouts :: pick` on each word's main Strong's number (Hebrew prefixes have no box, but are links like every number on the line); the word itself is a `button.rl-go` (data-goto). The bar `layouts :: wordPick(lxx)` (verse pages) is run by `grammar.js`. `layouts :: reading` = `readingLine` (the word line) + the grammar below it.
 
 ## Open ideas the user raised but did not ask for yet
 
-- No pending requests. The range stepper and Search Multiple Words are in the app.
+- No pending requests. Everything is committed and pushed (latest: Strong's numbers on the line open their page; the ▲ button on each word's grammar goes back up).
 - Possible follow-ups, only if the user asks:
+  - show the name "Jot & Tittle" in the app itself (header, page titles, desktop app name);
   - a link to /test-showcase from somewhere in the app (the ☰ menu would be the place) (it is reachable only by typing the address);
   - Thayer's Greek lexicon (no licensed machine-readable copy was found).
 
-## Git
+## Git and GitHub
 
-- The project became a git repository (branch `main`) on 2026-12-10, so that it can go to GitHub. Nothing is committed or pushed until the user asks.
-- `.gitignore` keeps out `/data/` (the downloaded texts and `bible.db`: the CCAT agreement does not allow sharing them, and the Rahlfs LXX is CC BY-NC-SA) and `target/`. The rule is anchored (`/data/`) so the importer code in `src/main/java/com/biblestudy/data/` is kept.
+- The project became a git repository (branch `main`) on 2026-12-10. Remote `origin` = https://github.com/emart870/JotAndTittle.git, **public** (anyone with the link can read and clone it; only the user can push). `main` tracks `origin/main`.
+- **Commit or push only when the user asks** ("Commit and push" is how they say it). End commit messages with the `Co-Authored-By` line. On Windows PowerShell, `git commit -F -` with a here-string fails; write the message to a file in the scratchpad and use `git commit -F <file>`.
+- Pushing works: the user signed in to GitHub through Git Credential Manager in their own terminal (the first push from a Claude session failed with "Invalid username or token"; the sign-in window can't open there). Later pushes from a session work. The GitHub CLI (`gh`) is not installed.
+- `.gitignore` keeps out `/data/` (the downloaded texts and `bible.db`) and `target/`. The rule is anchored (`/data/`) so the importer code in `src/main/java/com/biblestudy/data/` is kept: an unanchored `data/` once hid it. **Never commit the data**: the CCAT agreement does not allow sharing it, and the Rahlfs LXX is CC BY-NC-SA. The code itself is fine to share; anyone who runs it downloads the texts from the original sources (they need Git and Java 17).
+- Line-ending warnings (LF to CRLF) on `git add` are harmless.
+
+## Decisions on how the app runs
+
+- The user asked for other ways to run it than "double-click, opens in the browser". Options offered: (1) its own window via Edge app mode, (2) a Tauri/Electron shell, (3) JavaFX WebView, (4) a hosted website (the CCAT data could not be served publicly; it would need dropping or a login), (5) an installable web app.
+- Option 1 was built on a branch and worked (closing the window quit the app), but the user **prefers the browser tab** (address bar, tabs, bookmarks) and had the branch deleted. Don't propose the app window again unless they bring it up.
 
 ## How the user likes to work
 
@@ -136,3 +147,5 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - They want plain-language wording in the app: definitions a layperson understands.
 - They want consistent font sizes, and white text on coloured highlights.
 - After changes: run the tests, check in the browser preview (1280 px), reinstall the desktop app, and report briefly what changed.
+- For bigger choices they like a short list of options with pros and cons, then decide; for trying something out they may ask for a git branch first.
+- They declined screen access (computer use) when asked; check things in the browser preview and with scripts instead.
