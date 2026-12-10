@@ -83,12 +83,19 @@
                 </th:block>
             </th:block>
         </aside>
-        <!-- Your notes on the verse, kept in this browser (localStorage), the same for the Hebrew and the LXX -->
+        <!-- Your notes on the verse, saved as you type in the notes folder (OneDrive), the same for the Hebrew and the LXX
+             (grammar.js, NotesController). Export downloads every note; Import adds an exported file or a backup. -->
         <aside class="notes">
             <label class="lbl" for="verse-notes" th:text="'Your notes on ' + ${ref.label}">Your notes on John 3:16</label>
-            <textarea id="verse-notes" class="notes-text" th:attr="data-notes=${'bibleStudy.notes.' + book.code + '.' + chapter + '.' + verse}"
+            <textarea id="verse-notes" class="notes-text" th:text="${note}"
+                      th:attr="data-notes=@{/notes/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${verse})},data-browser-key=${'bibleStudy.notes.' + book.code + '.' + chapter + '.' + verse}"
                       placeholder="Write what you notice in this verse…"></textarea>
-            <p class="notes-saved" data-notes-saved>Kept on this computer</p>
+            <p class="notes-saved" data-notes-saved th:title="${notesFolder}" th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
+            <p class="notes-tools">
+                <a href="/notes/export" download>Export all notes</a>
+                <button type="button" data-notes-import>Import…</button>
+                <input type="file" accept=".json,application/json" data-notes-file hidden>
+            </p>
         </aside>
     </div>
     <!-- The lines between the columns, to drag (grammar.js). The widths stay while you are on this verse. -->

@@ -430,6 +430,10 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 }
 .notes-text::placeholder { color: var(--ink3); }
 .notes-saved { margin: 10px 0 0; min-height: 1.5em; font: 12px/1.5 var(--sans); color: var(--ink3); }
+.notes-saved.error { color: var(--error); }
+.notes-tools { display: flex; gap: 18px; margin: 6px 0 0; font: 12px/1.5 var(--sans); }
+.notes-tools a, .notes-tools button { padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink2); }
+.notes-tools a:hover, .notes-tools button:hover { color: var(--acc); text-decoration: none; }
 @media (max-width: 1659px) { .notes-text { min-height: 320px; } }
 
 /* ---------- a Strong's number ---------- */

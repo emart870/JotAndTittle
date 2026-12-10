@@ -78,20 +78,89 @@
     fromAddress();
     addEventListener('hashchange', fromAddress);
 
-    // Your notes on the verse: saved as you type, in this browser only (localStorage), a key per verse.
+    // Your notes on the verse: saved as you type (400 ms after the last key) to the notes folder through the app
+    // (NotesController), which keeps them in OneDrive. A save that fails is tried again on the next change, and
+    // when the page is left. Notes the browser kept before (localStorage) are moved into the folder once.
     var notes = document.querySelector('[data-notes]');
     if (notes) {
-        var saved = document.querySelector('[data-notes-saved]'), timer;
-        try { notes.value = localStorage.getItem(notes.dataset.notes) || ''; } catch (x) {}
-        notes.addEventListener('input', function () {
+        var saved = document.querySelector('[data-notes-saved]'), timer, pending = false, typed = false;
+        var place = saved.textContent.replace(/^Kept in /, '');
+        function status(text, bad) {
+            saved.textContent = text;
+            saved.classList.toggle('error', !!bad);
+        }
+        function save(leaving) {
             clearTimeout(timer);
-            timer = setTimeout(function () {
-                try {
-                    if (notes.value.trim()) localStorage.setItem(notes.dataset.notes, notes.value);
-                    else localStorage.removeItem(notes.dataset.notes);
-                    saved.textContent = 'Saved on this computer';
-                } catch (x) { saved.textContent = 'Could not save: this browser is not keeping data'; }
-            }, 400);
+            if (!pending) return;
+            pending = false;
+            var text = notes.value;
+            fetch(notes.dataset.notes, {
+                method: 'PUT', body: text, keepalive: !!leaving,
+                headers: { 'Content-Type': 'text/plain;charset=UTF-8' }
+            }).then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                if (!pending) status('Saved in ' + place);
+            }).catch(function () {
+                pending = true;
+                status('Not saved yet: the app isn’t answering. Your text is still here; it will try again.', true);
+            });
+        }
+        notes.addEventListener('input', function () {
+            typed = true;
+            pending = true;
+            clearTimeout(timer);
+            timer = setTimeout(save, 400);
+        });
+        addEventListener('pagehide', function () { save(true); });
+
+        // Moving the notes the browser kept into the folder (once; the browser's copies are removed after).
+        try {
+            var old = {}, keys = [];
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (k && k.indexOf('bibleStudy.notes.') === 0) { old[k] = localStorage.getItem(k); keys.push(k); }
+            }
+            if (keys.length) {
+                fetch('/notes/from-browser', {
+                    method: 'POST', body: JSON.stringify(old), headers: { 'Content-Type': 'application/json' }
+                }).then(function (r) {
+                    if (!r.ok) throw new Error(r.status);
+                    return r.json();
+                }).then(function (m) {
+                    keys.forEach(function (k) { localStorage.removeItem(k); });
+                    var n = m.added + m.combined + m.same;
+                    status('Moved ' + n + (n === 1 ? ' note' : ' notes') + ' from this browser into ' + place);
+                    if (keys.indexOf(notes.dataset.browserKey) >= 0 && !typed) reload();
+                }).catch(function () {});
+            }
+        } catch (x) {}
+
+        function reload() {
+            return fetch(notes.dataset.notes).then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+                .then(function (text) { if (!typed) notes.value = text; });
+        }
+
+        // Export downloads every note (a plain link). Import adds a file exported before, or a backup, without
+        // losing any note: a different note on the same verse goes below the one already there.
+        var file = document.querySelector('[data-notes-file]');
+        document.querySelector('[data-notes-import]').addEventListener('click', function () { file.click(); });
+        file.addEventListener('change', function () {
+            var f = file.files[0];
+            if (!f) return;
+            save();
+            f.text().then(function (text) {
+                return fetch('/notes/import', { method: 'POST', body: text, headers: { 'Content-Type': 'application/json' } });
+            }).then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                return r.json();
+            }).then(function (m) {
+                status('Imported: ' + m.added + ' added, ' + m.combined + ' added below a note already there, '
+                    + m.same + ' already here');
+                typed = false;
+                reload();
+            }).catch(function () {
+                status('Couldn’t import that file: it isn’t a notes file from this app.', true);
+            }).then(function () { file.value = ''; });
         });
         // Tab types a tab instead of leaving the box. With several lines selected, Tab indents them all and
         // Shift+Tab takes one tab off the start of each (or of the line the cursor is on). Escape, then Tab, leaves
