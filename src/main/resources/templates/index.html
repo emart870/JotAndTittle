@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Home')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <h1>Interlinear Bible</h1>
+    <p class="lead">Read any verse in English with the Hebrew or Greek beneath it. Click a Strong's number to see its meaning and every other place that word appears.</p>
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+
+    <h2>Old Testament <span class="muted">(Hebrew)</span></h2>
+    <p class="canon-note">In the order of the Hebrew Bible.</p>
+    <div class="canon canon-ot" th:insert="~{:: divisions(${oldTestament})}"></div>
+
+    <h2>New Testament <span class="muted">(Greek)</span></h2>
+    <div class="canon canon-nt" th:insert="~{:: divisions(${newTestament})}"></div>
+
+    <th:block th:fragment="divisions(list)" th:remove="tag">
+        <section class="division" th:each="d : ${list}">
+            <h3><span th:text="${d.title}">The Law</span>
+                <span class="division-sub" th:if="${d.subtitle}" th:text="${d.subtitle}">Torah</span></h3>
+            <div class="division-body">
+            <div class="book-group" th:each="g : ${d.groups}">
+                <h4 th:if="${g.title}"><th:block th:text="${g.title}">Former Prophets</th:block>
+                    <span class="group-note" th:if="${g.note}" th:text="'(' + ${g.note} + ')'">(Megilloth)</span></h4>
+                <ol class="book-list">
+                    <li th:each="e : ${g.entries}" th:class="${e.single} ? null : 'own-line'">
+                        <a class="book-tile" th:if="${e.single}" th:with="b = ${e.books[0]}"
+                           th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name}">Genesis</a>
+                        <ul class="line-books" th:if="${e.line}">
+                            <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name}">1 Corinthians</a></li>
+                        </ul>
+                        <div class="bundle grid" th:if="${e.grid}" th:style="'--cols: ' + ${#lists.size(e.books) < 6 ? #lists.size(e.books) : 6}">
+                            <span class="bundle-label" th:text="${e.label}">The Twelve</span>
+                            <ul class="bundle-books">
+                                <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name}">Hosea</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+            </div>
+        </section>
+    </th:block>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- An open book, matching the desktop app's icon: cream pages on a brown tile -->
+  <rect width="64" height="64" rx="12" fill="#8a4d16"/>
+  <path d="M32 19 C26 14.5 17 14 9 16 V47 C17 45 26 45.5 32 50 Z" fill="#f9f3e9"/>
+  <path d="M32 19 C38 14.5 47 14 55 16 V47 C47 45 38 45.5 32 50 Z" fill="#f9f3e9"/>
+  <path d="M32 19 V50" stroke="#8a4d16" stroke-width="2.5"/>
+  <g stroke="#8a4d16" stroke-width="2.6" stroke-linecap="round">
+    <path d="M14 24 H27 M14 30.5 H27 M14 37 H24"/>
+    <path d="M37 24 H50 M37 30.5 H50 M37 37 H47"/>
+  </g>
+</svg>

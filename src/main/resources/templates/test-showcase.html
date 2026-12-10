@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Test showcase')}"></head>
+<!-- The test showcase: options tried out side by side before one goes into the app.
+     Now: five ways to pick the word search's range, and five designs for the tick boxes on the reading line. The user
+     chose 1. Stepper and 4. Pick mode ("Search Multiple Words"); both are now in the app. -->
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="test-showcase">
+    <p class="crumbs"><a href="/">Books</a> › Test showcase</p>
+    <h1>Test showcase</h1>
+    <p class="lead">Options to choose from, each working so it can be tried. Nothing here changes the app until one is
+        chosen. Chosen and now in the app: <strong>1. Stepper</strong> and <strong>4. Search Multiple Words</strong>.</p>
+    <nav class="showcase-contents" aria-label="On this page">
+        <a href="#range-pickers">Picking the range (word search)</a>
+        <a href="#tick-boxes">Tick boxes (verse page)</a>
+    </nav>
+
+    <!-- ============================================================ Range pickers -->
+    <section id="range-pickers">
+        <h2 class="showcase-section">Picking the range <span class="muted">(word search)</span></h2>
+        <p class="hint">How far apart the words may be: 0 is the same verse, up to <th:block th:text="${maxRange}">20</th:block>
+            verses apart. Each design is shown in the word search's form; the line under it says what it would search for.</p>
+
+        <article class="showcase-card">
+            <h3>Before</h3>
+            <p class="hint">The browser's own number box, with its small up and down arrows.</p>
+            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
+                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
+                <label class="ws-field ws-range"><span class="ws-label">Within</span>
+                    <span class="ws-range-input"><input type="number" name="range" min="0" th:max="${maxRange}" value="3"> verses</span></label>
+                <button type="submit">Search</button>
+                <p class="rp-readout" data-readout></p>
+            </form>
+        </article>
+
+        <article class="showcase-card is-now">
+            <h3>1. Stepper <span class="muted">(chosen, now in the app)</span></h3>
+            <p class="hint">Large minus and plus buttons on either side of the number; the number can still be typed. The
+                buttons grey out at 0 and <th:block th:text="${maxRange}">20</th:block>.</p>
+            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
+                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
+                <div class="ws-field">
+                    <span class="ws-label">Within</span>
+                    <span th:replace="~{fragments :: rangeStepper(3, ${maxRange})}"></span>
+                </div>
+                <button type="submit">Search</button>
+                <p class="rp-readout" data-readout></p>
+            </form>
+        </article>
+
+        <article class="showcase-card">
+            <h3>2. Slider</h3>
+            <p class="hint">Drag the handle from “same verse” up to <th:block th:text="${maxRange}">20</th:block>; the label
+                above says the choice in words. Arrow keys move it one verse at a time.</p>
+            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
+                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
+                <label class="ws-field rp-slider-field">
+                    <span class="ws-label">All the words <output data-range-text>within 3 verses</output></span>
+                    <input type="range" class="rp-slider" name="range" min="0" th:max="${maxRange}" value="3">
+                    <span class="rp-ticks" aria-hidden="true"><span>Same verse</span><span th:text="${maxRange / 2}">10</span><span th:text="${maxRange}">20</span></span>
+                </label>
+                <button type="submit">Search</button>
+                <p class="rp-readout" data-readout></p>
+            </form>
+        </article>
+
+        <article class="showcase-card">
+            <h3>3. Quick choices</h3>
+            <p class="hint">One click on a common choice: same verse, 1, 2, 3, 5, 10 or <th:block th:text="${maxRange}">20</th:block>
+                verses. The numbers in between can't be picked.</p>
+            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
+                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
+                <div class="ws-field">
+                    <span class="ws-label" id="rp3-label">Within</span>
+                    <span class="rp-pills-row">
+                        <span class="rp-pills" role="radiogroup" aria-labelledby="rp3-label">
+                            <label th:each="v : ${ {0, 1, 2, 3, 5, 10, 20} }"><input type="radio" name="range" th:value="${v}" th:checked="${v == 3}"><span
+                                    th:text="${v == 0} ? 'Same verse' : ${v}">3</span></label>
+                        </span>
+                        <span class="muted">verses</span>
+                    </span>
+                </div>
+                <button type="submit">Search</button>
+                <p class="rp-readout" data-readout></p>
+            </form>
+        </article>
+
+        <article class="showcase-card">
+            <h3>4. Drop-down in words</h3>
+            <p class="hint">A list that says each choice in words: “In the same verse”, “Within 1 verse”, … “Within
+                <th:block th:text="${maxRange}">20</th:block> verses”.</p>
+            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
+                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
+                <label class="ws-field"><span class="ws-label">Where</span>
+                    <span class="rp-select"><select name="range">
+                        <option th:each="v : ${#numbers.sequence(0, maxRange)}" th:value="${v}" th:selected="${v == 3}"
+                                th:text="${v == 0} ? 'In the same verse' : (${v == 1} ? 'Within 1 verse' : 'Within ' + ${v} + ' verses')">Within 3 verses</option>
+                    </select></span></label>
+                <button type="submit">Search</button>
+                <p class="rp-readout" data-readout></p>
+            </form>
+        </article>
+
+        <article class="showcase-card">
+            <h3>5. Plain number</h3>
+            <p class="hint">The same number box without the arrows, with “verses” inside it. Type a number, or use the up and
+                down arrow keys.</p>
+            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
+                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
+                <label class="ws-field"><span class="ws-label">Within</span>
+                    <span class="rp-plain"><input type="number" name="range" min="0" th:max="${maxRange}" value="3" inputmode="numeric"><span>verses</span></span></label>
+                <button type="submit">Search</button>
+                <p class="rp-readout" data-readout></p>
+            </form>
+        </article>
+    </section>
+
+    <!-- ============================================================ Tick boxes on the reading line -->
+    <section id="tick-boxes">
+        <h2 class="showcase-section">Tick boxes <span class="muted">(verse page)</span></h2>
+        <p class="hint">Picking words on the reading line for the word search. Each design is shown on the first words of
+            John 3:16 and on Genesis 1:1; tick a few to try it. (τὸν comes twice: ticking one ticks both.) On a verse page
+            the bar at the foot of the window then offers “Find verses”.</p>
+
+        <article class="showcase-card">
+            <h3>Before</h3>
+            <p class="hint">The browser's own tick box, beside the Strong's number.</p>
+            <div class="pick-demo pick-0" data-pick-scope>
+                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p0-john')}"></div>
+                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p0-gen')}"></div>
+                <p class="pick-status" data-pick-status></p>
+            </div>
+        </article>
+
+        <article class="showcase-card">
+            <h3>1. Gold box</h3>
+            <p class="hint">The same place, drawn to match the app: a rounded outline box that fills gold with a tick.</p>
+            <div class="pick-demo pick-1" data-pick-scope>
+                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p1-john')}"></div>
+                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p1-gen')}"></div>
+                <p class="pick-status" data-pick-status></p>
+            </div>
+        </article>
+
+        <article class="showcase-card">
+            <h3>2. Number button</h3>
+            <p class="hint">No box: the Strong's number itself is a small outlined button. Click it and it fills gold with a tick.</p>
+            <div class="pick-demo pick-2" data-pick-scope>
+                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p2-john')}"></div>
+                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p2-gen')}"></div>
+                <p class="pick-status" data-pick-status></p>
+            </div>
+        </article>
+
+        <article class="showcase-card">
+            <h3>3. Corner badge</h3>
+            <p class="hint">A round “+” on the top corner of each word, away from the number. Picked, it turns into a gold tick.</p>
+            <div class="pick-demo pick-3" data-pick-scope>
+                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p3-john')}"></div>
+                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p3-gen')}"></div>
+                <p class="pick-status" data-pick-status></p>
+            </div>
+        </article>
+
+        <article class="showcase-card is-now">
+            <h3>4. Pick mode <span class="muted">(chosen, now in the app)</span></h3>
+            <p class="hint">No boxes at all until “Search Multiple Words” is switched on. Then clicking a word picks it (it
+                turns gold) instead of going to its grammar. Switch it off to read again.</p>
+            <div class="pick-demo pick-4" data-pick-scope>
+                <button type="button" class="hl-toggle pick-mode" role="switch" aria-checked="false" data-pick-mode>
+                    <span class="hl-switch" aria-hidden="true"></span> Search Multiple Words
+                </button>
+                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p4-john')}"></div>
+                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p4-gen')}"></div>
+                <p class="pick-status" data-pick-status></p>
+            </div>
+        </article>
+
+        <article class="showcase-card">
+            <h3>5. Show on hover</h3>
+            <p class="hint">The line stays clean: a round tick box appears when the pointer is on a word. Once one word is
+                picked, all the boxes stay visible.</p>
+            <div class="pick-demo pick-5" data-pick-scope>
+                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p5-john')}"></div>
+                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p5-gen')}"></div>
+                <p class="pick-status" data-pick-status></p>
+            </div>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:src="@{/grammar.js}" defer></script>
+<script th:src="@{/stepper.js}" defer></script>
+<script>
+    (function () {
+        // Range pickers: the line under each says what it would search for, and the slider's fill (the stepper's
+        // buttons are run by stepper.js, as in the app).
+        function inWords(v) { return v === 0 ? 'in the same verse' : 'within ' + v + (v === 1 ? ' verse' : ' verses'); }
+        document.querySelectorAll('.rp-demo').forEach(function (form) {
+            var max = parseInt(form.dataset.max, 10) || 20;
+            var readout = form.querySelector('[data-readout]');
+            function current() {
+                return Math.max(0, Math.min(max, parseInt(form.elements.range.value, 10) || 0));
+            }
+            function update() {
+                var v = current();
+                readout.textContent = 'Would search with range=' + v + ': all the words ' + inWords(v) + '.';
+                form.querySelectorAll('[data-range-text]').forEach(function (o) { o.textContent = inWords(v); });
+                var slider = form.querySelector('.rp-slider');
+                if (slider) slider.style.setProperty('--pct', (100 * v / max) + '%');
+            }
+            form.addEventListener('input', update);
+            form.addEventListener('change', update);
+            form.addEventListener('submit', function (e) { e.preventDefault(); });
+            update();
+        });
+
+        // Tick boxes: each design says which numbers are ticked.
+        document.querySelectorAll('[data-pick-scope]').forEach(function (scope) {
+            var status = scope.querySelector('[data-pick-status]');
+            function update() {
+                var list = [];
+                scope.querySelectorAll('.rl-check:checked').forEach(function (c) {
+                    if (list.indexOf(c.value) < 0) list.push(c.value);
+                });
+                status.textContent = list.length ? 'Ticked: ' + list.join(' · ') : 'Nothing ticked yet.';
+            }
+            scope.addEventListener('change', update);
+            update();
+        });
+        // Design 4's switch and clicks are run by grammar.js, as on the verse pages.
+    })();
+</script>
+</body>
+</html>

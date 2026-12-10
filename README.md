@@ -1,0 +1,104 @@
+# Bible Study App
+
+An interlinear Bible in your browser, written in Java (Spring Boot). For any verse it shows:
+
+- the English text (Berean Standard Bible)
+- on the home page, the books grouped in rows: the Old Testament in the order of the Hebrew Bible (the Law; the Prophets, Former and Latter, with the Latter Prophets as the Three and the Twelve; the Writings: Sifrei Emet (Books Of Truth: Job, Proverbs, Psalms), Megilloth in festival order, Historical Books); the New Testament as Gospels, Acts, the Pauline letters (Letters To The Saints, then Letters To Fellow Workers), General Letters (the Letter Of The Exhorter, Hebrews; the Letters Of The Pillars, James, Peter and John, from Galatians 2:9; the Letter Of The Brother, Jude) and Revelation
+- each Hebrew (OT) or Greek (NT) word with its pronunciation, English meaning and grammar
+- the **Hebrew Interlinear** or **Greek Interlinear**, laid out as a **reading line**: first the verse word by word in reading order (right to left for Hebrew), each word with its Strong's number, the word, how to say it and its English, like a printed interlinear; then each word in turn with its grammar in plain English. Clicking a word in the line goes to its grammar. Each word shows its transliteration (point at it for its dictionary form) and Strong's numbers (and for Hebrew, the Strong's number of the Greek word the LXX used for each). A Hebrew word written as one but made of pieces (הַ/שָּׁמַיִם, "the" + "heavens") gets a row per piece in its grammar. Its grammar is one coloured line per piece: Greek `V-AAI-3S` is Part of Speech: **Verb**, Tense: **Aorist**, Voice: **Active**, Mood: **Indicative**, Person: **3rd**, Number: **Singular**; Hebrew `HVqp3ms` is Part of Speech: **Verb**, Stem: **Qal (Simple, Active)**, Form: **Perfect (Past/present, Indicative)**, Person, Gender and Number. "What it means" is written from those pieces, with each piece's words in the same colour: "an action · that happened, as a simple event ('did') · stated as a fact · done by · one · person or thing · being talked about (he, she or it)". Hovering a piece rings its partner. A **Colour coding** switch beside the heading turns the colours off; the choice is remembered, so other verses open the same way until it is turned back on. The **test showcase**, **/test-showcase** (e.g. http://127.0.0.1:8080/test-showcase; the old address /colours leads there), is for trying options before they go on the verse pages. It now shows five ways to pick the word search's **Within** range (stepper, slider, quick choices, drop-down, plain number) and five ways to pick words on the reading line (gold box, number button, corner badge, pick mode, show on hover), each working, beside the earlier one. The **stepper** and **pick mode** were chosen and are now in the app. (Earlier rounds, the five interlinear layouts and the colour sets, were cleared from the page; their code is kept.) LXX words use the same codes as the New Testament
+- the Strong's number of every word, which links to a lexicon entry and to every other verse where that word appears
+- on a Hebrew Strong's page, two fuller lexicons as well: **Brown-Driver-Briggs** (numbered senses, verb stems, how often BDB counts the word) and **Strong's Hebrew Dictionary** (where the word comes from, its meaning, and every way the KJV translates it)
+- Greek lexicon entries (Abbott-Smith) laid out by numbered sense, with the LXX note and synonyms set apart, and below them **Strong's Greek Dictionary** (where the word comes from, its meaning, and every way the KJV translates it, with links to related Greek and Hebrew numbers)
+- on a Strong's page, a bar chart of how often the word occurs in each book. Click a book to see a second chart, chapter by chapter, and to list only that book's verses; click a chapter to list only its verses. The page updates in place, without jumping to the top. Each chart switches on its own between "Word Count" and "% of words", which shows each book's or chapter's share instead: how many of all its Hebrew or Greek words are this word. "Most first" sorts the books
+- in the list of verses, the English that translates the word is in bold (from the BSB's own word-by-word translation tables; for LXX verses, matched by meaning as a best guess)
+- for Old Testament verses, a switch between the **Hebrew Interlinear** (the default) and the **LXX (Greek) Interlinear** (the Greek Old Testament, with Brenton's translation in modern English, LXX2012). When one Hebrew verse matches several LXX verses, each has its own heading, English and table
+- in the Hebrew Interlinear, under each Strong's number, the Strong's number of the Greek word the LXX translated it with: `H7225` / `LXX G746`. `LXX –` means the LXX has no separate word for it. Point at the number to see the Greek
+- on a Strong's page, the words the LXX most often uses for a Hebrew word, or (for a Greek word) the Hebrew words it most often translates
+- on a Greek Strong's page, a switch between its New Testament verses and its **LXX verses**, each linking to the verse page in the LXX view
+- the **word search** (**/word-search**, from the ☰ menu at the top right of every page): the verses where several Strong's numbers appear together, e.g. `G26 G4102`. **Within** (a − / + stepper; the number can also be typed) sets how many verses apart they may be: 0 (the default) finds verses with every word; 3 finds passages where every word appears within 3 verses of each other (up to 20; a passage can cross a chapter break but not a book). Greek numbers search the New Testament and the LXX (a switch with a count for each), Hebrew numbers the Hebrew Old Testament. Each word has its own colour, in its chip, the Hebrew or Greek found and the English. Verses inside a passage that have none of the words are shown quieter, for the context. A **By book** bar chart, like the one on a Strong's page, shows the number of matches in each book, in Bible order or most first; click a book to list only its matches. Typing several numbers in the main search box opens the word search too
+- on a verse page, a **Search Multiple Words** switch beside the interlinear's heading: while it is on, clicking a word on the reading line picks it (it turns gold) instead of going to its grammar. A bar at the foot of the window lists the picked words; set **within** and **Find verses** opens the word search with them (on an LXX page it opens on the LXX). Picking a number picks the same number elsewhere on the page
+
+## Desktop app (double-click)
+
+Double-click **Bible Study** on the Desktop or in the Start menu. Your browser opens on the home page after a few seconds, and an open-book icon appears in the notification area by the clock (it may be under the `^` arrow). Right-click that icon for **Open Bible Study** and **Quit Bible Study**; double-clicking it opens the browser again, and so does double-clicking the desktop shortcut while the app is running.
+
+- The app is in `%LOCALAPPDATA%\Programs\Bible Study` (about 160 MB, including its own copy of Java).
+- Its data is in `%LOCALAPPDATA%\Bible Study\data` (a copy of this project's `data` folder), and its log in `%LOCALAPPDATA%\Bible Study\logs\bible-study.log`. If it can't start, the reason is also saved in `logs\startup-errors.log`.
+- Only one copy runs at a time: opening it again while it is starting just waits for it, then opens the browser.
+- It needs no internet. Only this computer can open it (it listens on 127.0.0.1 only).
+- Only one copy can use port 8080, so quit the desktop app before running the app from PowerShell, and the other way round.
+
+To build or update it after changing the code (quit the app first):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-desktop.ps1
+```
+
+To remove it, delete those two folders and the two shortcuts.
+
+## Run it from the code
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Then open http://localhost:8080. Stop it with `Ctrl+C`.
+
+The first start downloads the source files into `data/raw` (about 180 MB) and builds `data/bible.db`, which takes about a minute. Later starts take a few seconds.
+
+Things to try: search for `John 3:16`, `Gen 1:1`, `Psalm 23`, `1 Cor 13:4`, or a Strong's number such as `G26` or `H430`. On `Isaiah 7:14`, switch to "LXX (Greek) Interlinear" to see παρθένος; `Psalm 23:1` is Psalm 22:1 in the LXX.
+
+## How it is organized
+
+| Path | What it does |
+|---|---|
+| `src/main/java/com/biblestudy/data/SourceFiles.java` | Lists the source files and downloads any that are missing |
+| `src/main/java/com/biblestudy/data/BibleImporter.java` | Builds the SQLite database from those files on first start |
+| `src/main/java/com/biblestudy/data/GrammarCodeParser.java` | Reads the plain-English explanations of grammar codes |
+| `src/main/java/com/biblestudy/data/HebrewLexiconImporter.java` | Adds Brown-Driver-Briggs and Strong's Hebrew Dictionary to the Hebrew Strong's pages |
+| `src/main/java/com/biblestudy/data/GreekLexiconImporter.java` | Adds Strong's Greek Dictionary to the Greek Strong's pages |
+| `src/main/java/com/biblestudy/data/BsbTags.java` | Finds which English words of each BSB verse translate which Strong's number |
+| `src/main/java/com/biblestudy/data/GreekDefinition.java` | Lays out the Greek lexicon entries by sense |
+| `src/main/java/com/biblestudy/data/LxxImporter.java` | Adds the LXX words, Brenton's English, and the Hebrew-to-Greek word links |
+| `src/main/java/com/biblestudy/data/LxxAlignment.java` | Matches the CATSS parallel text to the Hebrew and Greek words by spelling |
+| `src/main/java/com/biblestudy/data/EnglishLxxAligner.java` | Fits the LXX2012 wording into the LXX verse numbering |
+| `src/main/java/com/biblestudy/model/LxxBooks.java` | Book names in the LXX sources (e.g. Nehemiah is 2 Esdras 11-23) |
+| `src/main/java/com/biblestudy/model/LxxGrammar.java` | Reads LXX grammar codes such as `V.AAI3S` |
+| `src/main/java/com/biblestudy/model/GrammarMeaning.java` | Writes what a grammar code means, with words for each piece of the grammar in that piece's colour |
+| `src/main/java/com/biblestudy/repo/BibleRepository.java` | All database queries (verse, words, lexicon, concordance) |
+| `src/main/java/com/biblestudy/web/` | Web pages: home, book, chapter, verse, Strong's, the word search (`WordSearchController.java`), and the test showcase (`TestShowcaseController.java`; `ColourPalettes.java` holds the colour sets of an earlier round, no longer shown) |
+| `src/main/resources/templates/grammar.html` | The small pieces of the interlinear (word, Strong's numbers, grammar, what it means), and the old table layout (no longer shown) |
+| `src/main/java/com/biblestudy/model/PassageFinder.java` | The word search's core: the shortest passages where all the words appear within a range of verses |
+| `src/main/java/com/biblestudy/repo/WordSearchRepository.java` | The word search's queries: verses in reading order (Bible and LXX), and the passages with the words marked |
+| `src/main/resources/templates/layouts.html` | The interlinear layouts built from those pieces: Reading line (the verse pages; `readingLine` is its word-by-word line, also used by the test showcase) and the earlier alternatives, no longer shown |
+| `src/main/java/com/biblestudy/model/Books.java` | The 66 books and parsing of references like "1 cor 13:4" |
+| `src/main/java/com/biblestudy/model/BookGroups.java` | How the home page groups the books (Hebrew Bible order; New Testament sections) |
+| `src/main/java/com/biblestudy/DesktopMode.java` | The double-click app: tray icon, opening the browser, data folder |
+| `build-desktop.ps1`, `packaging/icon.ico` | Builds and installs the desktop app with `jpackage` |
+| `src/main/resources/templates/` | HTML pages (Thymeleaf) |
+| `src/main/resources/static/style.css` | Styling |
+| `src/main/resources/static/stepper.js` | The − / + range steppers (word search form, and the bar on verse pages) |
+| `src/main/resources/static/charts.js` | The book and chapter bar charts (Strong's pages and the word search): the switches, and loading a book's list in place |
+
+`reports/grammar-combinations.md` lists every grammar description the interlinear table can show, with counts. To make it again: `.\mvnw.cmd test -Dtest=GrammarReport -DgrammarReport=true`.
+
+To rebuild the database after changing the importer, increase `SCHEMA_VERSION` in `BibleImporter.java` (or delete `data/bible.db`).
+
+## Notes
+
+- **Greek text:** the words of the Nestle-Aland text, which modern translations follow. Verses that are only in the Textus Receptus (the Greek text behind the KJV), such as Mark 16:9-20 and John 7:53-8:11, show that Greek instead.
+- **Hebrew text:** the Leningrad Codex, following the Qere readings. Psalm titles appear at the start of verse 1, as in English Bibles.
+- **LXX text:** Rahlfs' 1935 edition. Joshua and Judges follow Codex Vaticanus and Daniel follows Theodotion, the versions Brenton translated. The LXX verse is found through the Hebrew-Greek alignment, so when the numbering differs (e.g. Psalms, Jeremiah 25-51) the page shows the right LXX verse and its number.
+- **English of the LXX:** LXX2012 is Brenton's translation with modern spelling and wording, but it numbers many verses the way English Bibles do (it merges Psalm titles into verse 1, and Malachi 4 is the LXX's 3:19-24). So its wording is matched, word by word, to Brenton's 1851 edition, which uses the LXX numbering, and cut at those verse boundaries. Where LXX2012 has no text, including all of Nehemiah, which it leaves out, the page shows the 1851 wording and says so. Verses only the LXX has, numbered with a letter (2 Chronicles 35:19a-d), are included. About 200 LXX verses have no English in either (mostly Proverbs 24-31, which Rahlfs orders differently); in the list of verses on a Strong's page, those show the Greek instead. `⌃` in LXX2012 marks a plural "you".
+- **How the Hebrew-Greek links are made:** the CATSS parallel text pairs each Hebrew word or short phrase with its Greek translation. Each pair is matched to the Hebrew and Greek words here by spelling (about 99% of Hebrew words match). Inside a pair, each Greek word goes to the Hebrew word part it is most often paired with across the whole Old Testament. This is right for most words. In longer phrases a small word ("and", "me") can land on the wrong neighbour, and "the" (G3588) is left out when another Greek word is linked to the same part.
+- **Java 17 on Windows:** older Java 17 builds have a bug ("Unable to establish loopback connection") that stops the web server from starting when the Windows temp folder path contains a space or a short `~1` name. `BibleStudyAppApplication.main` works around it. Updating Java 17 also fixes it: `winget upgrade EclipseAdoptium.Temurin.17.JDK`.
+
+## Data sources and licences
+
+- Hebrew and Greek text, Strong's tagging, glosses, the TBESH/TBESG lexicons and the TEHMC/TEGMC grammar explanations: [STEPBible.org](https://STEPBible.github.io/STEPBible-Data/) data by Tyndale House, Cambridge, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- English text: [Berean Standard Bible](https://berean.bible), public domain, and its translation tables (which English words translate which Hebrew or Greek word), public domain.
+- LXX: Rahlfs 1935 word list, glosses, transliteration and Strong's numbers by [Eliran Wong](https://github.com/eliranwong/LXX-Rahlfs-1935), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), based on the CATSS LXX morphology (with James Tauber's corrections).
+- Hebrew-Greek alignment: CATSS parallel Hebrew-Greek text, [CCAT, University of Pennsylvania](http://ccat.sas.upenn.edu/). **Used under the CCAT user agreement: private, non-commercial use only.** Don't publish or share the downloaded data or `data/bible.db`, and don't host this app publicly without CCAT's permission. The agreement asks each user to sign and return a user declaration (`data/raw/catss/00.user-declaration.txt`).
+- Hebrew lexicons: Brown-Driver-Briggs and Strong's Hebrew Dictionary (both public domain), with the Lexical Index linking them to Strong's numbers, from the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/HebrewLexicon), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Many BDB entries there are still the outline of the full entry (senses without all the verse references).
+- Strong's Greek Dictionary (public domain), Ulrik Petersen's XML edition, from [Open Scriptures](https://github.com/openscriptures/strongs). That edition writes out Strong's "gen." (generally) as "genitive case" in many definitions; the app puts "generally" back.
+- English LXX: [LXX2012](https://ebible.org/Scriptures/details.php?id=eng-lxx2012), Sir Lancelot Brenton's translation updated to modern American English by Michael Paul Johnson, public domain; and Brenton's original (1851), public domain, from [eBible.org](https://ebible.org/Scriptures/details.php?id=eng-Brenton).

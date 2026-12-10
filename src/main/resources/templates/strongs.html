@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${display})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <p class="crumbs"><a href="/">Books</a> › <span th:text="${hebrew} ? 'Hebrew lexicon' : 'Greek lexicon'"></span></p>
+
+    <section class="lexicon" th:if="${main}">
+        <h1>
+            <span class="strongs-num" th:text="${display}">G26</span>
+            <span class="lemma" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${main.lemma}">ἀγάπη</span>
+        </h1>
+        <p class="lex-line">
+            <span class="translit" th:text="${main.translit}">agapē</span> ·
+            <strong th:text="${main.gloss}">love</strong> ·
+            <span class="muted" th:text="${main.morph}">G:N-F</span>
+        </p>
+        <div class="definition" th:utext="${main.definition}"></div>
+
+        <details th:unless="${#lists.isEmpty(otherSenses)}">
+            <summary th:text="'Other entries under ' + ${display} + ' (' + ${#lists.size(otherSenses)} + ')'">Other entries</summary>
+            <div class="sense" th:each="s : ${otherSenses}">
+                <p><strong th:text="${s.tag}">H0430H</strong> ·
+                    <span th:lang="${hebrew} ? 'he' : 'grc'" th:text="${s.lemma}"></span> ·
+                    <strong th:text="${s.gloss}"></strong></p>
+                <div class="definition" th:utext="${s.definition}"></div>
+            </div>
+        </details>
+    </section>
+    <h1 th:unless="${main}" th:text="${display}">G26</h1>
+
+    <section class="more-lexicons" th:unless="${#lists.isEmpty(moreLexicons)}">
+        <details class="lex-card" th:each="x, st : ${moreLexicons}" open>
+            <summary><h2 th:text="${x.title}">Brown-Driver-Briggs Hebrew Lexicon</h2></summary>
+            <div class="definition" th:utext="${x.html}"></div>
+        </details>
+    </section>
+
+    <section class="lxx-summary" th:if="${lxxTotal > 0 or !#lists.isEmpty(lxxTranslations)}">
+        <h2 th:if="${hebrew}">In the LXX (Greek Old Testament) it is usually translated</h2>
+        <h2 th:unless="${hebrew}">In the LXX (Greek Old Testament) it usually translates</h2>
+        <ul class="translations">
+            <li th:each="t : ${lxxTranslations}">
+                <a th:if="${t.strongs}" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">G746</a>
+                <span th:lang="${hebrew} ? 'grc' : 'he'" th:text="${t.strongs} ? ${t.lemma} : ${t.display}">ἀρχή</span>
+                <span class="muted" th:if="${t.gloss}" th:text="${t.gloss}">beginning</span>
+                <span class="count" th:text="'×' + ${t.count}">×200</span>
+            </li>
+        </ul>
+        <p class="hint" th:if="${#lists.isEmpty(lxxTranslations)}">No Hebrew word is linked to it in the LXX alignment.</p>
+    </section>
+
+    <section class="concordance" id="concordance">
+        <nav class="text-toggle" th:if="${!hebrew and lxxTotal > 0}" aria-label="Which text to list">
+            <a th:href="@{/strongs/{n}(n=${display})}" th:classappend="${lxx} ? '' : 'active'"
+               th:text="'New Testament (' + ${ntTotal} + ')'">New Testament (116)</a>
+            <a th:href="@{/strongs/{n}(n=${display},text='lxx')}" th:classappend="${lxx} ? 'active' : ''"
+               th:text="'LXX (' + ${lxxTotal} + ')'">LXX (200)</a>
+        </nav>
+        <h2 th:text="'Occurs ' + ${total} + ' times in the ' + (${lxx} ? 'LXX (Greek Old Testament)' : (${hebrew} ? 'Old Testament' : 'New Testament'))">Occurs 116 times</h2>
+        <p class="hint" th:if="${lxx and apocryphaTotal > 0}"
+           th:text="'Also ' + ${apocryphaTotal} + ' times in the Apocrypha (LXX books that are not in the Hebrew Bible, such as Sirach and Wisdom), which this app does not show.'"></p>
+
+        <figure class="chart book-chart" data-metric-key="bibleStudy.chartMetric" th:unless="${#lists.isEmpty(bookBars)}">
+            <figcaption class="chart-head">
+                <span class="chart-title">By book <span class="muted" th:text="'(' + ${#lists.size(bookBars)} + (${#lists.size(bookBars) == 1} ? ' book)' : ' books)')">(12 books)</span></span>
+                <span class="chart-controls">
+                    <span class="seg" role="group" aria-label="What the bars show">
+                        <button type="button" data-metric="count" aria-pressed="true">Word Count</button>
+                        <button type="button" data-metric="pct" aria-pressed="false">% of words</button>
+                    </span>
+                    <span class="seg" role="group" aria-label="Order of the bars">
+                        <button type="button" data-sort="bible" aria-pressed="true">Bible order</button>
+                        <button type="button" data-sort="count" aria-pressed="false">Most first</button>
+                    </span>
+                </span>
+            </figcaption>
+            <p class="hint"><span th:text="'“% of words” is the share of all the ' + (${hebrew} ? 'Hebrew' : 'Greek') + ' words in the book or chapter.'">“% of words” is the share of all the Greek words in the book.</span>
+                Click a book to see it chapter by chapter.</p>
+            <ol class="bars" th:classappend="${filterBook != null} ? 'filtered'">
+                <li th:each="b, st : ${bookBars}" th:classappend="${b.active} ? 'active'"
+                    th:attr="data-order=${st.index},data-count=${b.count},data-pct=${b.pctWidth}">
+                    <a th:href="${b.url}" data-chart-link th:attr="aria-label=${b.tip}">
+                        <span class="bar-label" th:text="${b.label}">John</span>
+                        <span class="bar-track"><span class="bar" th:style="|--w-count:${b.countWidth}%;--w-pct:${b.pctWidth}%|"></span></span>
+                        <span class="bar-value"><span class="v-count" th:text="${b.countText}">7</span><span class="v-pct" th:text="${b.pctText}">0.04%</span></span>
+                        <span class="bar-tip" aria-hidden="true" th:text="${b.tip}">John: 7 times</span>
+                    </a>
+                </li>
+            </ol>
+        </figure>
+
+        <figure class="chart chapter-chart" data-metric-key="bibleStudy.chapterMetric" th:if="${chapterBars != null}">
+            <figcaption class="chart-head">
+                <span class="chart-title"><span th:text="${filterBook.name}">Matthew</span>, chapter by chapter</span>
+                <span class="chart-controls">
+                    <span class="seg" role="group" aria-label="What the chapter bars show">
+                        <button type="button" data-metric="count" aria-pressed="true">Word Count</button>
+                        <button type="button" data-metric="pct" aria-pressed="false">% of words</button>
+                    </span>
+                    <a class="chart-reset" th:href="@{/strongs/{n}(n=${display},text=${textValue})}" data-chart-link>Show all books</a>
+                </span>
+            </figcaption>
+            <p class="hint">Click a chapter to list only its verses. The number above each bar is the
+                <span class="v-count">word count: how many times it occurs in that chapter</span><span class="v-pct">share of that chapter's words</span>.</p>
+            <div class="columns-scroll">
+                <ol class="columns" th:classappend="${filterChapter != null} ? 'filtered'"
+                    th:style="|--chapters:${#lists.size(chapterBars)}|">
+                    <li th:each="c, st : ${chapterBars}"
+                        th:classappend="${(c.active ? 'active ' : '') + (c.count == 0 ? 'empty ' : '') + (st.index * 2 >= #lists.size(chapterBars) ? 'tip-right' : 'tip-left')}">
+                        <a th:href="${c.url}" data-chart-link th:attr="aria-label=${c.tip}">
+                            <span class="col-track"><span class="col" th:style="|--w-count:${c.countWidth}%;--w-pct:${c.pctWidth}%|"><span
+                                    class="col-value"><span class="v-count" th:text="${c.countText}">3</span><span
+                                    class="v-pct" th:text="${c.pctText}">0.4%</span></span></span></span>
+                            <span class="col-label" th:text="${c.label}">5</span>
+                            <span class="bar-tip" aria-hidden="true" th:text="${c.tip}">Matthew 5: 3 times</span>
+                        </a>
+                    </li>
+                </ol>
+            </div>
+        </figure>
+
+        <p class="muted" id="occurrence-list"
+           th:text="${verseCount} + (${verseCount == 1} ? ' verse' : ' verses') + (${filterBook} ? ' in ' + ${filterBook.name} + (${filterChapter} ? ' ' + ${filterChapter} : '') : '') + (${pages > 1} ? ' · page ' + ${page} + ' of ' + ${pages} : '')"></p>
+        <p class="hint" th:if="${!lxx}">The English in bold is the BSB's translation of this word (from the BSB's own word-by-word tables).</p>
+        <p class="hint" th:if="${lxx}">Bold marks the English words that match this word's meaning. The LXX English isn't linked word by word, so this is a best guess.</p>
+
+        <ol class="occurrences">
+            <li th:each="o : ${occurrences}">
+                <a class="ref" th:href="${o.url}" th:text="${o.label}">John 3:16</a>
+                <span class="forms" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${o.forms}">ἠγάπησεν</span>
+                <span class="glosses" th:text="'“' + ${o.glosses} + '”'">loved</span>
+                <p class="occ-text" th:utext="${o.html}">For God so <b>loved</b> the world...</p>
+            </li>
+        </ol>
+
+        <nav class="pager" th:if="${pages > 1}">
+            <a th:if="${page > 1}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page - 1},text=${textValue})} + '#occurrence-list'">‹ Previous</a>
+            <span th:unless="${page > 1}"></span>
+            <a th:if="${page < pages}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page + 1},text=${textValue})} + '#occurrence-list'">Next ›</a>
+        </nav>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:src="@{/charts.js}"></script>
+</body>
+</html>

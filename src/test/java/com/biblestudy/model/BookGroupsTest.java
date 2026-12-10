@@ -1,0 +1,57 @@
+package com.biblestudy.model;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class BookGroupsTest {
+
+    private static List<String> codes(List<BookGroups.Division> divisions) {
+        return divisions.stream().flatMap(d -> d.groups().stream()).flatMap(g -> g.entries().stream())
+                .flatMap(e -> e.books().stream()).map(Book::code).toList();
+    }
+
+    @Test
+    void everyBookAppearsOnce() {
+        assertThat(codes(BookGroups.oldTestament()))
+                .containsExactlyInAnyOrderElementsOf(Books.oldTestament().stream().map(Book::code).toList());
+        assertThat(codes(BookGroups.newTestament()))
+                .containsExactlyInAnyOrderElementsOf(Books.newTestament().stream().map(Book::code).toList());
+    }
+
+    @Test
+    void hebrewOrder() {
+        assertThat(codes(BookGroups.oldTestament())).startsWith("Gen", "Exo", "Lev", "Num", "Deu", "Jos", "Jdg", "1Sa")
+                .endsWith("Dan", "Ezr", "Neh", "1Ch", "2Ch");
+        assertThat(BookGroups.oldTestament().get(2).groups().get(1).entries()).extracting(e -> e.books().get(0).code())
+                .containsExactly("Sng", "Rut", "Lam", "Ecc", "Est");
+        assertThat(BookGroups.oldTestament()).extracting(BookGroups.Division::title)
+                .containsExactly("The Law", "The Prophets", "The Writings");
+    }
+
+    @Test
+    void lettersToFellowWorkersAreApart() {
+        BookGroups.Division paul = BookGroups.newTestament().get(2);
+        assertThat(paul.groups()).extracting(BookGroups.Group::title).containsExactly("Letters To The Saints", "Letters To Fellow Workers");
+        assertThat(paul.groups().get(1).entries()).extracting(BookGroups.Entry::layout)
+                .containsExactly(BookGroups.Layout.LINE, BookGroups.Layout.BOOK, BookGroups.Layout.BOOK);
+        assertThat(paul.groups().get(1).entries().get(0).books()).extracting(Book::code).containsExactly("1Ti", "2Ti");
+    }
+
+    @Test
+    void subsectionsAndTheTwelve() {
+        assertThat(BookGroups.newTestament().get(3).groups()).extracting(BookGroups.Group::title)
+                .containsExactly("Letter Of The Exhorter", "Letters Of The Pillars", "Letter Of The Brother");
+        List<BookGroups.Entry> latter = BookGroups.oldTestament().get(1).groups().get(1).entries();
+        assertThat(latter).extracting(BookGroups.Entry::label).containsExactly("The Three", "The Twelve");
+        assertThat(latter.get(0).books()).extracting(Book::code).containsExactly("Isa", "Jer", "Ezk");
+        BookGroups.Entry twelve = latter.get(1);
+        assertThat(twelve.label()).isEqualTo("The Twelve");
+        assertThat(twelve.grid()).isTrue();
+        assertThat(twelve.books()).hasSize(12);
+        assertThat(BookGroups.oldTestament().get(1).groups().get(0).entries()).extracting(BookGroups.Entry::layout)
+                .containsExactly(BookGroups.Layout.BOOK, BookGroups.Layout.BOOK, BookGroups.Layout.LINE, BookGroups.Layout.LINE);
+    }
+}

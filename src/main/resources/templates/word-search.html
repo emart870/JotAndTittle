@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${query} ? 'Word search: ' + ${query} : 'Word search')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<!-- The word search: verses (or short passages) where several Strong's numbers appear together. Each word searched
+     has its own colour (term-0, term-1, ...), in its chip, in the English and in the Hebrew/Greek found. -->
+<main class="word-search">
+    <p class="crumbs"><a href="/">Books</a> › Word search</p>
+    <h1>Word search</h1>
+    <p class="lead">Find the verses where several Hebrew or Greek words appear together, by their Strong's numbers.</p>
+
+    <form class="ws-form" action="/word-search" method="get">
+        <label class="ws-field ws-words">
+            <span class="ws-label">Strong's numbers</span>
+            <input type="search" name="q" th:value="${q}" placeholder="G26 G4102   or   H430 H3068" required
+                   autocomplete="off" spellcheck="false">
+        </label>
+        <div class="ws-field ws-range">
+            <span class="ws-label">Within</span>
+            <span th:replace="~{fragments :: rangeStepper(${range}, ${maxRange})}"></span>
+        </div>
+        <button type="submit">Search</button>
+    </form>
+    <p class="hint">Separate the numbers with spaces or commas, all Greek (G) or all Hebrew (H). Greek numbers are
+        searched in the New Testament and the LXX (Greek Old Testament), Hebrew numbers in the Hebrew Old Testament.</p>
+    <p class="hint"><strong>Within</strong>: 0 finds the verses that have every word. A larger number finds passages
+        where every word appears within that many verses of each other (up to <th:block th:text="${maxRange}">20</th:block>).
+        A passage can run past the end of a chapter, but not into the next book.</p>
+    <p class="hint">On a verse page, turn on <strong>Search Multiple Words</strong> above the interlinear, then click the words to search for together.</p>
+
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+
+    <section th:if="${terms}" class="ws-found concordance" id="concordance">
+        <ul class="ws-terms">
+            <li th:each="t : ${terms}" th:class="'term-chip term-' + ${t.index}">
+                <a class="ws-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">G26</a>
+                <span class="ws-lemma" th:if="${t.lemma}" th:lang="${t.hebrew} ? 'he' : 'grc'" th:text="${t.lemma}">ἀγάπη</span>
+                <span class="ws-gloss" th:if="${t.gloss}" th:text="${t.gloss}">love</span>
+                <span class="ws-count" th:with="n=${verseCounts[__${t.index}__]}"
+                      th:text="'in ' + ${n} + (${n == 1} ? ' verse' : ' verses')">in 116 verses</span>
+            </li>
+        </ul>
+
+        <nav class="text-toggle" th:unless="${hebrew}" aria-label="Which text to search">
+            <a th:href="@{/word-search(q=${query},range=${range},text='nt')} + '#concordance'" th:classappend="${lxx} ? '' : 'active'"
+               th:attr="aria-current=${lxx} ? null : 'page'">New Testament (<th:block th:text="${ntCount}">3</th:block>)</a>
+            <a th:href="@{/word-search(q=${query},range=${range},text='lxx')} + '#concordance'" th:classappend="${lxx} ? 'active' : ''"
+               th:attr="aria-current=${lxx} ? 'page' : null">LXX (<th:block th:text="${lxxCount}">5</th:block>)</a>
+        </nav>
+
+        <p class="ws-summary" th:with="where=${hebrew} ? 'the Hebrew Old Testament' : (${lxx} ? 'the LXX' : 'the New Testament'),
+                                       what=${range == 0} ? (${total == 1} ? ' verse' : ' verses') : (${total == 1} ? ' passage' : ' passages')"
+           th:text="${total} + ${what} + ' in ' + ${where} + (${range == 0} ? ' with all these words' : ' with all these words within ' + ${range} + (${range == 1} ? ' verse' : ' verses') + ' of each other')
+                    + (${pages > 1 and filterBook == null} ? ' · page ' + ${page} + ' of ' + ${pages} : '')">3 verses in the New Testament with all these words</p>
+
+        <!-- Matches per book, like the chart on a Strong's page (charts.js): click a book to list only its matches -->
+        <figure class="chart book-chart" th:unless="${#lists.isEmpty(bookBars)}">
+            <figcaption class="chart-head">
+                <span class="chart-title">By book <span class="muted" th:text="'(' + ${#lists.size(bookBars)} + (${#lists.size(bookBars) == 1} ? ' book)' : ' books)')">(12 books)</span></span>
+                <span class="chart-controls">
+                    <span class="seg" role="group" aria-label="Order of the bars">
+                        <button type="button" data-sort="bible" aria-pressed="true">Bible order</button>
+                        <button type="button" data-sort="count" aria-pressed="false">Most first</button>
+                    </span>
+                    <a class="chart-reset" th:if="${filterBook}" th:href="${allBooksUrl}" data-chart-link>Show all books</a>
+                </span>
+            </figcaption>
+            <p class="hint">The number of matches in each book. Click a book to list only its matches.</p>
+            <ol class="bars" th:classappend="${filterBook != null} ? 'filtered'">
+                <li th:each="b, st : ${bookBars}" th:classappend="${b.active} ? 'active'"
+                    th:attr="data-order=${st.index},data-count=${b.count}">
+                    <a th:href="${b.url}" data-chart-link th:attr="aria-label=${b.tip}">
+                        <span class="bar-label" th:text="${b.label}">John</span>
+                        <span class="bar-track"><span class="bar" th:style="|--w-count:${b.countWidth}%|"></span></span>
+                        <span class="bar-value"><span class="v-count" th:text="${b.countText}">7</span></span>
+                        <span class="bar-tip" aria-hidden="true" th:text="${b.tip}">John: 7 matches</span>
+                    </a>
+                </li>
+            </ol>
+        </figure>
+        <p class="ws-summary" th:if="${filterBook}"
+           th:text="'Showing the ' + ${shownTotal} + (${shownTotal == 1} ? ' match' : ' matches') + ' in ' + ${filterBook.name} + (${pages > 1} ? ' · page ' + ${page} + ' of ' + ${pages} : '')">Showing the 5 matches in John</p>
+
+        <p class="hint" th:if="${total > 0 and !lxx}">The coloured English is the BSB's translation of each word.</p>
+        <p class="hint" th:if="${total > 0 and lxx}">The coloured English matches each word's meaning. The LXX English isn't linked word by word, so this is a best guess.</p>
+        <p class="muted" th:if="${total == 0 and range < maxRange}">None found. Try a larger “Within”, or fewer words.</p>
+
+        <ol class="ws-results">
+            <li class="ws-passage" th:each="p : ${passages}" th:with="one=${#lists.size(p.verses) == 1}">
+                <div class="ws-passage-head">
+                    <a class="ref" th:href="${p.url}" th:text="${p.label}">John 3:16</a>
+                    <span class="ws-forms" th:if="${one}" th:lang="${hebrew} ? 'he' : 'grc'"><b th:each="h : ${p.verses[0].hits}"
+                          th:class="'term term-' + ${h.term}" th:text="${h.original}">ἀγάπη</b></span>
+                </div>
+                <p class="occ-text" th:if="${one}" th:utext="${p.verses[0].html}">For God so <b>loved</b> the world...</p>
+                <ol class="ws-verses" th:unless="${one}">
+                    <li th:each="v : ${p.verses}" th:classappend="${v.hasHits} ? '' : 'no-hits'">
+                        <a class="ws-vref" th:href="${v.url}" th:text="${v.label}">3:16</a>
+                        <div>
+                            <span class="ws-forms" th:if="${v.hasHits}" th:lang="${hebrew} ? 'he' : 'grc'"><b th:each="h : ${v.hits}"
+                                  th:class="'term term-' + ${h.term}" th:text="${h.original}">ἀγάπη</b></span>
+                            <p class="occ-text" th:utext="${v.html}">For God so loved the world...</p>
+                        </div>
+                    </li>
+                </ol>
+            </li>
+        </ol>
+
+        <nav class="pager" th:if="${pages > 1}">
+            <a th:if="${page > 1}" th:href="@{/word-search(q=${query},range=${range},text=${textValue},page=${page - 1},book=${filterBook?.code})} + '#concordance'">‹ Previous</a>
+            <span th:unless="${page > 1}"></span>
+            <a th:if="${page < pages}" th:href="@{/word-search(q=${query},range=${range},text=${textValue},page=${page + 1},book=${filterBook?.code})} + '#concordance'">Next ›</a>
+        </nav>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:src="@{/charts.js}"></script>
+<script th:src="@{/stepper.js}"></script>
+</body>
+</html>

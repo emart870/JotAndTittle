@@ -1,0 +1,942 @@
+/* Dark theme. Every colour is a variable here, so the whole look can be changed in one place. */
+:root {
+    color-scheme: dark;
+    --page: #0d1014;          /* page background */
+    --card: #151a20;          /* cards, word blocks */
+    --raised: #1c222a;        /* hover, table bands, toggle track */
+    --raised-2: #232a34;      /* hover on bands */
+    --line: #262d37;          /* borders */
+    --line-soft: #1f252d;
+    --ink: #e6e8eb;           /* main text */
+    --muted: #9aa3ae;         /* secondary text */
+    --faint: #6c7682;
+    --accent: #e3ab62;        /* gold: brand, Strong's numbers, headings of senses */
+    --accent-ink: #1b1306;    /* text on a gold fill */
+    --accent-soft: rgba(227, 171, 98, 0.12);
+    --link: #7fb6ff;
+    --lxx: #6fcf9b;           /* LXX Greek numbers under Hebrew Strong's numbers */
+    --lxx-faint: #4f8a6b;
+    --bar: #c88c42;           /* chart bars (checked against --card for contrast) */
+    --hebrew-font: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif;
+    --greek-font: "SBL Greek", "Gentium Plus", "Palatino Linotype", "Times New Roman", serif;
+    --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+/* 18px base (browsers default to 16px): every rem size below scales from it. */
+html { background: var(--page); font-size: 112.5%; }
+body {
+    margin: 0;
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+        radial-gradient(1200px 500px at 50% -200px, rgba(227, 171, 98, 0.07), transparent 70%),
+        var(--page);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: rgba(127, 182, 255, 0.3); }
+
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+
+main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+
+h1 { font-size: 1.9rem; margin: 0.25rem 0 0.75rem; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.6rem; font-weight: 600; }
+
+.muted { color: var(--muted); font-weight: normal; }
+.lead { font-size: 1.05rem; color: var(--muted); max-width: 46rem; }
+.hint { color: var(--muted); font-size: 0.95rem; margin: 0.25rem 0 1rem; }
+.error {
+    background: rgba(240, 98, 98, 0.1); border: 1px solid rgba(240, 98, 98, 0.4); color: #ffb4b4;
+    padding: 0.6rem 0.9rem; border-radius: 8px;
+}
+
+/* ---------- header / footer ---------- */
+
+.site-header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;
+    padding: 0.7rem 1.25rem;
+    background: rgba(13, 16, 20, 0.82);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; font-size: 1.1rem; color: var(--accent); letter-spacing: 0.01em; }
+.brand:hover { text-decoration: none; }
+.search { display: flex; flex: 1; max-width: 32rem; gap: 0.4rem; }
+
+/* The menu (☰) at the right of the header */
+.site-menu { position: relative; margin-left: auto; }
+.site-menu > summary {
+    display: grid; place-items: center; width: 2.5rem; height: 2.3rem; margin: 0; list-style: none; cursor: pointer;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.site-menu > summary::-webkit-details-marker { display: none; }
+.site-menu > summary:hover, .site-menu[open] > summary { border-color: var(--accent); color: var(--accent); }
+.site-menu svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.site-menu-list {
+    position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 20; min-width: 15rem; padding: 0.35rem;
+    display: grid; gap: 0.15rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+.site-menu-list a { display: grid; padding: 0.5rem 0.75rem; border-radius: 7px; color: var(--ink); font-weight: 600; }
+.site-menu-list a:hover { background: var(--raised); color: var(--accent); text-decoration: none; }
+.site-menu-note { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+/* On a narrow window: the title and the menu on the first line, the search box under them */
+@media (max-width: 600px) {
+    .site-header { gap: 0.6rem 1rem; }
+    .site-header .search { order: 3; flex-basis: 100%; max-width: none; }
+}
+.search input {
+    flex: 1; padding: 0.5rem 0.8rem; font-size: 0.98rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.search input::placeholder { color: var(--faint); }
+.search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search button, .pager a {
+    padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid transparent;
+    background: var(--accent); color: var(--accent-ink); font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.search button:hover { filter: brightness(1.08); }
+
+.site-footer {
+    max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem 2rem;
+    color: var(--faint); font-size: 0.85rem; border-top: 1px solid var(--line);
+}
+.site-footer a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); }
+
+.crumbs { color: var(--muted); font-size: 0.95rem; margin: 0; }
+.crumbs a { color: var(--muted); }
+.crumbs a:hover { color: var(--ink); }
+
+.pager { display: flex; justify-content: space-between; margin: 0.75rem 0; }
+
+/* Verse page: previous / next verse as triangles fixed at the middle of each side of the window. */
+.verse-arrow {
+    position: fixed; top: 50%; z-index: 5; transform: translateY(-50%);
+    display: grid; place-items: center; width: 2.6rem; height: 3.6rem; border-radius: 10px;
+    background: rgba(21, 26, 32, 0.85); border: 1px solid var(--line); color: var(--accent);
+}
+.verse-arrow.prev { left: max(0.5rem, calc(50% - 590px - 3.6rem)); }
+.verse-arrow.next { right: max(0.5rem, calc(50% - 590px - 3.6rem)); }
+.verse-arrow svg { width: 1.3rem; height: 1.75rem; fill: currentColor; }
+.verse-arrow:hover { background: var(--raised-2); border-color: var(--accent); }
+.pager a { background: var(--card); color: var(--ink); border-color: var(--line); font-weight: 500; }
+.pager a:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+
+/* ---------- book & chapter lists ---------- */
+
+.book-grid, .chapter-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem; }
+.book-grid { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+/* Ten chapters to a row (1-10, 11-20, ...), five on a phone-sized window */
+.chapter-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+@media (max-width: 560px) { .chapter-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.book-grid a, .chapter-grid a {
+    display: block; padding: 0.55rem 0.75rem; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.chapter-grid a { text-align: center; }
+.book-grid a:hover, .chapter-grid a:hover {
+    border-color: var(--accent); color: var(--accent); background: var(--raised); text-decoration: none;
+}
+
+/* Home page: the books grouped as the Hebrew Bible (Law, Prophets, Writings) and the New Testament sections */
+.canon-note { margin: -0.3rem 0 0.8rem; color: var(--muted); font-size: 0.95rem; }
+.canon { display: flex; flex-direction: column; gap: 0.7rem; }
+/* Each division is a row: its name on the left, then each group's title with its books running across beneath it */
+.division {
+    display: grid; grid-template-columns: 10.5rem 1fr; gap: 0.6rem 1rem; align-items: start;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 0.9rem;
+}
+.division h3 { margin: 0; padding-top: 0.3rem; font-size: 1.08rem; font-weight: 650; color: var(--accent); line-height: 1.25; }
+.division-sub { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.division-body { display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; }
+.book-group h4 { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+.group-note { margin-left: 0.2rem; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.book-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.4rem; }
+.book-tile {
+    display: block; padding: 0.42rem 0.7rem; background: var(--raised); border: 1px solid var(--line); white-space: nowrap;
+    border-radius: 8px; color: var(--ink); transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.book-tile:hover { border-color: var(--accent); color: var(--accent); background: var(--raised-2); text-decoration: none; }
+.book-list > li.own-line { flex-basis: 100%; }
+.line-books { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.bundle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; border: 1px dashed var(--line); border-radius: 9px; padding: 0.3rem 0.35rem; }
+.bundle-label { margin: 0 0.25rem 0 0.2rem; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.bundle-books { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.bundle-books .book-tile { padding: 0.32rem 0.55rem; font-size: 0.92rem; }
+/* The Three and the Twelve: a grid up to six across, under its label (three across on narrow screens) */
+.bundle.grid { flex-direction: column; align-items: stretch; padding: 0.35rem 0.4rem 0.4rem; }
+.bundle.grid .bundle-label { margin: 0 0 0.05rem 0.15rem; }
+.bundle.grid .bundle-books { display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); }
+@media (max-width: 720px) {
+    .bundle.grid .bundle-books { grid-template-columns: repeat(3, 1fr); }
+    .division { grid-template-columns: 1fr; }
+}
+
+/* Reading a chapter: large text, and each verse number a pill in its own column (easy to click through to the
+   interlinear) so a long verse wraps under its own text, not under the number. */
+.chapter-text { list-style: none; padding: 0; font-size: 1.3rem; line-height: 1.6; max-width: 50rem; }
+.chapter-text li { display: grid; grid-template-columns: 3rem 1fr; column-gap: 0.75rem; align-items: baseline; margin: 0.65rem 0; }
+.verse-num {
+    display: inline-block; justify-self: stretch; padding: 0.15rem 0.3rem;
+    font-size: 1rem; font-weight: 700; line-height: 1.4; text-align: center;
+    background: var(--accent-soft); color: var(--accent); border-radius: 6px;
+}
+.verse-num:hover { text-decoration: none; background: rgba(227, 171, 98, 0.22); }
+
+/* ---------- verse page ---------- */
+
+.english {
+    background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: var(--radius); padding: 0.95rem 1.15rem; max-width: 52rem;
+}
+.english p { margin: 0; font-size: 1.2rem; }
+.english .source { margin-top: 0.45rem; font-size: 0.88rem; color: var(--muted); }
+
+/* A two-way switch: a sunken track with the chosen side raised and filled. */
+.text-toggle {
+    display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin: 0 0 1rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.text-toggle a {
+    padding: 0.4rem 1.1rem; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 0.92rem;
+    transition: background-color 0.15s, color 0.15s;
+}
+.text-toggle a:hover { text-decoration: none; color: var(--ink); background: var(--raised); }
+.text-toggle a.active {
+    background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 6px rgba(227, 171, 98, 0.3); cursor: default;
+}
+
+.translations { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.translations li {
+    border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.65rem; background: var(--card);
+}
+.translations .count { color: var(--muted); }
+
+/* ---------- grammar table ---------- */
+
+/* Each word is its own band (a tbody), with a gap between words, so its explanation is clearly its own. A word in
+   several parts has a row per part: the part's grammar and what it means sit level, split by one clean line. */
+/* One text size for everything in a row (English, grammar, meaning, example); only the small titles, the
+   Strong's numbers and the Hebrew/Greek word itself differ. */
+.grammar-detail table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 1.05rem; }
+.grammar-detail th, .grammar-detail td { padding: 0.65rem 0.8rem; text-align: left; vertical-align: top; }
+.grammar-detail th {
+    background: transparent; color: var(--muted); font-weight: 600; font-size: 0.85rem;
+    text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 0.5rem;
+}
+.grammar-detail tbody.word-gap td { height: 0.5rem; padding: 0; background: none; border: 0; }
+.grammar-detail tbody.word-band td { background: var(--raised); }
+.grammar-detail tbody.word-band tr:first-child td { border-top: 1px solid var(--line); }
+.grammar-detail tbody.word-band tr:last-child td, .grammar-detail td.word-cell[rowspan] { border-bottom: 1px solid var(--line); }
+.grammar-detail td.original-cell { border-left: 1px solid var(--line); }
+.grammar-detail tbody.word-band tr:first-child td.original-cell { border-top-left-radius: var(--radius); }
+.grammar-detail tbody.word-band tr:last-child td.original-cell,
+.grammar-detail td.original-cell[rowspan] { border-bottom-left-radius: var(--radius); }
+.grammar-detail td.meaning-cell { border-right: 1px solid var(--line); }
+.grammar-detail tbody.word-band tr:first-child td.meaning-cell { border-top-right-radius: var(--radius); }
+.grammar-detail tbody.word-band tr:last-child td.meaning-cell { border-bottom-right-radius: var(--radius); }
+/* Between the parts of one word: a clear line across the row (and between the Hebrew pieces, when it has them) */
+.grammar-detail tbody.word-band tr + tr td { border-top: 1px solid #3a4452; padding-top: 0.8rem; }
+.grammar-detail tbody.word-band:hover td { background: var(--raised-2); }
+/* Lines between the columns, drawn inside the band so it stays one closed box. */
+.grammar-detail tbody.word-band td.gloss-cell, .grammar-detail tbody.word-band td.grammar-cell,
+.grammar-detail tbody.word-band td.meaning-cell { border-left: 2px solid #48525f; }
+
+/* The word: as written, how to say it, its Strong's numbers (and for Hebrew, the LXX's Greek for each). */
+.grammar-detail .original-cell { min-width: 9rem; }
+.gd-original { font-size: 1.6rem; line-height: 1.3; white-space: nowrap; }
+.gd-original:lang(he) { font-family: var(--hebrew-font); text-align: left; }
+.gd-original:lang(grc) { font-family: var(--greek-font); }
+.gd-translit { margin-top: 0.15rem; color: var(--muted); font-style: italic; }
+.gd-strongs { list-style: none; margin: 0.45rem 0 0; padding: 0; line-height: 1.6; }
+.gd-num { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
+.gd-lxx { display: block; color: var(--lxx); white-space: nowrap; }
+.gd-lxx a { color: var(--lxx); font-weight: 600; }
+.gd-lxx span:lang(grc) { font-family: var(--greek-font); }
+.gd-lxx-label { color: var(--lxx-faint); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; }
+
+/* The grammar taken apart, one row per piece: title (Tense) and the English (Aorist) */
+.code-parts {
+    display: grid; grid-template-columns: auto 1fr; margin: 0; column-gap: 0.75rem;
+    padding: 0.15rem 0.6rem; border-radius: 6px; background: var(--card); border: 1px solid var(--line);
+}
+.code-part { display: contents; }
+.code-part > * { margin: 0; padding: 0.3rem 0; align-self: center; }
+.code-part + .code-part > * { border-top: 1px solid var(--line); }
+.code-part dt { color: var(--faint); font-size: 0.8rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.code-part strong { font-weight: 600; line-height: 1.3; }
+.grammar-detail td.grammar-cell { min-width: 21rem; }
+.grammar-detail .meaning { display: block; line-height: 1.75; }
+.grammar-detail .example { display: block; margin-top: 0.2rem; color: var(--muted); font-style: italic; }
+.grammar-detail .example strong { color: var(--ink); }
+
+/* Colour per piece of grammar, the same in the Grammar column and in "What it means": white text on a fill.
+   Chosen so any two read as different (OKLab distance 14+ for normal colour vision) and white text on each
+   passes 4.5:1. Titles that never appear together share one: Type (Hebrew) and Mood (Greek). The words also
+   carry their title on hover, and hovering one lights up its partner, so colour is never the only link. */
+.grammar-detail {
+    /* "Jewel tones" from the test showcase (/test-showcase) */
+    --hl-pos: #0a47a5; --hl-tense: #007fad; --hl-voice: #028858; --hl-mood: #7930a9; --hl-person: #b65f00;
+    --hl-case: #a11122; --hl-number: #205c00; --hl-gender: #c7427a; --hl-extra: #4d5660;
+}
+.hl {
+    padding: 0.08em 0.38em; border-radius: 4px; color: #fff;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.code-part strong.hl { display: inline-block; padding: 0.1em 0.45em; }
+.meaning .hl { cursor: help; }
+.hl-pos { background: var(--hl-pos); }
+.hl-tense { background: var(--hl-tense); }
+.hl-voice { background: var(--hl-voice); }
+.hl-mood, .hl-type { background: var(--hl-mood); }
+.hl-person { background: var(--hl-person); }
+.hl-case { background: var(--hl-case); }
+.hl-number { background: var(--hl-number); }
+.hl-gender { background: var(--hl-gender); }
+.hl-extra { background: var(--hl-extra); }
+.hl.linked { box-shadow: 0 0 0 2px #fff; }
+
+/* Colour coding off (the switch beside the heading): plain text, no fills or rings. */
+/* (Not on the test showcase, body.keep-colours, which is there to show the colours.) */
+.hl-off body:not(.keep-colours) .hl { background: none; color: inherit; padding: 0; }
+.hl-off body:not(.keep-colours) .code-part strong.hl { padding: 0; }
+.hl-off body:not(.keep-colours) .hl.linked { box-shadow: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.grammar-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.grammar-head h2 { margin-bottom: 0.4rem; }
+.grammar-switches { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
+.lxx-verse-title { margin: 1.6rem 0 0.6rem; font-size: 1.15rem; }
+.grammar-detail .english { margin-bottom: 1rem; }
+.hl-toggle {
+    display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.75rem;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+    font: inherit; font-size: 0.95rem; cursor: pointer;
+}
+.hl-toggle:hover { border-color: var(--accent); }
+.hl-switch {
+    position: relative; width: 2.3rem; height: 1.3rem; border-radius: 999px; flex: none;
+    background: var(--accent);
+    transition: filter 0.15s;
+}
+.hl-switch::after {
+    content: ""; position: absolute; top: 0.15rem; left: 1.15rem; width: 1rem; height: 1rem;
+    border-radius: 50%; background: #fff; transition: left 0.15s;
+}
+.hl-toggle[aria-checked="false"] .hl-switch { background: var(--raised-2); }
+.hl-toggle[aria-checked="false"] .hl-switch::after { left: 0.15rem; background: var(--muted); }
+
+/* ---------- test showcase (/test-showcase): colour sets ---------- */
+
+.vision-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+.vision-label { color: var(--muted); font-weight: 600; }
+.vision-filters { position: absolute; width: 0; height: 0; overflow: hidden; }
+.palette-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.7rem; }
+.palette-option {
+    display: grid; gap: 0.45rem; width: 100%; text-align: left; cursor: pointer;
+    padding: 0.9rem 1.1rem; border-radius: 12px; font: inherit; color: var(--ink);
+    background: var(--card); border: 2px solid var(--line);
+}
+.palette-option:hover { border-color: var(--faint); }
+.palette-option[aria-pressed="true"] { border-color: var(--accent); background: var(--raised); }
+.palette-name { font-size: 1.15rem; font-weight: 650; }
+.palette-option[aria-pressed="true"] .palette-name::after { content: "  ✓ shown below"; color: var(--accent); font-size: 0.85rem; font-weight: 600; }
+.palette-desc { color: var(--muted); }
+.swatches { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.35rem; }
+.swatch { display: grid; gap: 0.1rem; padding: 0.45rem 0.5rem; border-radius: 6px; color: #fff; min-height: 3.6rem; align-content: end; }
+.swatch-title { font-size: 0.8rem; font-weight: 650; line-height: 1.2; }
+.swatch-hex { font-size: 0.78rem; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.palette-stats { color: var(--muted); font-size: 0.9rem; }
+.colour-preview h3 { margin: 1.4rem 0 0.5rem; font-size: 1.05rem; }
+@media (max-width: 800px) { .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- layouts for the interlinear (layouts.html): 4. Reading line is the verse pages'; the others are on the test showcase ---------- */
+
+.showcase-contents { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.25rem 0 0; font-weight: 600; }
+.layout-showcase > h2, .showcase-section { font-size: 1.4rem; }
+.showcase-section { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.layout-controls { margin: 0.9rem 0 0.25rem; }
+.layout-about p { margin: 0.6rem 0 0; max-width: 56rem; }
+.layout-verse { margin: 2rem 0 0.6rem; font-size: 1.15rem; }
+.layout-panel, .lay-reading { font-size: 1.05rem; }
+
+/* The grammar of a word, a row per part: [piece] · grammar · what it means (each layout places these) */
+.lay-part { display: grid; grid-template-columns: minmax(19rem, 2fr) 3fr; gap: 0.5rem 1.25rem; align-items: start; margin: 0; }
+.lay-part.has-piece { grid-template-columns: 9rem minmax(19rem, 2fr) 3fr; }
+.lay-piece .gd-original { font-size: 1.45rem; }
+.lay-piece .gd-strongs { margin-top: 0.2rem; }
+.lay-piece-gloss { font-weight: 650; }
+
+/* 2. Word on top: a header strip per word (the word and its English, large), the grammar under it */
+.stk-word {
+    margin-bottom: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+    background: var(--card); scroll-margin-top: 5rem;
+}
+.stk-head {
+    display: flex; align-items: center; gap: 0.4rem 1.75rem; flex-wrap: wrap; padding: 0.7rem 1.1rem;
+    background: var(--raised-2); border-bottom: 1px solid var(--line);
+}
+.stk-said { display: flex; align-items: baseline; gap: 0.8rem; }
+.stk-head .gd-original { font-size: 2.15rem; line-height: 1.2; }
+.stk-head .gd-translit { margin: 0; }
+.stk-gloss { font-size: 1.4rem; font-weight: 650; color: #fff; }
+.stk-strongs { margin-left: auto; }
+.stk-strongs .gd-strongs { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0; }
+.stk-strongs .gd-lxx { display: inline; margin-left: 0.45rem; }
+.stk-body { padding: 0.35rem 1.1rem 0.6rem; }
+.stk-body .stk-titles {
+    padding: 0.3rem 0; color: var(--faint);
+    font-size: 0.72rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.stk-body .lay-part { padding: 0.55rem 0; }
+.stk-body .lay-part + .lay-part { border-top: 1px solid var(--line); }
+.stk-word.flash { animation: stk-flash 1.8s ease-out; }
+@keyframes stk-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
+
+/* 3. Word cards: two across; grammar as one line of tags */
+.lay-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; align-items: start; }
+.card-word { padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+.card-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+    padding-bottom: 0.65rem; margin-bottom: 0.7rem; border-bottom: 1px solid var(--line);
+}
+.card-head .gd-original { font-size: 2.15rem; line-height: 1.2; }
+.card-gloss { margin-top: 0.15rem; font-size: 1.35rem; font-weight: 650; color: #fff; }
+.card-strongs .gd-strongs { margin: 0; text-align: right; }
+.lay-cards .lay-part, .lay-cards .lay-part.has-piece { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
+.lay-cards .lay-part + .lay-part { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+.lay-cards .lay-piece { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
+.lay-cards .lay-piece .gd-strongs { margin: 0; }
+.lay-cards .code-parts { display: flex; flex-wrap: wrap; gap: 0.4rem 0.85rem; padding: 0; background: none; border: 0; }
+.lay-cards .code-part { display: inline-flex; align-items: center; gap: 0.35rem; }
+.lay-cards .code-part > * { padding: 0; }
+.lay-cards .code-part + .code-part > * { border-top: 0; }
+.lay-cards .code-part dt { font-size: 0.7rem; }
+
+/* 4. Reading line (the verse pages): the verse word by word, then each word's grammar */
+.rl-line {
+    display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.9rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+}
+.rl-word {
+    display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 4.5rem;
+    padding: 0.45rem 0.7rem; border-radius: 8px; text-align: center;
+}
+.rl-word:hover { background: var(--raised); }
+/* The word itself is a button that goes to its grammar below */
+.rl-go {
+    display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0; margin: 0;
+    font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+}
+.rl-nums { display: flex; align-items: center; gap: 0.4rem; color: var(--accent); font-size: 0.8rem; font-weight: 700; }
+/* The main Strong's number with its tick box, to pick the word for the word search */
+.rl-pick { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+.rl-check { width: 0.9rem; height: 0.9rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.rl-word:has(.rl-check:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Verse pages (and design 4 on the test showcase): no tick boxes. With "Search Multiple Words" on (.picking-words),
+   clicking a word picks it (grammar.js), and a picked word turns gold. */
+:is(.grammar-detail, .pick-4) .rl-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+:is(.grammar-detail, .pick-4) .rl-pick { pointer-events: none; cursor: default; }
+.picking-words .rl-word { cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+.picking-words .rl-word:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+:is(.grammar-detail, .pick-4) .rl-word:has(.rl-check:checked) { background: var(--accent); box-shadow: none; }
+:is(.grammar-detail, .pick-4) .rl-word:has(.rl-check:checked) :is(.rl-nums, .rl-original, .rl-translit, .rl-gloss) { color: var(--accent-ink); }
+.rl-original { font-size: 1.75rem; line-height: 1.25; }
+.rl-translit { color: var(--muted); font-size: 0.85rem; font-style: italic; }
+.rl-gloss { font-size: 1.02rem; font-weight: 650; color: #fff; }
+.rl-details { margin-top: 0.9rem; }
+.rl-details .stk-head .gd-original { font-size: 1.6rem; }
+.rl-details .stk-gloss { font-size: 1.15rem; }
+
+/* 5. Compact rows: a line per word, opened for the details */
+.cmp-tools { display: flex; justify-content: flex-end; margin-bottom: 0.4rem; }
+.cmp-all {
+    padding: 0.3rem 0.9rem; border-radius: 999px; font: inherit; font-size: 0.9rem; cursor: pointer;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line);
+}
+.cmp-all:hover { border-color: var(--accent); }
+.cmp-titles, .cmp-word > summary {
+    display: grid; grid-template-columns: 11rem 11rem 9.5rem minmax(0, 1fr) 1.2rem; gap: 1rem; align-items: center;
+}
+.cmp-titles {
+    padding: 0 0.9rem 0.4rem; color: var(--muted); font-size: 0.85rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase;
+}
+.cmp-word { margin-bottom: 0.35rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); }
+.cmp-word > summary { list-style: none; margin: 0; padding: 0.5rem 0.9rem; color: var(--ink); cursor: pointer; }
+.cmp-word > summary::-webkit-details-marker { display: none; }
+.cmp-word > summary:hover { background: var(--raised-2); border-radius: var(--radius); }
+.cmp-said { display: flex; flex-direction: column; }
+.cmp-said .gd-original { font-size: 1.65rem; }
+.cmp-gloss { font-size: 1.2rem; font-weight: 650; color: #fff; }
+.cmp-strongs .gd-strongs { margin: 0; }
+.cmp-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.85rem; line-height: 1.5; }
+.cmp-plus { color: var(--muted); font-weight: 700; }
+.cmp-chevron::before {
+    content: "›"; display: inline-block; color: var(--accent); font-size: 1.4rem; line-height: 1; transition: transform 0.15s;
+}
+.cmp-word[open] .cmp-chevron::before { transform: rotate(90deg); }
+.cmp-body { padding: 0.2rem 0.9rem 0.6rem; border-top: 1px solid var(--line); }
+.cmp-body .lay-part { padding: 0.55rem 0; }
+.cmp-body .lay-part + .lay-part { border-top: 1px solid var(--line); }
+
+@media (max-width: 800px) {
+    .lay-part, .lay-part.has-piece, .lay-cards { grid-template-columns: minmax(0, 1fr); }
+    .cmp-titles { display: none; }
+    .cmp-word > summary { grid-template-columns: 1fr 1fr 1.2rem; }
+    .cmp-tags { grid-column: 1 / -1; }
+}
+
+/* ---------- Strong's page ---------- */
+
+.lexicon, .lex-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1.1rem 1.35rem; margin-top: 0.75rem;
+}
+.lexicon h1 { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.strongs-num { color: var(--accent); }
+.lemma:lang(he), [lang="he"] { font-family: var(--hebrew-font); }
+.lemma:lang(grc), [lang="grc"] { font-family: var(--greek-font); }
+.lexicon .lemma { font-size: 2.1rem; font-weight: normal; }
+.lex-line { margin: 0 0 0.85rem; color: var(--muted); }
+.lex-line strong { color: var(--ink); }
+.lex-line .translit { font-style: italic; }
+.definition { font-size: 1.02rem; max-width: 54rem; }
+.definition .grk { font-family: var(--greek-font); font-size: 1.12em; }
+.strong-entry .def-head .grk { font-size: 1.4em; }
+.definition b, .definition strong { color: var(--ink); font-weight: 650; }
+.sense { border-top: 1px solid var(--line); padding-top: 0.6rem; margin-top: 0.6rem; }
+details summary { cursor: pointer; color: var(--link); margin-top: 0.75rem; }
+
+/* The fuller Hebrew lexicons (Brown-Driver-Briggs, Strong's dictionary), each in its own card. */
+.more-lexicons { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.lex-card { margin-top: 0; }
+.lex-card > summary {
+    list-style: none; margin: 0; color: var(--ink); display: flex; align-items: center; gap: 0.5rem;
+}
+.lex-card > summary::-webkit-details-marker { display: none; }
+.lex-card > summary::before {
+    content: "›"; color: var(--accent); font-size: 1.2rem; line-height: 1; transition: transform 0.15s;
+}
+.lex-card[open] > summary::before { transform: rotate(90deg); }
+.lex-card > summary h2 { margin: 0; font-size: 1.1rem; }
+.lex-card[open] > summary { margin-bottom: 0.6rem; }
+
+/* Lexicon layout shared by Greek (Abbott-Smith, Liddell) and Hebrew (BDB, Strong's) entries */
+.definition .heb { font-family: var(--hebrew-font); font-size: 1.15em; }
+.def-head { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.def-head .translit { font-style: italic; color: var(--muted); }
+.def-head .pron { color: var(--faint); font-size: 0.9em; }
+.def-intro { margin: 0 0 0.6rem; }
+.def-lxx { margin: 0 0 0.75rem; color: var(--muted); }
+.def-label {
+    display: inline-block; margin-right: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 5px;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); vertical-align: 0.1em;
+}
+.def-sense { display: flex; gap: 0.6rem; margin: 0.45rem 0; }
+.def-sense .sense-n {
+    flex: none; min-width: 1.6rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.def-sense .sense-text { flex: 1; min-width: 0; }
+.def-sense.level-0 { margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1px solid var(--line-soft); }
+.def-sense.level-0:first-of-type { border-top: none; padding-top: 0; }
+.def-sense.level-1 { margin-left: 2.2rem; }
+.def-sense.level-2 { margin-left: 4.4rem; }
+.def-sense.level-3, .def-sense.level-4 { margin-left: 6.6rem; }
+.def-sense.more { margin-top: 0.2rem; padding-top: 0; border-top: none; }
+.def-sense.more .sense-text { padding-left: 2.2rem; }
+/* Verse references are many and small: keep them quiet so the meanings stand out. */
+.greek-def a, .bdb-entry a { font-size: 0.86em; color: var(--link); opacity: 0.85; }
+.greek-def a:hover, .bdb-entry a:hover { opacity: 1; }
+.def-syn {
+    margin-top: 1rem; padding: 0.75rem 0.9rem; border-radius: 8px;
+    background: var(--raised); border: 1px solid var(--line); color: var(--muted);
+}
+.def-syn b { color: var(--ink); }
+.def-source, .def-note { margin: 0.85rem 0 0; font-size: 0.86rem; color: var(--faint); }
+
+.bdb-entry + .bdb-entry { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.bdb-entry > .heb:first-child { font-size: 1.5em; }
+.bdb-count {
+    display: inline-block; padding: 0 0.4rem; border-radius: 5px; font-size: 0.82rem;
+    color: var(--muted); background: var(--raised); cursor: help;
+}
+.pos { color: var(--muted); font-style: italic; }
+.stem { color: var(--accent); font-weight: 600; }
+.stem-note { color: var(--faint); font-size: 0.85em; }
+.strong-entry p { margin: 0.45rem 0; }
+
+/* ---------- occurrences: charts per book and per chapter ---------- */
+
+.chart {
+    margin: 0 0 1rem; padding: 1rem 1.25rem 0.85rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+}
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; flex-wrap: wrap; }
+.chart-title { font-weight: 600; }
+.chart-controls { display: inline-flex; align-items: center; gap: 0.5rem 0.9rem; flex-wrap: wrap; }
+.chart .hint { margin: 0.25rem 0 0.7rem; font-size: 0.9rem; }
+.seg {
+    display: inline-flex; padding: 0.2rem; gap: 0.2rem; border-radius: 999px;
+    background: var(--page); border: 1px solid var(--line);
+}
+.seg button {
+    font: inherit; font-size: 0.88rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 999px;
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--raised-2); color: var(--ink); }
+
+/* While the next book or chapter loads */
+.concordance { transition: opacity 0.15s; }
+.concordance.loading { opacity: 0.55; pointer-events: none; }
+
+/* Which measure the bars show: each chart has its own switch, which sets .metric-pct on that chart. */
+.bar, .col { --w: var(--w-count); }
+.metric-pct .bar, .metric-pct .col { --w: var(--w-pct); }
+.v-pct { display: none; }
+.metric-pct .v-pct { display: inline; }
+.metric-pct .v-count { display: none; }
+
+/* Books: horizontal bars */
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { position: relative; }
+.bars a {
+    display: grid; grid-template-columns: 9.5rem 1fr 3.75rem; align-items: center; gap: 0.75rem;
+    padding: 3px 0.4rem; margin: 0 -0.4rem; border-radius: 6px; color: var(--ink);
+}
+.bars a:hover, .bars a:focus-visible { text-decoration: none; background: var(--raised); }
+.bar-label { font-size: 0.9rem; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.bars a:hover .bar-label, .bars .active .bar-label { color: var(--ink); }
+/* A hairline baseline; bars grow from it with a rounded end. */
+.bar-track { position: relative; height: 16px; border-left: 1px solid var(--line); }
+.bar {
+    display: block; height: 100%; width: var(--w); min-width: 3px; background: var(--bar);
+    border-radius: 0 4px 4px 0; transition: width 0.25s ease, filter 0.15s, opacity 0.15s;
+}
+.bars a:hover .bar { filter: brightness(1.15); }
+.bars.filtered li:not(.active) .bar { opacity: 0.35; }
+.bars.filtered li:not(.active) a:hover .bar { opacity: 0.7; }
+.bar-value { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.bars .active .bar-value { color: var(--ink); font-weight: 600; }
+
+/* Chapters: one column each, growing up from a baseline, with its number above it. Each column is at least
+   wide enough for its label, so a long book (Psalms) scrolls sideways instead of squeezing them. */
+.columns-scroll { overflow-x: auto; overflow-y: hidden; padding-top: 2.1rem; margin-top: -1.4rem; scrollbar-color: var(--line) transparent; }
+.columns {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(var(--chapters), minmax(2.1rem, 1fr)); gap: 2px;
+}
+.columns li { position: relative; min-width: 0; }
+.columns a { display: flex; flex-direction: column; align-items: stretch; color: var(--muted); border-radius: 4px; }
+.columns a[href]:hover, .columns a[href]:focus-visible { text-decoration: none; background: var(--raised); }
+.col-track {
+    height: 140px; padding-top: 1.1rem; display: flex; align-items: flex-end; justify-content: center;
+    border-bottom: 1px solid var(--line);
+}
+.col {
+    position: relative; display: block; width: 100%; max-width: 24px; height: var(--w); min-height: 3px;
+    background: var(--bar); border-radius: 4px 4px 0 0; transition: height 0.25s ease, filter 0.15s, opacity 0.15s;
+}
+.columns .empty .col { min-height: 0; height: 0; }
+.col-value {
+    position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+    font-size: 0.75rem; line-height: 1; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.columns .empty .col-value { color: var(--faint); opacity: 0.6; }
+.columns .active .col-value, .columns a[href]:hover .col-value { color: var(--ink); font-weight: 600; }
+.columns a[href]:hover .col { filter: brightness(1.15); }
+.columns.filtered li:not(.active) .col { opacity: 0.35; }
+.columns.filtered li:not(.active) a[href]:hover .col { opacity: 0.7; }
+.col-label {
+    display: block; height: 1.3rem; padding-top: 0.2rem; text-align: center; font-size: 0.8rem;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.columns .active .col-label { color: var(--ink); font-weight: 700; }
+.columns .tip-left .bar-tip { left: 0; right: auto; }
+.columns .tip-right .bar-tip { right: 0; left: auto; }
+.columns .bar-tip { bottom: calc(100% + 2px); }
+
+.bar-tip { left: 0; right: auto; }
+.columns .tip-right .bar-tip { right: 0; left: auto; }
+.columns .bar-tip { bottom: calc(100% + 4px); }
+
+.bar-tip {
+    display: none; position: absolute; z-index: 5; left: 10.25rem; bottom: calc(100% + 2px);
+    padding: 0.3rem 0.6rem; border-radius: 6px; white-space: nowrap; font-size: 0.86rem;
+    background: #2b333e; color: var(--ink); border: 1px solid #3a4452; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+.bars a:hover .bar-tip, .bars a:focus-visible .bar-tip,
+.columns a:hover .bar-tip, .columns a:focus-visible .bar-tip { display: block; }
+
+/* ---------- occurrences: verse list ---------- */
+
+.occurrences { list-style: none; padding: 0; }
+.occurrences li { padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+.occurrences .ref { font-weight: 600; margin-right: 0.6rem; color: var(--accent); }
+.occurrences .forms { font-size: 1.25rem; margin-right: 0.6rem; }
+.occurrences .glosses { color: var(--muted); font-style: italic; }
+.occ-text { margin: 0.2rem 0 0; max-width: 54rem; color: #c9ced5; font-size: 1.02rem; }
+.occ-greek { font-family: var(--greek-font); font-size: 1.1em; }
+.occ-note { color: var(--muted); font-size: 0.9em; font-style: italic; }
+.occ-text b { color: var(--accent); font-weight: 650; }
+
+@media (max-width: 640px) {
+    .bars a { grid-template-columns: 6.5rem 1fr 3.25rem; gap: 0.5rem; }
+    .bar-tip { left: 7rem; }
+    .def-sense.level-1 { margin-left: 1.2rem; }
+    .def-sense.level-2, .def-sense.level-3, .def-sense.level-4 { margin-left: 2.4rem; }
+}
+
+/* ---------- word search (/word-search) and the ticked words on a verse page ---------- */
+
+/* Each word of a search has its own colour, used in its chip, the English and the Hebrew/Greek found */
+.term-0 { --term: #e3ab62; }
+.term-1 { --term: #7fb6ff; }
+.term-2 { --term: #6fcf9b; }
+.term-3 { --term: #f28dbb; }
+.term-4 { --term: #b99cff; }
+.term-5 { --term: #ff9b62; }
+.term-6 { --term: #5fd3e0; }
+.term-7 { --term: #d4e157; }
+b.term, .occ-text b.term { color: var(--term); font-weight: 700; }
+
+.ws-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 1.25rem 0 0.75rem; }
+.ws-field { display: grid; gap: 0.3rem; }
+.ws-words { flex: 1; min-width: 16rem; max-width: 34rem; }
+.ws-label { color: var(--muted); font-size: 0.85rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
+.ws-form input {
+    padding: 0.5rem 0.8rem; font: inherit; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.ws-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ws-words input { width: 100%; font-size: 1.05rem; letter-spacing: 0.02em; }
+.ws-range-input { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.ws-range-input input { width: 4.5rem; text-align: center; }
+.ws-form button, .word-pick button[type="submit"] {
+    padding: 0.55rem 1.3rem; border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 650;
+}
+.ws-form button:hover, .word-pick button[type="submit"]:hover { filter: brightness(1.08); }
+
+.ws-found { margin-top: 1.5rem; }
+.ws-terms { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.term-chip {
+    display: inline-flex; align-items: baseline; gap: 0.55rem; padding: 0.4rem 0.8rem;
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--term); border-radius: 8px;
+}
+.ws-num { color: var(--term); font-weight: 700; }
+.ws-lemma { font-size: 1.2rem; }
+.ws-gloss { color: var(--ink); }
+.ws-count { color: var(--muted); font-size: 0.88rem; }
+.ws-summary { color: var(--muted); margin: 0.25rem 0; }
+
+.ws-results { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+.ws-passage { padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+.ws-passage-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+.ws-passage .ref { font-weight: 650; color: var(--accent); }
+.ws-forms { display: inline-flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; font-size: 1.2rem; }
+.ws-forms b { font-weight: 500; }
+.ws-verses {
+    list-style: none; padding: 0; margin: 0.35rem 0 0;
+    display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 0.9rem;
+}
+.ws-verses > li { display: contents; }
+.ws-verses .ws-vref { color: var(--muted); font-size: 0.92rem; font-variant-numeric: tabular-nums; padding-top: 0.2rem; }
+.ws-verses .occ-text { margin: 0; }
+.ws-verses .ws-forms { font-size: 1.1rem; }
+/* A verse inside a passage without any of the words: shown for the context, quieter */
+.ws-verses > li.no-hits .occ-text { color: var(--muted); }
+
+/* Verse page: the bar at the foot of the window once words are ticked on the reading line */
+.word-pick {
+    position: fixed; left: 50%; bottom: 1rem; z-index: 15; transform: translateX(-50%);
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; width: max-content; max-width: calc(100% - 2rem);
+    padding: 0.65rem 0.9rem 0.65rem 1.1rem; border-radius: 12px;
+    background: #1f262f; border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.word-pick[hidden] { display: none; }
+.wp-list { color: var(--accent); font-weight: 650; }
+.wp-range { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); }
+.wp-clear {
+    padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; font: inherit;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line);
+}
+.wp-clear:hover { border-color: var(--accent); }
+body.picking { padding-bottom: 5rem; }
+
+/* The range stepper, "− 3 verses +" (fragments :: rangeStepper; stepper.js): the word search's form and the bar */
+.rp-stepper {
+    display: inline-flex; align-items: stretch; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.rp-stepper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rp-stepper button, .ws-form .rp-stepper button {
+    width: 2.5rem; padding: 0; border: 0; border-radius: 0; cursor: pointer;
+    font: inherit; font-size: 1.25rem; font-weight: 700; line-height: 1; color: var(--accent); background: var(--raised);
+}
+.rp-stepper button:hover:not(:disabled) { background: var(--raised-2); filter: none; }
+.rp-stepper button:disabled { color: var(--faint); cursor: default; filter: none; }
+.rp-stepper input[type="number"] {
+    width: 2.8rem; margin: 0; padding: 0.5rem 0.2rem; text-align: right; font: inherit; font-weight: 650; color: var(--ink);
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+    -moz-appearance: textfield; appearance: textfield;
+}
+.rp-stepper input[type="number"]:focus { outline: none; border: 0; box-shadow: none; }
+.rp-stepper input::-webkit-inner-spin-button, .rp-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.rp-unit { align-self: center; padding: 0 0.7rem 0 0.3rem; color: var(--muted); }
+
+/* ---------- test showcase (/test-showcase): range pickers and tick box designs ---------- */
+
+.showcase-card {
+    margin: 0 0 1rem; padding: 1rem 1.2rem 1.1rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+}
+.showcase-card.is-now { border-style: dashed; }
+.showcase-card h3 { margin: 0 0 0.2rem; font-size: 1.1rem; }
+.showcase-card .hint { margin: 0 0 0.75rem; }
+.showcase-card .ws-form { margin: 0; }
+.showcase-card .ws-form input, .showcase-card .rp-select select { background: var(--page); }
+.showcase-card .ws-words input[readonly] { color: var(--muted); }
+.rp-readout { flex-basis: 100%; margin: 0.1rem 0 0; color: var(--muted); font-size: 0.9rem; }
+
+/* 1. Stepper: now in the app (styled with the word search, above); on a card it sits on the page colour */
+.showcase-card .rp-stepper { background: var(--page); }
+/* 5. Plain number: no arrows */
+.rp-plain input { -moz-appearance: textfield; appearance: textfield; }
+.rp-plain input::-webkit-inner-spin-button, .rp-plain input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 2. Slider */
+.rp-slider-field { min-width: 17rem; }
+.rp-slider-field output { color: var(--accent); font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+.ws-form input.rp-slider {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 0.75rem 0 0.35rem; padding: 0;
+    border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(to right, var(--accent) var(--pct, 15%), var(--raised-2) var(--pct, 15%));
+}
+.rp-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+    background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.rp-slider::-moz-range-thumb {
+    width: 0.9rem; height: 0.9rem; border-radius: 50%;
+    background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.ws-form input.rp-slider:focus { box-shadow: none; }
+.rp-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--accent-soft); }
+.rp-ticks { display: flex; justify-content: space-between; color: var(--faint); font-size: 0.75rem; }
+
+/* 3. Quick choices: a row of pills */
+.rp-pills-row { display: inline-flex; align-items: center; gap: 0.6rem; }
+.rp-pills {
+    display: inline-flex; padding: 0.2rem; gap: 0.15rem; border-radius: 999px;
+    background: var(--page); border: 1px solid var(--line);
+}
+.rp-pills label { position: relative; }
+.ws-form .rp-pills input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.rp-pills label > span {
+    display: block; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer;
+    color: var(--muted); font-size: 0.92rem; font-weight: 650;
+}
+.rp-pills label:hover > span { color: var(--ink); background: var(--raised); }
+.rp-pills input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.rp-pills input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 1px; }
+
+/* 4. Drop-down in words */
+.rp-select { position: relative; display: inline-block; }
+.rp-select select {
+    -webkit-appearance: none; appearance: none; min-width: 13rem; padding: 0.5rem 2.4rem 0.5rem 0.8rem; cursor: pointer;
+    font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+}
+.rp-select select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rp-select option { background: var(--card); color: var(--ink); }
+.rp-select::after {
+    content: ""; position: absolute; right: 0.95rem; top: 50%; width: 0.45rem; height: 0.45rem; pointer-events: none;
+    border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: translateY(-70%) rotate(45deg);
+}
+
+/* 5. Plain number, "verses" inside the box */
+.rp-plain {
+    display: inline-flex; align-items: center; padding-right: 0.8rem;
+    background: var(--page); border: 1px solid var(--line); border-radius: 8px;
+}
+.rp-plain:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ws-form .rp-plain input {
+    width: 3rem; padding-right: 0.35rem; text-align: right; font-weight: 650;
+    border: 0; background: transparent; box-shadow: none;
+}
+.rp-plain > span { color: var(--muted); }
+
+/* Tick box designs: the reading line's own markup (label.rl-pick > input.rl-check + span), restyled per design */
+.pick-demo { display: grid; gap: 0.6rem; }
+.pick-demo .rl-line { padding: 0.75rem; }
+.pick-status { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.pick-mode { justify-self: start; }
+
+/* 1. Gold box */
+.pick-1 .rl-check {
+    -webkit-appearance: none; appearance: none; width: 1rem; height: 1rem;
+    border: 1.5px solid var(--faint); border-radius: 4px; background: var(--page) center / 85% no-repeat;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+.pick-1 .rl-pick:hover .rl-check { border-color: var(--accent); }
+.pick-1 .rl-check:checked {
+    border-color: var(--accent); background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231b1306' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.pick-1 .rl-check:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* 2. Number button: the number is the button */
+.pick-2 .rl-pick { position: relative; }
+.pick-2 .rl-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.pick-2 .rl-pick > span {
+    padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid rgba(227, 171, 98, 0.45);
+    transition: background-color 0.12s, color 0.12s;
+}
+.pick-2 .rl-pick:hover > span { background: var(--accent-soft); border-color: var(--accent); }
+.pick-2 .rl-check:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pick-2 .rl-check:checked + span::before { content: "✓ "; }
+.pick-2 .rl-check:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* 3. Corner badge: a round + at the word's top corner */
+.pick-3 .rl-line { gap: 0.7rem; padding-top: 1.1rem; }
+.pick-3 .rl-word { position: relative; }
+.pick-3 .rl-check {
+    -webkit-appearance: none; appearance: none; position: absolute; top: -0.5rem; right: -0.5rem; z-index: 1;
+    width: 1.35rem; height: 1.35rem; border-radius: 50%; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--raised) center / 70% no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 4v8M4 8h8' fill='none' stroke='%239aa3ae' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); transition: background-color 0.12s, border-color 0.12s;
+}
+.pick-3 .rl-check:hover { border-color: var(--accent); }
+.pick-3 .rl-check:checked {
+    border-color: var(--accent); background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231b1306' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.pick-3 .rl-check:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* 4. Search Multiple Words (pick mode): now in the app, styled with the reading line (above) */
+
+/* 5. Show on hover: round boxes appear on the word under the pointer, and stay once one is picked */
+.pick-5 .rl-check {
+    -webkit-appearance: none; appearance: none; width: 1.05rem; height: 1.05rem; opacity: 0;
+    border: 1.5px solid var(--muted); border-radius: 50%; background: var(--page) center / 80% no-repeat;
+    transition: opacity 0.15s, background-color 0.12s, border-color 0.12s;
+}
+.pick-5 .rl-word:hover .rl-check, .pick-5 .rl-word:focus-within .rl-check,
+.pick-5 .rl-line:has(.rl-check:checked) .rl-check { opacity: 1; }
+.pick-5 .rl-check:hover { border-color: var(--accent); }
+.pick-5 .rl-check:checked {
+    border-color: var(--accent); background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231b1306' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.pick-5 .rl-check:focus-visible { opacity: 1; outline: 2px solid var(--link); outline-offset: 2px; }

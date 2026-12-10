@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- The interlinear table (the "Hebrew Interlinear" / "Greek Interlinear" on a verse page), shared by the verse page and the test showcase (/test-showcase), so the
+     showcase always shows exactly what a verse shows. The small pieces below (the word, its Strong's numbers, its grammar,
+     what it means) are also used by the other layouts on the showcase (layouts.html), so every layout shows the same things. -->
+<body>
+
+<!-- words: the words of the verse; book: its book; lxx: true for the LXX words of an Old Testament verse.
+     One band per word. A word in several parts (Hebrew "the" + "heavens") gets a row per part, so each part's
+     grammar sits level with what it means; the word and its English span the rows. -->
+<table th:fragment="grammarTable(words, book, lxx)">
+        <thead>
+        <tr><th th:text="${lxx} ? 'Greek' : ${book.language}">Greek</th><th>English</th><th>Grammar</th><th>What it means</th></tr>
+        </thead>
+        <th:block th:each="w, ws : ${words}">
+        <tbody class="word-gap" th:unless="${ws.first}"><tr><td colspan="4"></td></tr></tbody>
+        <tbody class="word-band">
+        <!-- A Hebrew word made of pieces: a row per piece, each with its own Hebrew, English and Strong's number -->
+        <tr th:each="pc : ${w.pieces}">
+            <td class="original-cell word-cell"><th:block th:replace="~{grammar :: pieceCell(${pc}, ${w})}"></th:block></td>
+            <td class="word-cell gloss-cell" th:text="${pc.gloss}">the</td>
+            <th:block th:replace="~{grammar :: grammarCells(${pc.grammar})}"></th:block>
+        </tr>
+        <!-- Otherwise the word spans its grammar parts (or has none) -->
+        <th:block th:if="${#lists.isEmpty(w.pieces)}">
+        <tr th:each="g, gs : ${w.grammarParts}">
+            <td th:if="${gs.first}" th:rowspan="${gs.size}" class="original-cell word-cell"><th:block th:replace="~{grammar :: wordCell(${w})}"></th:block></td>
+            <td th:if="${gs.first}" th:rowspan="${gs.size}" class="word-cell gloss-cell" th:text="${w.gloss}">loved</td>
+            <th:block th:replace="~{grammar :: grammarCells(${g})}"></th:block>
+        </tr>
+        <tr th:if="${#lists.isEmpty(w.grammarParts)}">
+            <td class="original-cell word-cell"><th:block th:replace="~{grammar :: wordCell(${w})}"></th:block></td>
+            <td class="word-cell gloss-cell" th:text="${w.gloss}">loved</td>
+            <td class="grammar-cell"></td>
+            <td class="meaning-cell"></td>
+        </tr>
+        </th:block>
+        </tbody>
+        </th:block>
+</table>
+
+<!-- The first cell of the grammar table: the word, how to say it, and its Strong's numbers. For a Hebrew word,
+     each Strong's number is followed by the Strong's number of the Greek word the LXX translated it with. -->
+<th:block th:fragment="wordCell(w)">
+    <div th:replace="~{grammar :: wordOriginal(${w})}"></div>
+    <div class="gd-translit" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</div>
+    <ul th:replace="~{grammar :: wordStrongs(${w})}"></ul>
+</th:block>
+<!-- The word as written (point at it for its dictionary form) -->
+<div th:fragment="wordOriginal(w)" class="gd-original" th:title="${w.lemmaTitle}" th:lang="${book.oldTestament and !lxx} ? 'he' : 'grc'" th:dir="${book.oldTestament and !lxx} ? 'rtl' : null" th:text="${w.original}">ἠγάπησεν</div>
+<!-- The word's Strong's numbers -->
+<ul th:fragment="wordStrongs(w)" class="gd-strongs">
+    <li th:each="t : ${w.prefixes}"><th:block th:replace="~{grammar :: tagLine(${t}, false)}"></th:block></li>
+    <li th:if="${w.main}"><th:block th:replace="~{grammar :: tagLine(${w.main}, ${w.lxxAligned})}"></th:block></li>
+    <li th:if="${w.main == null and #lists.isEmpty(w.prefixes)}" class="muted" title="This word has no Strong's number (it isn't in the New Testament)">No Strong's number</li>
+</ul>
+<!-- One piece of a Hebrew word: the piece, how to say it, and its Strong's number. -->
+<th:block th:fragment="pieceCell(pc, w)">
+    <div th:replace="~{grammar :: pieceOriginal(${pc})}"></div>
+    <div class="gd-translit" th:if="${pc.translit}" th:text="${pc.translit}">ha</div>
+    <ul th:replace="~{grammar :: pieceStrongs(${pc}, ${w})}"></ul>
+</th:block>
+<div th:fragment="pieceOriginal(pc)" class="gd-original" lang="he" dir="rtl" th:text="${pc.original}">הַ</div>
+<ul th:fragment="pieceStrongs(pc, w)" class="gd-strongs">
+    <li th:if="${pc.tag}"><th:block th:replace="~{grammar :: tagLine(${pc.tag}, ${w.lxxAligned and pc.tag == w.main})}"></th:block></li>
+</ul>
+<!-- "H7225 · LXX G746": a Strong's number and, for Hebrew, the Strong's number of the LXX's Greek for it
+     (hover for the Greek word), or "LXX –" when the LXX has no word for it. -->
+<th:block th:fragment="tagLine(t, aligned)"><a class="gd-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">H7225</a><span class="gd-lxx" th:unless="${#lists.isEmpty(t.lxx)}"><span class="gd-lxx-label">LXX</span> <th:block th:each="g, st : ${t.lxx}"><a th:if="${g.strongs}" th:href="@{/strongs/{n}(n=${g.display})}" th:text="${g.display}" th:title="${g.title}">G746</a><span th:unless="${g.strongs}" lang="grc" th:text="${g.display}" th:title="${g.title}">Νεεμια</span><th:block th:unless="${st.last}"> </th:block></th:block></span><span class="gd-lxx none" th:if="${aligned and #lists.isEmpty(t.lxx)}" title="The LXX has no separate Greek word for this"><span class="gd-lxx-label">LXX</span> –</span></th:block>
+<!-- The Grammar and "What it means" cells for one part of a word. -->
+<th:block th:fragment="grammarCells(g)">
+    <td class="grammar-cell"><dl th:replace="~{grammar :: codeParts(${g})}"></dl></td>
+    <td class="meaning-cell"><th:block th:replace="~{grammar :: meaningText(${g})}"></th:block></td>
+</th:block>
+<!-- The grammar taken apart: a title (Tense) and its English (Aorist) per piece; point at it for the code -->
+<dl th:fragment="codeParts(g)" class="code-parts" th:title="${g.code}">
+    <div class="code-part" th:each="p : ${g.parts()}">
+        <dt th:text="${p.title}">Tense</dt>
+        <dd><strong th:class="${p.slot} ? 'hl hl-' + ${p.slot}" th:attr="data-slot=${p.slot}" th:text="${p.words}">Aorist</strong></dd>
+    </div>
+</dl>
+<!-- What the grammar means, in plain English, with each piece's words in its colour, and an example -->
+<th:block th:fragment="meaningText(g)">
+    <th:block th:with="segments=${g.explained()}">
+        <span class="meaning" th:unless="${#lists.isEmpty(segments)}"><th:block th:each="s : ${segments}"><span th:if="${s.slot}" th:class="'hl hl-' + ${s.slot}" th:attr="data-slot=${s.slot}" th:title="${s.label}" th:text="${s.text}">an action</span><th:block th:unless="${s.slot}" th:text="${s.text}"> that </th:block></th:block></span>
+        <span class="meaning" th:if="${#lists.isEmpty(segments) and g.meaning != null}" th:utext="${g.meaning}">an action that happened</span>
+    </th:block>
+    <span class="example" th:if="${g.example}">e.g. <span th:utext="${g.example}">he taught</span></span>
+</th:block>
+
+
+</body>
+</html>

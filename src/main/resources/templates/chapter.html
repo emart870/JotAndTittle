@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${book.name} + ' ' + ${chapter})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <p class="crumbs">
+        <a href="/">Books</a> ›
+        <a th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">Genesis</a>
+    </p>
+    <h1 th:text="${book.name} + ' ' + ${chapter}">Genesis 1</h1>
+    <!-- Previous and next chapter: triangles fixed at the middle of the screen, as on the verse page -->
+    <nav class="verse-arrows" aria-label="Previous and next chapter">
+        <a th:if="${prevChapter}" class="verse-arrow prev" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${prevChapter})}"
+           th:title="${book.name} + ' ' + ${prevChapter}" th:attr="aria-label='Previous chapter: ' + ${book.name} + ' ' + ${prevChapter}"><svg
+                viewBox="0 0 24 32" aria-hidden="true"><path d="M20 3 L5 16 L20 29 Z"/></svg></a>
+        <a th:if="${nextChapter}" class="verse-arrow next" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${nextChapter})}"
+           th:title="${book.name} + ' ' + ${nextChapter}" th:attr="aria-label='Next chapter: ' + ${book.name} + ' ' + ${nextChapter}"><svg
+                viewBox="0 0 24 32" aria-hidden="true"><path d="M4 3 L19 16 L4 29 Z"/></svg></a>
+    </nav>
+    <p class="hint">Click a verse number to open it interlinear.</p>
+    <ol class="chapter-text">
+        <li th:each="v : ${verses}">
+            <a class="verse-num" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}" th:text="${v.verse}">1</a>
+            <span th:text="${v.text}">In the beginning...</span>
+        </li>
+    </ol>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bible-study-app",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", ".\\mvnw.cmd", "-B", "spring-boot:run"],
+      "port": 8080
+    },
+    {
+      "name": "bible-study-app-dev-8081",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", ".\\mvnw.cmd", "-B", "spring-boot:run", "-Dspring-boot.run.arguments=--server.port=8081"],
+      "port": 8081
+    }
+  ]
+}

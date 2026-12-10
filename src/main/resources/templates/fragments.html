@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Bible Study'">Bible Study</title>
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <script th:src="@{/gestures.js}" defer></script>
+    <!-- Before the page draws: if the grammar colours were turned off, keep them off (no flash of colour) -->
+    <script>try { if (localStorage.getItem('bibleStudy.grammarColours') === 'off') document.documentElement.classList.add('hl-off'); } catch (e) {}</script>
+</head>
+<body>
+
+<header th:fragment="header" class="site-header">
+    <a class="brand" href="/">Bible Study</a>
+    <form class="search" action="/search" method="get">
+        <input type="search" name="q" placeholder="John 3:16, Gen 1, Psalm 23, or G26 / H430" aria-label="Find a verse or Strong's number">
+        <button type="submit">Go</button>
+    </form>
+    <!-- The menu (☰) at the right: the other pages of the app. Closes on a click elsewhere or Escape. -->
+    <details class="site-menu">
+        <summary aria-label="Menu" title="Menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+        </summary>
+        <nav class="site-menu-list" aria-label="Pages">
+            <a href="/">Books</a>
+            <a href="/word-search">Word search <span class="site-menu-note">Verses where words appear together</span></a>
+        </nav>
+    </details>
+    <script>
+        (function () {
+            var menu = document.currentScript.previousElementSibling;
+            document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+        })();
+    </script>
+</header>
+
+<footer th:fragment="footer" class="site-footer">
+    <p>
+        Hebrew and Greek text, Strong's tagging, glosses and lexicons:
+        <a href="https://STEPBible.github.io/STEPBible-Data/">STEPBible.org</a> data by Tyndale House, Cambridge
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+        English text: <a href="https://berean.bible">Berean Standard Bible</a> (public domain).
+        Brown-Driver-Briggs and Strong's Hebrew Dictionary: the
+        <a href="https://github.com/openscriptures/HebrewLexicon">Open Scriptures Hebrew Bible Project</a>
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+        Strong's Greek Dictionary (public domain): Ulrik Petersen's XML edition from
+        <a href="https://github.com/openscriptures/strongs">Open Scriptures</a>.
+    </p>
+    <p>
+        LXX: Rahlfs 1935 text with glosses, grammar and Strong's numbers by
+        <a href="https://github.com/eliranwong/LXX-Rahlfs-1935">Eliran Wong</a> (CC BY-NC-SA 4.0), based on the
+        CATSS LXX morphology. Hebrew-Greek alignment: CATSS parallel text,
+        <a href="http://ccat.sas.upenn.edu/">CCAT, University of Pennsylvania</a> (private, non-commercial use under the CCAT user agreement).
+        English LXX: LXX2012, Brenton's translation in modern English (public domain), with Brenton's 1851 text
+        where LXX2012 has none, via <a href="https://ebible.org">eBible.org</a>.
+    </p>
+</footer>
+
+
+<!-- "Within − 3 verses +": how many verses apart the words of a word search may be (0 to max). The number can also be
+     typed. stepper.js runs the buttons: they grey out at 0 and max, and the word after the number says verse or verses. -->
+<span th:fragment="rangeStepper(value, max)" class="rp-stepper" role="group" aria-label="How many verses apart">
+    <button type="button" data-step="-1" aria-label="Fewer verses apart" th:disabled="${value <= 0}">−</button>
+    <input type="number" name="range" min="0" th:max="${max}" th:value="${value}" inputmode="numeric" aria-label="Verses apart">
+    <span class="rp-unit" th:text="${value == 1} ? 'verse' : 'verses'">verses</span>
+    <button type="button" data-step="1" aria-label="More verses apart" th:disabled="${value >= max}">+</button>
+</span>
+</body>
+</html>
