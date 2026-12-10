@@ -3,7 +3,7 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' · Bible Study'">Bible Study</title>
+    <title th:text="${title} + ' · Jot & Tittle'">Jot &amp; Tittle</title>
     <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
     <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/style.css}">
@@ -13,27 +13,35 @@
 </head>
 <body>
 
+<!-- The bar at the top: the name, the two parts of the app (the one you are in is marked by the script below), and the
+     search box, which takes a passage (John 3:16, Gen 1) or Strong's numbers. Press / anywhere to type in it. -->
 <header th:fragment="header" class="site-header">
-    <a class="brand" href="/">Bible Study</a>
-    <form class="search" action="/search" method="get">
-        <input type="search" name="q" placeholder="John 3:16, Gen 1, Psalm 23, or G26 / H430" aria-label="Find a verse or Strong's number">
-        <button type="submit">Go</button>
+    <a class="brand" href="/">Jot <em>&amp;</em> Tittle</a>
+    <nav class="site-nav" aria-label="Pages">
+        <a href="/" data-nav="read">Read</a>
+        <a href="/word-search" data-nav="word-search">Word search</a>
+    </nav>
+    <form class="search" action="/search" method="get" role="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
+        <input type="search" name="q" placeholder="Go to a passage or a Strong’s number" aria-label="Go to a passage or a Strong's number (John 3:16, Gen 1, G26, H430)"
+               title="John 3:16, Gen 1, Psalm 23, or G26 / H430" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
     </form>
-    <!-- The menu (☰) at the right: the other pages of the app. Closes on a click elsewhere or Escape. -->
-    <details class="site-menu">
-        <summary aria-label="Menu" title="Menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
-        </summary>
-        <nav class="site-menu-list" aria-label="Pages">
-            <a href="/">Books</a>
-            <a href="/word-search">Word search <span class="site-menu-note">Verses where words appear together</span></a>
-        </nav>
-    </details>
     <script>
         (function () {
-            var menu = document.currentScript.previousElementSibling;
-            document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+            var header = document.currentScript.parentNode;
+            var here = location.pathname.indexOf('/word-search') === 0 ? 'word-search'
+                : /^\/(book|chapter|verse)?(\/|$)/.test(location.pathname) ? 'read' : '';
+            var link = header.querySelector('[data-nav="' + here + '"]');
+            if (link) link.setAttribute('aria-current', 'page');
+            var box = header.querySelector('.search input');
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+                var t = e.target;
+                if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+                e.preventDefault();
+                box.focus();
+            });
         })();
     </script>
 </header>

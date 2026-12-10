@@ -4,14 +4,20 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main>
-    <p class="crumbs"><a href="/">Books</a></p>
-    <h1 th:text="${book.name}">Genesis</h1>
-    <p class="muted" th:text="${book.language} + ' · ' + ${#lists.size(chapters)} + ' chapters'">Hebrew · 50 chapters</p>
-    <ul class="chapter-grid">
-        <li th:each="c : ${chapters}">
-            <a th:href="@{/chapter/{b}/{c}(b=${book.code},c=${c})}" th:text="${c}">1</a>
-        </li>
-    </ul>
+    <div class="margin">
+        <div class="lbl" th:text="${book.oldTestament} ? 'Old Testament' : 'New Testament'">Old Testament</div>
+        <nav class="m-nav"><a href="/">← All books</a></nav>
+    </div>
+    <div class="body">
+        <p class="kicker" th:text="${book.language} + ' · ' + ${#lists.size(chapters)} + (${#lists.size(chapters) == 1} ? ' chapter' : ' chapters')">Hebrew · 50 chapters</p>
+        <h1 th:text="${book.name}">Genesis</h1>
+        <h2 class="rule">Chapters</h2>
+        <ul class="chapter-grid">
+            <li th:each="c : ${chapters}">
+                <a th:href="@{/chapter/{b}/{c}(b=${book.code},c=${c})}" th:text="${c}">1</a>
+            </li>
+        </ul>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

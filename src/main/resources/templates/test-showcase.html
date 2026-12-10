@@ -1,236 +1,332 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Test showcase')}"></head>
-<!-- The test showcase: options tried out side by side before one goes into the app.
-     Now: five ways to pick the word search's range, and five designs for the tick boxes on the reading line. The user
-     chose 1. Stepper and 4. Pick mode ("Search Multiple Words"); both are now in the app. -->
+<!-- The test showcase (/test-showcase): the "Vellum" design with the reader's notes as its right-hand column, in two
+     layouts picked with the bar at the top: centred (#centred), and moved to the left (#left). Built from real data by
+     TestShowcaseController. The page is self-contained (styles and script below), so nothing here changes the rest of
+     the app. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Test showcase · Bible Study</title>
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+    <style>
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; }
+html, body { margin: 0; }
+body { background: #14120f; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+* { scrollbar-width: thin; scrollbar-color: #34302a transparent; }
+.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid #e0895a; outline-offset: 2px; }
+[lang="grc"] { font-family: "Sitka Text", "Palatino Linotype", serif; }
+[lang="he"] { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif; }
+
+/* ---------- the showcase's own bar ---------- */
+.sc-bar {
+    position: sticky; top: 0; z-index: 50; height: 44px;
+    display: flex; align-items: center; gap: 18px; padding: 0 16px;
+    background: #000; border-bottom: 1px solid #1c1c1c;
+    font: 12.5px/1 "Segoe UI Variable Small", "Segoe UI", sans-serif; color: #8a8a8a;
+}
+.sc-name { color: #eee; font-weight: 600; }
+.sc-opts { display: flex; gap: 2px; padding: 3px; background: #0e0e0e; border: 1px solid #1c1c1c; border-radius: 8px; }
+.sc-opts button { padding: 6px 11px; border-radius: 5px; color: #8a8a8a; }
+.sc-opts button:hover { color: #ddd; }
+.sc-opts button[aria-pressed="true"] { background: #222; color: #fff; }
+.sc-opts b { font-weight: 600; color: #5c5c5c; margin-right: 6px; }
+.sc-opts button[aria-pressed="true"] b { color: #9a9a9a; }
+.sc-verse { margin-left: auto; display: flex; gap: 2px; }
+.sc-verse a { padding: 6px 10px; border-radius: 5px; }
+.sc-verse a:hover { color: #ddd; }
+.sc-verse a.on { color: #fff; background: #1a1a1a; }
+
+/* ---------- Vellum ---------- */
+.v2 {
+    --bg: #14120f; --ink: #ece5d6; --ink2: #a99f8c; --ink3: #776f60; --rule: #2a261f; --acc: #e0895a;
+    --g-pos: #8fa9cc; --g-tense: #79b3ac; --g-voice: #9cbc84; --g-mood: #bb9bcb; --g-person: #d9a35f;
+    --g-case: #d97c6b; --g-number: #b8b96c; --g-gender: #d78fa8; --g-extra: #9b927f;
+    min-height: calc(100vh - 44px); background: var(--bg); color: var(--ink); font: 17px/1.6 "Sitka Text", Georgia, serif;
+}
+.s-pos { --c: var(--g-pos); } .s-tense { --c: var(--g-tense); } .s-voice { --c: var(--g-voice); }
+.s-mood, .s-type { --c: var(--g-mood); } .s-person { --c: var(--g-person); } .s-case { --c: var(--g-case); }
+.s-number { --c: var(--g-number); } .s-gender { --c: var(--g-gender); } .s-extra { --c: var(--g-extra); }
+.ui, .v2-top nav, .v2-rule, .ln-n, .v2-book, .v2-chnav, .wd-lbl, .wd-strongs, .wd-prop dt, .lbl, .x-saved {
+    font-family: "Segoe UI Variable Small", "Segoe UI", sans-serif;
+}
+.lbl { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); margin-bottom: 16px; }
+
+.v2-top { display: flex; align-items: center; gap: 44px; padding: 20px 56px; border-bottom: 1px solid var(--rule); }
+.v2-word { font: 23px/1 "Sitka Banner", "Sitka Heading", serif; letter-spacing: .005em; }
+.v2-word em { color: var(--acc); }
+.v2-top nav { display: flex; gap: 28px; font-size: 13.5px; color: var(--ink2); }
+.v2-top nav a:hover, .v2-top nav a.on { color: var(--ink); }
+.v2-search { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--ink3); border-bottom: 1px solid var(--rule); padding: 4px 0; width: 300px; }
+.v2-search input { all: unset; flex: 1; font: italic 15px "Sitka Text", serif; color: var(--ink); }
+.v2-search input::placeholder { color: var(--ink3); }
+
+/* Two layouts. Centred: the margin, the text, the note on the word and the notes, each at a fixed width, in the
+   middle of the window. Moved to the left: the same columns from the left edge, with the notes taking all the width
+   that is left, so no space is left over on either side. On a narrower window the notes go under the note on the word. */
+.v2-page {
+    display: grid; grid-template-columns: 150px minmax(0, 620px) 656px; gap: 0 56px;
+    justify-content: center; padding: 80px 48px 140px;
+}
+.v2-side { display: grid; grid-template-columns: 300px 300px; gap: 0 56px; align-items: start; }
+.v2-note, .v2-extra {
+    position: sticky; top: 84px; max-height: calc(100vh - 128px); overflow: auto;
+    border-left: 1px solid var(--rule); padding: 4px 4px 8px 28px;
+}
+.left .v2-top { padding-left: 40px; padding-right: 40px; }
+.left .v2-page { grid-template-columns: 112px minmax(0, 640px) minmax(0, 1fr); gap: 0 48px; justify-content: stretch; padding: 64px 40px 140px; }
+.left .v2-side { grid-template-columns: 300px minmax(300px, 1fr); gap: 0 48px; }
+.left .v2-margin { text-align: left; }
+.left .v2-ch { font-size: 96px; margin-left: -4px; }
+@media (max-width: 1659px) {
+    .v2-page { grid-template-columns: 150px minmax(0, 620px) 330px; }
+    .left .v2-page { grid-template-columns: 112px minmax(0, 640px) minmax(330px, 1fr); }
+    .v2-side, .left .v2-side {
+        position: sticky; top: 84px; max-height: calc(100vh - 128px); overflow: auto; grid-template-columns: 1fr;
+        border-left: 1px solid var(--rule); padding: 4px 4px 8px 28px;
+    }
+    .v2-note, .v2-extra { position: static; max-height: none; overflow: visible; border: 0; padding: 0; }
+    .v2-extra { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--rule); }
+}
+
+.v2-margin { position: sticky; top: 84px; align-self: start; text-align: right; }
+.v2-book { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+.v2-ch { font: 300 112px/.9 "Sitka Banner", "Sitka Display", serif; margin: 10px 0 22px; letter-spacing: -.02em; }
+.v2-chnav { display: grid; gap: 6px; font-size: 13px; color: var(--ink2); }
+.v2-chnav a:hover { color: var(--acc); }
+.v2-prose { margin: 0; font-size: 21px; line-height: 1.75; text-wrap: pretty; }
+.v2-v { color: var(--ink3); }
+.v2-v.cur { color: var(--ink); }
+.v2-v sup { font: 600 11px "Segoe UI Variable Small", sans-serif; color: var(--ink3); margin: 0 4px 0 2px; vertical-align: .7em; }
+.v2-v.cur sup { color: var(--acc); }
+.v2-rule { display: flex; align-items: center; gap: 16px; margin: 64px 0 30px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+.v2-rule::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+.ln { display: flex; flex-wrap: wrap; gap: 26px 28px; }
+.ln-w { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.ln-w::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px; border-radius: 2px; background: transparent; }
+.ln-n { display: flex; gap: 5px; font-size: 10.5px; letter-spacing: .05em; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.ln-o { font-size: 27px; line-height: 1.3; transition: color .15s; }
+.ln-o[lang="he"] { font-size: 30px; }
+.ln-t { font-size: 13px; color: var(--ink3); font-style: italic; }
+.ln-g { font-size: 15px; font-style: italic; color: var(--ink2); }
+.ln-w:hover .ln-o, .ln-w.on .ln-o { color: var(--acc); }
+.ln-w.on::after { background: var(--acc); }
+
+/* The note on the selected word */
+.wd-o { font-size: 38px; line-height: 1.15; }
+.wd-t { color: var(--ink3); font-style: italic; }
+.wd-g { font-size: 19px; font-style: italic; margin-top: 4px; }
+.wd-g::before { content: "‘"; } .wd-g::after { content: "’"; }
+.wd-lex { margin-top: 18px; font-size: 15px; color: var(--ink2); }
+.wd-lbl { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); margin-bottom: 2px; }
+.wd-lemma { color: var(--ink); font-size: 18px; }
+.wd-lt { font-style: italic; margin: 0 6px 0 .45em; }
+.wd-strongs { display: inline-flex; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--acc); }
+.wd-strongs:hover .wd-count { text-decoration: underline; text-underline-offset: 3px; }
+.wd-sn { font-weight: 600; }
+.wd-part { display: flex; flex-direction: column; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.wd-piece { order: -2; display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.wd-piece-o { font-size: 26px; }
+.wd-piece-g { font-style: italic; color: var(--ink2); }
+.wd-piece-n { margin-left: auto; font: 12px "Segoe UI Variable Small", sans-serif; color: var(--ink3); }
+.wd-mean { order: -1; margin: 0 0 14px; font-size: 18px; line-height: 1.65; }
+.m { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
+.wd-code { display: none; }
+.wd-props { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; font-size: 15px; }
+.wd-prop { display: contents; }
+.wd-prop dt { color: var(--ink3); font-size: 12.5px; padding-top: 3px; }
+.wd-prop dd { margin: 0; color: var(--c, var(--ink)); }
+.sw { display: none; }
+.wd-ex { margin: 12px 0 0; color: var(--ink3); font-style: italic; font-size: 15px; }
+.wd-ex b, .wd-ex strong { font-weight: 600; color: var(--ink2); }
+
+/* Your notes: lined paper, kept on this computer */
+.x-notes {
+    display: block; width: 100%; min-height: max(420px, calc(100vh - 260px)); resize: vertical; padding: 0; border: 0; outline: 0;
+    background: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+    font: italic 17px/32px "Sitka Text", Georgia, serif; color: var(--ink); caret-color: var(--acc);
+}
+.x-notes::placeholder { color: var(--ink3); }
+.x-saved { margin: 10px 0 0; font-size: 12px; color: var(--ink3); min-height: 1.5em; }
+    </style>
+</head>
 <body>
-<header th:replace="~{fragments :: header}"></header>
-<main class="test-showcase">
-    <p class="crumbs"><a href="/">Books</a> › Test showcase</p>
-    <h1>Test showcase</h1>
-    <p class="lead">Options to choose from, each working so it can be tried. Nothing here changes the app until one is
-        chosen. Chosen and now in the app: <strong>1. Stepper</strong> and <strong>4. Search Multiple Words</strong>.</p>
-    <nav class="showcase-contents" aria-label="On this page">
-        <a href="#range-pickers">Picking the range (word search)</a>
-        <a href="#tick-boxes">Tick boxes (verse page)</a>
+<header class="sc-bar">
+    <span class="sc-name">Test showcase</span>
+    <span>Vellum with notes · layout:</span>
+    <nav class="sc-opts" aria-label="Layout">
+        <button type="button" data-layout="centred">Centred</button>
+        <button type="button" data-layout="left">Moved to the left</button>
     </nav>
+    <nav class="sc-verse" aria-label="Verse">
+        <a href="/test-showcase" th:classappend="${hebrew} ? '' : 'on'">John 3:16 · Greek</a>
+        <a href="/test-showcase?verse=gen" th:classappend="${hebrew} ? 'on' : ''">Genesis 1:1 · Hebrew</a>
+    </nav>
+</header>
 
-    <!-- ============================================================ Range pickers -->
-    <section id="range-pickers">
-        <h2 class="showcase-section">Picking the range <span class="muted">(word search)</span></h2>
-        <p class="hint">How far apart the words may be: 0 is the same verse, up to <th:block th:text="${maxRange}">20</th:block>
-            verses apart. Each design is shown in the word search's form; the line under it says what it would search for.</p>
+<section class="v2" data-page th:with="testament=${hebrew} ? 'Old Testament' : 'New Testament', langName=${book.language},
+         prevUrl=${verse > 1} ? '/verse/' + ${book.code} + '/' + ${chapter} + '/' + ${verse - 1} : null,
+         nextUrl='/verse/' + ${book.code} + '/' + ${chapter} + '/' + ${verse + 1},
+         chapterUrl='/chapter/' + ${book.code} + '/' + ${chapter}">
+    <header class="v2-top">
+        <a class="v2-word" href="/">Jot <em>&amp;</em> Tittle</a>
+        <nav><a href="/" class="on">Read</a><a href="/word-search">Word search</a><a href="/strongs/G25">Lexicon</a></nav>
+        <label class="v2-search"><svg class="ic" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg><input placeholder="Go to a passage or a Strong’s number"></label>
+    </header>
+    <div class="v2-page">
+        <div class="v2-margin">
+            <div class="v2-book" th:text="${book.name}">John</div>
+            <div class="v2-ch" th:text="${chapter}">3</div>
+            <nav class="v2-chnav">
+                <a th:if="${prevUrl}" th:href="${prevUrl}" th:text="'← Verse ' + ${verse - 1}">← Verse 15</a>
+                <a th:href="${nextUrl}" th:text="'Verse ' + ${verse + 1} + ' →'">Verse 17 →</a>
+                <a th:href="${chapterUrl}">Whole chapter</a>
+            </nav>
+        </div>
+        <div>
+            <p class="v2-prose"><th:block th:each="v : ${chapterVerses}" th:if="${v.verse >= verse - 2 and v.verse <= verse + 2}"><span class="v2-v" th:classappend="${v.verse == verse} ? 'cur' : ''"><sup th:text="${v.verse}">16</sup><th:block th:text="${v.text}">For God so loved…</th:block></span> </th:block></p>
+            <div class="v2-rule" th:text="'The ' + ${langName} + ' of verse ' + ${verse}">The Greek of verse 16</div>
+            <div th:replace="~{:: line(${words})}"></div>
+        </div>
+        <div class="v2-side">
+            <aside class="v2-note">
+                <div class="lbl">On this word</div>
+                <th:block th:each="w, ws : ${words}"><article th:replace="~{:: detail(${w}, ${ws.index})}"></article></th:block>
+            </aside>
+            <aside class="v2-extra">
 
-        <article class="showcase-card">
-            <h3>Before</h3>
-            <p class="hint">The browser's own number box, with its small up and down arrows.</p>
-            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
-                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
-                <label class="ws-field ws-range"><span class="ws-label">Within</span>
-                    <span class="ws-range-input"><input type="number" name="range" min="0" th:max="${maxRange}" value="3"> verses</span></label>
-                <button type="submit">Search</button>
-                <p class="rp-readout" data-readout></p>
-            </form>
-        </article>
-
-        <article class="showcase-card is-now">
-            <h3>1. Stepper <span class="muted">(chosen, now in the app)</span></h3>
-            <p class="hint">Large minus and plus buttons on either side of the number; the number can still be typed. The
-                buttons grey out at 0 and <th:block th:text="${maxRange}">20</th:block>.</p>
-            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
-                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
-                <div class="ws-field">
-                    <span class="ws-label">Within</span>
-                    <span th:replace="~{fragments :: rangeStepper(3, ${maxRange})}"></span>
+                <!-- Your notes on the verse, kept in this browser (localStorage) -->
+                <div>
+                    <div class="lbl" th:text="'Your notes on ' + ${ref.label}">Your notes on John 3:16</div>
+                    <textarea class="x-notes" th:attr="data-notes=${'bibleStudy.notes.' + book.code + '.' + chapter + '.' + verse}"
+                              placeholder="Write what you notice in this verse…" aria-label="Your notes on this verse"></textarea>
+                    <p class="x-saved ui" data-saved>Kept on this computer</p>
                 </div>
-                <button type="submit">Search</button>
-                <p class="rp-readout" data-readout></p>
-            </form>
-        </article>
 
-        <article class="showcase-card">
-            <h3>2. Slider</h3>
-            <p class="hint">Drag the handle from “same verse” up to <th:block th:text="${maxRange}">20</th:block>; the label
-                above says the choice in words. Arrow keys move it one verse at a time.</p>
-            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
-                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
-                <label class="ws-field rp-slider-field">
-                    <span class="ws-label">All the words <output data-range-text>within 3 verses</output></span>
-                    <input type="range" class="rp-slider" name="range" min="0" th:max="${maxRange}" value="3">
-                    <span class="rp-ticks" aria-hidden="true"><span>Same verse</span><span th:text="${maxRange / 2}">10</span><span th:text="${maxRange}">20</span></span>
-                </label>
-                <button type="submit">Search</button>
-                <p class="rp-readout" data-readout></p>
-            </form>
-        </article>
+            </aside>
+        </div>
+    </div>
+</section>
 
-        <article class="showcase-card">
-            <h3>3. Quick choices</h3>
-            <p class="hint">One click on a common choice: same verse, 1, 2, 3, 5, 10 or <th:block th:text="${maxRange}">20</th:block>
-                verses. The numbers in between can't be picked.</p>
-            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
-                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
-                <div class="ws-field">
-                    <span class="ws-label" id="rp3-label">Within</span>
-                    <span class="rp-pills-row">
-                        <span class="rp-pills" role="radiogroup" aria-labelledby="rp3-label">
-                            <label th:each="v : ${ {0, 1, 2, 3, 5, 10, 20} }"><input type="radio" name="range" th:value="${v}" th:checked="${v == 3}"><span
-                                    th:text="${v == 0} ? 'Same verse' : ${v}">3</span></label>
-                        </span>
-                        <span class="muted">verses</span>
-                    </span>
-                </div>
-                <button type="submit">Search</button>
-                <p class="rp-readout" data-readout></p>
-            </form>
-        </article>
-
-        <article class="showcase-card">
-            <h3>4. Drop-down in words</h3>
-            <p class="hint">A list that says each choice in words: “In the same verse”, “Within 1 verse”, … “Within
-                <th:block th:text="${maxRange}">20</th:block> verses”.</p>
-            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
-                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
-                <label class="ws-field"><span class="ws-label">Where</span>
-                    <span class="rp-select"><select name="range">
-                        <option th:each="v : ${#numbers.sequence(0, maxRange)}" th:value="${v}" th:selected="${v == 3}"
-                                th:text="${v == 0} ? 'In the same verse' : (${v == 1} ? 'Within 1 verse' : 'Within ' + ${v} + ' verses')">Within 3 verses</option>
-                    </select></span></label>
-                <button type="submit">Search</button>
-                <p class="rp-readout" data-readout></p>
-            </form>
-        </article>
-
-        <article class="showcase-card">
-            <h3>5. Plain number</h3>
-            <p class="hint">The same number box without the arrows, with “verses” inside it. Type a number, or use the up and
-                down arrow keys.</p>
-            <form class="ws-form rp-demo" th:attr="data-max=${maxRange}">
-                <label class="ws-field ws-words"><span class="ws-label">Strong's numbers</span><input type="search" value="G25 G2889" readonly></label>
-                <label class="ws-field"><span class="ws-label">Within</span>
-                    <span class="rp-plain"><input type="number" name="range" min="0" th:max="${maxRange}" value="3" inputmode="numeric"><span>verses</span></span></label>
-                <button type="submit">Search</button>
-                <p class="rp-readout" data-readout></p>
-            </form>
-        </article>
-    </section>
-
-    <!-- ============================================================ Tick boxes on the reading line -->
-    <section id="tick-boxes">
-        <h2 class="showcase-section">Tick boxes <span class="muted">(verse page)</span></h2>
-        <p class="hint">Picking words on the reading line for the word search. Each design is shown on the first words of
-            John 3:16 and on Genesis 1:1; tick a few to try it. (τὸν comes twice: ticking one ticks both.) On a verse page
-            the bar at the foot of the window then offers “Find verses”.</p>
-
-        <article class="showcase-card">
-            <h3>Before</h3>
-            <p class="hint">The browser's own tick box, beside the Strong's number.</p>
-            <div class="pick-demo pick-0" data-pick-scope>
-                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p0-john')}"></div>
-                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p0-gen')}"></div>
-                <p class="pick-status" data-pick-status></p>
-            </div>
-        </article>
-
-        <article class="showcase-card">
-            <h3>1. Gold box</h3>
-            <p class="hint">The same place, drawn to match the app: a rounded outline box that fills gold with a tick.</p>
-            <div class="pick-demo pick-1" data-pick-scope>
-                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p1-john')}"></div>
-                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p1-gen')}"></div>
-                <p class="pick-status" data-pick-status></p>
-            </div>
-        </article>
-
-        <article class="showcase-card">
-            <h3>2. Number button</h3>
-            <p class="hint">No box: the Strong's number itself is a small outlined button. Click it and it fills gold with a tick.</p>
-            <div class="pick-demo pick-2" data-pick-scope>
-                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p2-john')}"></div>
-                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p2-gen')}"></div>
-                <p class="pick-status" data-pick-status></p>
-            </div>
-        </article>
-
-        <article class="showcase-card">
-            <h3>3. Corner badge</h3>
-            <p class="hint">A round “+” on the top corner of each word, away from the number. Picked, it turns into a gold tick.</p>
-            <div class="pick-demo pick-3" data-pick-scope>
-                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p3-john')}"></div>
-                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p3-gen')}"></div>
-                <p class="pick-status" data-pick-status></p>
-            </div>
-        </article>
-
-        <article class="showcase-card is-now">
-            <h3>4. Pick mode <span class="muted">(chosen, now in the app)</span></h3>
-            <p class="hint">No boxes at all until “Search Multiple Words” is switched on. Then clicking a word picks it (it
-                turns gold) instead of going to its grammar. Switch it off to read again.</p>
-            <div class="pick-demo pick-4" data-pick-scope>
-                <button type="button" class="hl-toggle pick-mode" role="switch" aria-checked="false" data-pick-mode>
-                    <span class="hl-switch" aria-hidden="true"></span> Search Multiple Words
-                </button>
-                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p4-john')}"></div>
-                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p4-gen')}"></div>
-                <p class="pick-status" data-pick-status></p>
-            </div>
-        </article>
-
-        <article class="showcase-card">
-            <h3>5. Show on hover</h3>
-            <p class="hint">The line stays clean: a round tick box appears when the pointer is on a word. Once one word is
-                picked, all the boxes stay visible.</p>
-            <div class="pick-demo pick-5" data-pick-scope>
-                <div th:replace="~{layouts :: readingLine(${johnWords}, ${john}, false, 'p5-john')}"></div>
-                <div th:replace="~{layouts :: readingLine(${genesisWords}, ${genesis}, false, 'p5-gen')}"></div>
-                <p class="pick-status" data-pick-status></p>
-            </div>
-        </article>
-    </section>
-</main>
-<footer th:replace="~{fragments :: footer}"></footer>
-<script th:src="@{/grammar.js}" defer></script>
-<script th:src="@{/stepper.js}" defer></script>
 <script>
-    (function () {
-        // Range pickers: the line under each says what it would search for, and the slider's fill (the stepper's
-        // buttons are run by stepper.js, as in the app).
-        function inWords(v) { return v === 0 ? 'in the same verse' : 'within ' + v + (v === 1 ? ' verse' : ' verses'); }
-        document.querySelectorAll('.rp-demo').forEach(function (form) {
-            var max = parseInt(form.dataset.max, 10) || 20;
-            var readout = form.querySelector('[data-readout]');
-            function current() {
-                return Math.max(0, Math.min(max, parseInt(form.elements.range.value, 10) || 0));
-            }
-            function update() {
-                var v = current();
-                readout.textContent = 'Would search with range=' + v + ': all the words ' + inWords(v) + '.';
-                form.querySelectorAll('[data-range-text]').forEach(function (o) { o.textContent = inWords(v); });
-                var slider = form.querySelector('.rp-slider');
-                if (slider) slider.style.setProperty('--pct', (100 * v / max) + '%');
-            }
-            form.addEventListener('input', update);
-            form.addEventListener('change', update);
-            form.addEventListener('submit', function (e) { e.preventDefault(); });
-            update();
-        });
+(function () {
+    var tabs = document.querySelectorAll('[data-layout]');
+    var page = document.querySelector('[data-page]');
+    function show(name) {
+        if (name !== 'left') name = 'centred';
+        page.classList.toggle('left', name === 'left');
+        tabs.forEach(function (t) { t.setAttribute('aria-pressed', t.dataset.layout === name); });
+        history.replaceState(null, '', '#' + name);
+        document.querySelectorAll('.sc-verse a').forEach(function (a) { a.hash = name; });
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.layout); }); });
 
-        // Tick boxes: each design says which numbers are ticked.
-        document.querySelectorAll('[data-pick-scope]').forEach(function (scope) {
-            var status = scope.querySelector('[data-pick-status]');
-            function update() {
-                var list = [];
-                scope.querySelectorAll('.rl-check:checked').forEach(function (c) {
-                    if (list.indexOf(c.value) < 0) list.push(c.value);
-                });
-                status.textContent = list.length ? 'Ticked: ' + list.join(' · ') : 'Nothing ticked yet.';
-            }
-            scope.addEventListener('change', update);
-            update();
+    // Selecting a word: the line, the note and the new column follow
+    var total = document.querySelectorAll('.wd').length;
+    function select(i) {
+        i = String(i);
+        document.querySelectorAll('[data-i]').forEach(function (el) {
+            var on = el.dataset.i === i;
+            if (el.classList.contains('wd') || el.classList.contains('wx')) el.hidden = !on;
+            else el.classList.toggle('on', on);
         });
-        // Design 4's switch and clicks are run by grammar.js, as on the verse pages.
-    })();
+    }
+    document.addEventListener('click', function (e) {
+        var w = e.target.closest('.ln-w');
+        if (w) select(w.dataset.i);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.target.matches('input, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var on = document.querySelector('.wd:not([hidden])');
+        var step = e.key === 'ArrowRight' ? 1 : -1;
+        if (document.querySelector('.ln').dir === 'rtl') step = -step;   // Hebrew reads right to left
+        select(((on ? +on.dataset.i : 0) + step + total) % total);
+        e.preventDefault();
+    });
+
+    // Notes: saved as you type, in this browser only
+    var notes = document.querySelector('[data-notes]');
+    var saved = document.querySelector('[data-saved]');
+    var timer;
+    try { notes.value = localStorage.getItem(notes.dataset.notes) || ''; } catch (err) {}
+    notes.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            try { localStorage.setItem(notes.dataset.notes, notes.value); saved.textContent = 'Saved on this computer'; }
+            catch (err) { saved.textContent = 'Could not save'; }
+        }, 400);
+    });
+
+    show(location.hash.slice(1));
+})();
 </script>
+
+<!-- ===================================================================== shared pieces -->
+<th:block th:if="${false}">
+
+<!-- A word's Strong's numbers: its own (with any prefixes), or each piece's -->
+<th:block th:fragment="nums(w)"><th:block th:if="${#lists.isEmpty(w.pieces)}"><span th:each="t : ${w.prefixes}" th:text="${t.display}">H9001</span><span th:if="${w.main}" th:text="${w.main.display}">G25</span></th:block><th:block th:each="pc : ${w.pieces}"><span th:if="${pc.tag}" th:text="${pc.tag.display}">H7225</span></th:block></th:block>
+
+<!-- The verse word by word, in reading order (right to left for Hebrew). Clicking a word shows its details. -->
+<div th:fragment="line(words)" class="ln" th:dir="${hebrew} ? 'rtl' : null">
+    <button type="button" class="ln-w" th:each="w, ws : ${words}" th:attr="data-i=${ws.index}" th:classappend="${ws.index == selected} ? 'on' : ''">
+        <span class="ln-n" dir="ltr"><th:block th:replace="~{:: nums(${w})}"></th:block></span>
+        <span class="ln-o" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${w.original}">ἠγάπησεν</span>
+        <span class="ln-t" dir="ltr" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</span>
+        <span class="ln-g" dir="ltr" th:text="${w.gloss}">loved</span>
+    </button>
+</div>
+
+<!-- One word in full: the word, its dictionary form, its Strong's number and how often it occurs, then its grammar
+     (a part per piece for a Hebrew word made of pieces). -->
+<article th:fragment="detail(w, i)" class="wd" th:attr="data-i=${i}" th:hidden="${i != selected}">
+    <header class="wd-h">
+        <div class="wd-o" th:lang="${hebrew} ? 'he' : 'grc'" th:dir="${hebrew} ? 'rtl' : null" th:text="${w.original}">ἠγάπησεν</div>
+        <div class="wd-t" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</div>
+        <div class="wd-g" th:text="${w.gloss}">loved</div>
+    </header>
+    <div class="wd-lex" th:if="${w.lemma}">
+        <span class="wd-lbl">Dictionary form</span>
+        <span><span class="wd-lemma" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${w.lemma}">ἀγαπάω</span><span class="wd-lt" th:if="${w.lemmaTranslit}" th:text="${w.lemmaTranslit}">agapaō</span></span>
+        <span class="wd-lg" th:if="${w.lemmaGloss}" th:text="${w.lemmaGloss}">to love</span>
+    </div>
+    <a class="wd-strongs" th:if="${w.main}" th:href="@{/strongs/{n}(n=${w.main.display})}" th:with="n=${counts.get(w.main.display)}">
+        <span class="wd-sn" th:text="${w.main.display}">G25</span>
+        <span class="wd-count" th:text="${n} + ' times in the ' + (${hebrew} ? 'Old Testament' : 'New Testament')">143 times</span>
+        <span aria-hidden="true">→</span>
+    </a>
+    <div class="wd-parts">
+        <section class="wd-part" th:each="pc : ${w.pieces}">
+            <div class="wd-piece"><span class="wd-piece-o" lang="he" dir="rtl" th:text="${pc.original}">הַ</span><span class="wd-piece-g" th:text="${pc.gloss}">the</span><span class="wd-piece-n" th:if="${pc.tag}" th:text="${pc.tag.display}">H9009</span></div>
+            <th:block th:if="${pc.grammar}" th:insert="~{:: gram(${pc.grammar})}"></th:block>
+        </section>
+        <th:block th:if="${#lists.isEmpty(w.pieces)}">
+            <section class="wd-part" th:each="g : ${w.grammarParts}"><th:block th:insert="~{:: gram(${g})}"></th:block></section>
+        </th:block>
+    </div>
+</article>
+
+<!-- One grammar code: each piece with its colour, and what it means in plain English -->
+<th:block th:fragment="gram(g)">
+    <code class="wd-code" th:text="${g.code}">V-AAI-3S</code>
+    <dl class="wd-props">
+        <div class="wd-prop" th:each="p : ${g.parts()}" th:classappend="${p.slot} ? 's-' + ${p.slot} : ''">
+            <dt th:text="${p.title}">Tense</dt><dd><i class="sw" aria-hidden="true"></i><span th:text="${p.words}">Aorist</span></dd>
+        </div>
+    </dl>
+    <p class="wd-mean" th:with="segments=${g.explained()}"><th:block th:unless="${#lists.isEmpty(segments)}"><th:block th:each="s : ${segments}"><span th:if="${s.slot}" th:class="'m s-' + ${s.slot}" th:title="${s.label}" th:text="${s.text}">an action</span><th:block th:unless="${s.slot}" th:text="${s.text}"> that </th:block></th:block></th:block><th:block th:if="${#lists.isEmpty(segments) and g.meaning != null}" th:utext="${g.meaning}">an action</th:block></p>
+    <p class="wd-ex" th:if="${g.example}">e.g. <span th:utext="${g.example}">he taught</span></p>
+</th:block>
+
+</th:block>
 </body>
 </html>

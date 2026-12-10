@@ -4,21 +4,31 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main>
-    <p class="crumbs"><a href="/">Books</a> › <span th:text="${hebrew} ? 'Hebrew lexicon' : 'Greek lexicon'"></span></p>
-
-    <section class="lexicon" th:if="${main}">
-        <h1>
-            <span class="strongs-num" th:text="${display}">G26</span>
-            <span class="lemma" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${main.lemma}">ἀγάπη</span>
-        </h1>
-        <p class="lex-line">
-            <span class="translit" th:text="${main.translit}">agapē</span> ·
-            <strong th:text="${main.gloss}">love</strong> ·
-            <span class="muted" th:text="${main.morph}">G:N-F</span>
-        </p>
+    <div class="margin">
+        <div class="lbl" th:text="${hebrew} ? 'Hebrew lexicon' : 'Greek lexicon'">Greek lexicon</div>
+        <div class="m-num" th:text="${display}">G26</div>
+        <nav class="m-nav" aria-label="On this page">
+            <a href="#meaning">Meaning</a>
+            <a href="#more-lexicons" th:unless="${#lists.isEmpty(moreLexicons)}">Other dictionaries</a>
+            <a href="#lxx" th:if="${lxxTotal > 0 or !#lists.isEmpty(lxxTranslations)}">In the LXX</a>
+            <a href="#concordance">Where it’s used</a>
+        </nav>
+    </div>
+    <div class="body strongs-body">
+    <div class="lex-col">
+    <section class="lexicon" id="meaning" th:if="${main}">
+        <header class="lex-head">
+            <h1><span class="strongs-num" th:text="${display}">G26</span>
+                <span class="lemma" th:lang="${hebrew} ? 'he' : 'grc'" th:dir="${hebrew} ? 'rtl' : null" th:text="${main.lemma}">ἀγάπη</span></h1>
+            <p class="lex-line">
+                <span class="translit" th:text="${main.translit}">agapē</span>
+                <span class="lex-gloss" th:if="${main.gloss}" th:text="${main.gloss}">love</span>
+                <span class="lex-morph" th:text="${main.morph}">G:N-F</span>
+            </p>
+        </header>
         <div class="definition" th:utext="${main.definition}"></div>
 
-        <details th:unless="${#lists.isEmpty(otherSenses)}">
+        <details class="other-senses" th:unless="${#lists.isEmpty(otherSenses)}">
             <summary th:text="'Other entries under ' + ${display} + ' (' + ${#lists.size(otherSenses)} + ')'">Other entries</summary>
             <div class="sense" th:each="s : ${otherSenses}">
                 <p><strong th:text="${s.tag}">H0430H</strong> ·
@@ -28,18 +38,18 @@
             </div>
         </details>
     </section>
-    <h1 th:unless="${main}" th:text="${display}">G26</h1>
+    <h1 th:unless="${main}" id="meaning" th:text="${display}">G26</h1>
 
-    <section class="more-lexicons" th:unless="${#lists.isEmpty(moreLexicons)}">
+    <section class="more-lexicons" id="more-lexicons" th:unless="${#lists.isEmpty(moreLexicons)}">
         <details class="lex-card" th:each="x, st : ${moreLexicons}" open>
-            <summary><h2 th:text="${x.title}">Brown-Driver-Briggs Hebrew Lexicon</h2></summary>
+            <summary class="rule"><h2 th:text="${x.title}">Brown-Driver-Briggs Hebrew Lexicon</h2></summary>
             <div class="definition" th:utext="${x.html}"></div>
         </details>
     </section>
 
-    <section class="lxx-summary" th:if="${lxxTotal > 0 or !#lists.isEmpty(lxxTranslations)}">
-        <h2 th:if="${hebrew}">In the LXX (Greek Old Testament) it is usually translated</h2>
-        <h2 th:unless="${hebrew}">In the LXX (Greek Old Testament) it usually translates</h2>
+    <section class="lxx-summary" id="lxx" th:if="${lxxTotal > 0 or !#lists.isEmpty(lxxTranslations)}">
+        <h2 class="rule" th:text="${hebrew} ? 'In the LXX it is usually translated' : 'In the LXX it usually translates'">In the LXX it usually translates</h2>
+        <p class="hint">The LXX is the Greek Old Testament.</p>
         <ul class="translations">
             <li th:each="t : ${lxxTranslations}">
                 <a th:if="${t.strongs}" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">G746</a>
@@ -50,8 +60,10 @@
         </ul>
         <p class="hint" th:if="${#lists.isEmpty(lxxTranslations)}">No Hebrew word is linked to it in the LXX alignment.</p>
     </section>
+    </div>
 
     <section class="concordance" id="concordance">
+        <h2 class="rule">Where it’s used</h2>
         <nav class="text-toggle" th:if="${!hebrew and lxxTotal > 0}" aria-label="Which text to list">
             <a th:href="@{/strongs/{n}(n=${display})}" th:classappend="${lxx} ? '' : 'active'"
                th:text="'New Testament (' + ${ntTotal} + ')'">New Testament (116)</a>
@@ -121,7 +133,7 @@
             </div>
         </figure>
 
-        <p class="muted" id="occurrence-list"
+        <p class="list-count" id="occurrence-list"
            th:text="${verseCount} + (${verseCount == 1} ? ' verse' : ' verses') + (${filterBook} ? ' in ' + ${filterBook.name} + (${filterChapter} ? ' ' + ${filterChapter} : '') : '') + (${pages > 1} ? ' · page ' + ${page} + ' of ' + ${pages} : '')"></p>
         <p class="hint" th:if="${!lxx}">The English in bold is the BSB's translation of this word (from the BSB's own word-by-word tables).</p>
         <p class="hint" th:if="${lxx}">Bold marks the English words that match this word's meaning. The LXX English isn't linked word by word, so this is a best guess.</p>
@@ -136,11 +148,12 @@
         </ol>
 
         <nav class="pager" th:if="${pages > 1}">
-            <a th:if="${page > 1}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page - 1},text=${textValue})} + '#occurrence-list'">‹ Previous</a>
+            <a th:if="${page > 1}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page - 1},text=${textValue})} + '#occurrence-list'">← Previous</a>
             <span th:unless="${page > 1}"></span>
-            <a th:if="${page < pages}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page + 1},text=${textValue})} + '#occurrence-list'">Next ›</a>
+            <a th:if="${page < pages}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page + 1},text=${textValue})} + '#occurrence-list'">Next →</a>
         </nav>
     </section>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script th:src="@{/charts.js}"></script>

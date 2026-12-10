@@ -1,6 +1,6 @@
-// The interlinear table: pointing at a piece of grammar (Gender: Feminine) rings the words that explain it in
-// "What it means" (female), and the other way round, so the pair can be matched without relying on colour.
-// The rings stay inside one table row, or one [data-pair] block in the other layouts (test showcase).
+// A verse page. Pointing at a piece of grammar in the note on a word (Gender: Feminine) rings the words that explain
+// it in what it means (female), and the other way round, so the pair can be matched without relying on colour.
+// The rings stay inside one part of the word ([data-pair]).
 (function () {
     function ring(e, on) {
         var el = e.target.closest && e.target.closest('[data-slot]');
@@ -33,47 +33,69 @@
         show();
     });
     show();
-    // The reading line: a click anywhere on a word (or Enter / Space on it) goes to its grammar below and lights it
-    // up for a moment; its Strong's numbers are links to their own pages.
-    function goTo(word) {
-        var target = document.getElementById(word.getAttribute('data-goto'));
-        if (!target) return;
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        target.classList.remove('flash');
-        void target.offsetWidth;
-        target.classList.add('flash');
+    // The reading line: a click on a word (or Enter / Space on it, or the ← → keys) selects it and shows its note
+    // beside the verse; its Strong's numbers are links to their own pages. The selected word is kept in the
+    // address (#w=word-3), so coming back to the page shows the same word.
+    function select(go, keep) {
+        var note = go && document.getElementById(go.getAttribute('data-goto'));
+        if (!note) return;
+        document.querySelectorAll('.rl-word.on').forEach(function (w) { w.classList.remove('on'); });
+        go.closest('.rl-word').classList.add('on');
+        document.querySelectorAll('.wd').forEach(function (n) { n.hidden = n !== note; });
+        var box = note.closest('.note-word');
+        if (box) box.scrollTop = 0;
+        if (!keep) {
+            history.replaceState(history.state, '', '#w=' + note.id);
+            // When the note is under the verse (a narrow window) and out of sight, bring it into view.
+            var r = note.getBoundingClientRect();
+            if (r.top > innerHeight || r.bottom < 0) note.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }
     addEventListener('click', function (e) {
         if (!e.target.closest || e.target.closest('a, .rl-check')) return;
         var box = e.target.closest('.rl-word');
-        var word = e.target.closest('[data-goto]') || (box && box.querySelector('[data-goto]'));
-        if (word) goTo(word);
+        if (box) select(box.querySelector('[data-goto]'));
     });
-    // And back: the ▲ button on a word's grammar goes back up to the section's heading ("Greek Interlinear"), so
-    // the heading and the verse's reading line are in view, and lights up that word in the line.
-    addEventListener('click', function (e) {
-        var button = e.target.closest && e.target.closest('[data-back-up]');
-        var details = button && button.closest('.stk-word[id]');
-        if (!details) return;
-        var section = details.closest('.grammar-detail');
-        var head = section && section.querySelector('.grammar-head');
-        var go = document.querySelector('.rl-go[data-goto="' + details.id + '"]');
-        var word = go && go.closest('.rl-word');
-        var target = head || (word && word.closest('.rl-line'));
-        if (target) {
-            // Just below the header at the top of the window (taller on a phone, where the search box has its own row).
-            var bar = document.querySelector('.site-header');
-            var below = bar && getComputedStyle(bar).position !== 'static' ? bar.getBoundingClientRect().bottom : 0;
-            scrollTo({ top: target.getBoundingClientRect().top + scrollY - below - 12, behavior: 'smooth' });
-        }
-        if (!word) return;
-        word.classList.remove('flash');
-        void word.offsetWidth;
-        word.classList.add('flash');
+    addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+        var words = Array.from(document.querySelectorAll('.rl-go'));
+        var on = document.querySelector('.rl-word.on .rl-go');
+        if (!words.length) return;
+        var line = (on || words[0]).closest('.rl-line');
+        var step = e.key === 'ArrowRight' ? 1 : -1;
+        if (line && line.dir === 'rtl') step = -step;   // Hebrew reads right to left
+        var next = words[(words.indexOf(on) + step + words.length) % words.length];
+        select(next);
+        if (document.activeElement && document.activeElement.classList.contains('rl-go')) next.focus();
+        e.preventDefault();
     });
+    function fromAddress() {
+        var m = /^#w=([\w-]+)$/.exec(location.hash);
+        if (m) select(document.querySelector('.rl-go[data-goto="' + m[1] + '"]'), true);
+    }
+    fromAddress();
+    addEventListener('hashchange', fromAddress);
+
+    // Your notes on the verse: saved as you type, in this browser only (localStorage), a key per verse.
+    var notes = document.querySelector('[data-notes]');
+    if (notes) {
+        var saved = document.querySelector('[data-notes-saved]'), timer;
+        try { notes.value = localStorage.getItem(notes.dataset.notes) || ''; } catch (x) {}
+        notes.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                try {
+                    if (notes.value.trim()) localStorage.setItem(notes.dataset.notes, notes.value);
+                    else localStorage.removeItem(notes.dataset.notes);
+                    saved.textContent = 'Saved on this computer';
+                } catch (x) { saved.textContent = 'Could not save: this browser is not keeping data'; }
+            }, 400);
+        });
+    }
     // Picking words on the reading line for the word search. With "Search Multiple Words" on (the class
-    // picking-words on <body>, or on its [data-pick-scope] on the test showcase), clicking a word ticks its hidden
-    // box instead of going to its grammar. Ticking a number ticks the same number elsewhere on the page (or inside
+    // picking-words on <body>), clicking a word ticks its hidden box instead of showing its note. Ticking a number ticks the same number elsewhere on the page (or inside
     // its [data-pick-scope]), and the bar at the foot of the window lists the picked numbers.
     function setMode(button, on) {
         var scope = button.closest('[data-pick-scope]') || document.body;
@@ -108,7 +130,7 @@
         document.body.classList.toggle('picking', list.length > 0);
         // Coming back to the page with words still picked: keep picking.
         if (list.length) {
-            var mode = document.querySelector('.grammar-head [data-pick-mode]');
+            var mode = document.querySelector('[data-pick-mode]');
             if (mode) setMode(mode, true);
         }
     }

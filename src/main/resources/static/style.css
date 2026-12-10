@@ -1,958 +1,647 @@
-/* Dark theme. Every colour is a variable here, so the whole look can be changed in one place. */
+/* "Vellum": a warm dark page set like a printed book. Text faces for reading (Sitka), a small sans for labels
+   (Segoe UI), hairline rules instead of boxes, and one accent colour. The pages are laid out from the left: a
+   narrow margin column (where you are, and how to move on), then the text, then (on a verse page) the notes.
+   Every colour is a variable here, so the whole look can be changed in one place. Only fonts that come with
+   Windows are used, so nothing has to be downloaded. */
 :root {
     color-scheme: dark;
-    --page: #0d1014;          /* page background */
-    --card: #151a20;          /* cards, word blocks */
-    --raised: #1c222a;        /* hover, table bands, toggle track */
-    --raised-2: #232a34;      /* hover on bands */
-    --line: #262d37;          /* borders */
-    --line-soft: #1f252d;
-    --ink: #e6e8eb;           /* main text */
-    --muted: #9aa3ae;         /* secondary text */
-    --faint: #6c7682;
-    --accent: #e3ab62;        /* gold: brand, Strong's numbers, headings of senses */
-    --accent-ink: #1b1306;    /* text on a gold fill */
-    --accent-soft: rgba(227, 171, 98, 0.12);
-    --link: #7fb6ff;
-    --lxx: #6fcf9b;           /* LXX Greek numbers under Hebrew Strong's numbers */
-    --lxx-faint: #4f8a6b;
-    --bar: #c88c42;           /* chart bars (checked against --card for contrast) */
+    --bg: #14120f;            /* the page */
+    --surface: #1b1814;       /* the few things that float: the word-search bar, tips */
+    --surface-2: #24201a;
+    --ink: #ece5d6;           /* text */
+    --ink2: #a99f8c;          /* quieter text */
+    --ink3: #8a8070;          /* labels (4.7:1 on the page) */
+    --rule: #2a261f;          /* hairlines */
+    --rule-2: #3b352c;        /* stronger hairlines, input underlines */
+    --acc: #e0895a;           /* terracotta: the selected word, Strong's numbers, links */
+    --acc-soft: rgba(224, 137, 90, 0.13);
+    --acc-ink: #1d1009;       /* text on an accent fill */
+    --bar: #b9764f;           /* chart bars */
+    --lxx: #9cbc84;           /* the LXX's Greek for a Hebrew word */
+    --error: #e2826f;
+    /* Grammar, the same in the list of parts and in "what it means" (as text colour and as underlines) */
+    --g-pos: #8fa9cc; --g-tense: #79b3ac; --g-voice: #9cbc84; --g-mood: #bb9bcb; --g-person: #d9a35f;
+    --g-case: #d97c6b; --g-number: #b8b96c; --g-gender: #d78fa8; --g-extra: #a89e8a;
+    --serif: "Sitka Text", "Iowan Old Style", Georgia, serif;
+    --display: "Sitka Banner", "Sitka Display", "Sitka Heading", Georgia, serif;
+    --sans: "Segoe UI Variable Small", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     --hebrew-font: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif;
-    --greek-font: "SBL Greek", "Gentium Plus", "Palatino Linotype", "Times New Roman", serif;
-    --radius: 10px;
+    --greek-font: "Sitka Text", "Palatino Linotype", serif;
+    --margin: 112px;          /* the margin column */
+    --gutter: 48px;           /* between columns */
+    --edge: 40px;             /* the window's edge to the margin column */
 }
+@media (max-width: 900px) { :root { --edge: 22px; --gutter: 32px; } }
 
-* { box-sizing: border-box; }
-
-/* 18px base (browsers default to 16px): every rem size below scales from it. */
-html { background: var(--page); font-size: 112.5%; }
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); }
 body {
-    margin: 0;
-    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-    color: var(--ink);
-    background:
-        radial-gradient(1200px 500px at 50% -200px, rgba(227, 171, 98, 0.07), transparent 70%),
-        var(--page);
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 var(--serif);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
+button, input, textarea, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+* { scrollbar-width: thin; scrollbar-color: #3b352c transparent; }
+::selection { background: rgba(224, 137, 90, 0.3); }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 2px; }
 
-::selection { background: rgba(127, 182, 255, 0.3); }
+a { color: var(--acc); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-a { color: var(--link); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 2px; }
-:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+[lang="grc"], .lemma:lang(grc) { font-family: var(--greek-font); }
+[lang="he"], .lemma:lang(he) { font-family: var(--hebrew-font); }
 
-main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+h1 { font: 300 56px/1.05 var(--display); letter-spacing: -0.01em; margin: 0 0 14px; }
+h2 { font: 400 24px/1.3 var(--display); margin: 0 0 14px; }
+h3 { font: 400 20px/1.3 var(--display); margin: 0 0 10px; }
 
-h1 { font-size: 1.9rem; margin: 0.25rem 0 0.75rem; font-weight: 650; letter-spacing: -0.01em; }
-h2 { font-size: 1.15rem; margin: 2rem 0 0.6rem; font-weight: 600; }
-
-.muted { color: var(--muted); font-weight: normal; }
-.lead { font-size: 1.05rem; color: var(--muted); max-width: 46rem; }
-.hint { color: var(--muted); font-size: 0.95rem; margin: 0.25rem 0 1rem; }
-.error {
-    background: rgba(240, 98, 98, 0.1); border: 1px solid rgba(240, 98, 98, 0.4); color: #ffb4b4;
-    padding: 0.6rem 0.9rem; border-radius: 8px;
+/* Small capitals in the sans: labels, and the line that opens a section ("THE GREEK OF VERSE 16 ————") */
+.lbl, .rule, .kicker {
+    font: 500 11.5px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink3);
 }
+.lbl { margin: 0 0 14px; }
+.kicker { margin: 0 0 10px; }
+.rule { display: flex; align-items: center; gap: 16px; margin: 56px 0 28px; }
+.rule::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--rule); }
+.rule:first-child { margin-top: 0; }
 
-/* ---------- header / footer ---------- */
+.lead { max-width: 620px; margin: 0 0 28px; font-size: 19px; font-style: italic; color: var(--ink2); }
+.hint { max-width: 640px; margin: 8px 0 14px; font: 13.5px/1.6 var(--sans); color: var(--ink2); }
+.hint strong { font-weight: 600; color: var(--ink); }
+.muted { color: var(--ink2); font-weight: normal; }
+.error { margin: 0 0 24px; padding: 2px 0 2px 16px; border-left: 2px solid var(--error); color: var(--ink); font-style: italic; }
+
+/* ---------- the header and footer ---------- */
 
 .site-header {
-    position: sticky; top: 0; z-index: 10;
-    display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;
-    padding: 0.7rem 1.25rem;
-    background: rgba(13, 16, 20, 0.82);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px 44px; flex-wrap: wrap;
+    padding: 18px var(--edge); border-bottom: 1px solid var(--rule);
 }
-.brand { font-weight: 700; font-size: 1.1rem; color: var(--accent); letter-spacing: 0.01em; }
+.brand { font: 23px/1 var(--display); letter-spacing: 0.005em; color: var(--ink); white-space: nowrap; }
+.brand em { color: var(--acc); }
 .brand:hover { text-decoration: none; }
-.search { display: flex; flex: 1; max-width: 32rem; gap: 0.4rem; }
-
-/* The menu (☰) at the right of the header */
-.site-menu { position: relative; margin-left: auto; }
-.site-menu > summary {
-    display: grid; place-items: center; width: 2.5rem; height: 2.3rem; margin: 0; list-style: none; cursor: pointer;
-    color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+.site-nav { display: flex; gap: 28px; font: 13.5px/1 var(--sans); }
+.site-nav a { color: var(--ink2); }
+.site-nav a:hover { color: var(--ink); text-decoration: none; }
+.site-nav a[aria-current="page"] { color: var(--ink); }
+.search {
+    margin-left: auto; display: flex; align-items: center; gap: 10px; width: 340px; padding: 4px 0;
+    color: var(--ink3); border-bottom: 1px solid var(--rule-2);
 }
-.site-menu > summary::-webkit-details-marker { display: none; }
-.site-menu > summary:hover, .site-menu[open] > summary { border-color: var(--accent); color: var(--accent); }
-.site-menu svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.site-menu-list {
-    position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 20; min-width: 15rem; padding: 0.35rem;
-    display: grid; gap: 0.15rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+.search:focus-within { border-bottom-color: var(--acc); }
+.search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font: italic 15px var(--serif); color: var(--ink); }
+.search input::placeholder { color: var(--ink3); }
+.search input::-webkit-search-cancel-button { filter: grayscale(1) brightness(0.7); }
+.search kbd {
+    padding: 1px 6px; border: 1px solid var(--rule-2); border-radius: 4px;
+    font: 11px/1.4 var(--sans); color: var(--ink3);
 }
-.site-menu-list a { display: grid; padding: 0.5rem 0.75rem; border-radius: 7px; color: var(--ink); font-weight: 600; }
-.site-menu-list a:hover { background: var(--raised); color: var(--accent); text-decoration: none; }
-.site-menu-note { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
-/* On a narrow window: the title and the menu on the first line, the search box under them */
-@media (max-width: 600px) {
-    .site-header { gap: 0.6rem 1rem; }
-    .site-header .search { order: 3; flex-basis: 100%; max-width: none; }
+.search:focus-within kbd { display: none; }
+@media (max-width: 760px) {
+    .search { order: 3; width: 100%; margin-left: 0; }
 }
-.search input {
-    flex: 1; padding: 0.5rem 0.8rem; font-size: 0.98rem; color: var(--ink);
-    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-}
-.search input::placeholder { color: var(--faint); }
-.search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.search button, .pager a {
-    padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid transparent;
-    background: var(--accent); color: var(--accent-ink); font-size: 0.95rem; font-weight: 600; cursor: pointer;
-}
-.search button:hover { filter: brightness(1.08); }
 
 .site-footer {
-    max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem 2rem;
-    color: var(--faint); font-size: 0.85rem; border-top: 1px solid var(--line);
+    padding: 36px var(--edge) 56px calc(var(--edge) + var(--margin) + var(--gutter));
+    border-top: 1px solid var(--rule); color: var(--ink3); font: 12.5px/1.65 var(--sans);
 }
-.site-footer a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); }
+.site-footer p { max-width: 860px; margin: 0 0 10px; }
+.site-footer a { color: var(--ink2); }
+@media (max-width: 900px) { .site-footer { padding-left: var(--edge); } }
 
-.crumbs { color: var(--muted); font-size: 0.95rem; margin: 0; }
-.crumbs a { color: var(--muted); }
-.crumbs a:hover { color: var(--ink); }
+/* ---------- the page: margin column, then the text ---------- */
 
-.pager { display: flex; justify-content: space-between; margin: 0.75rem 0; }
-
-/* Verse page: previous / next verse as triangles fixed at the middle of each side of the window. */
-.verse-arrow {
-    position: fixed; top: 50%; z-index: 5; transform: translateY(-50%);
-    display: grid; place-items: center; width: 2.6rem; height: 3.6rem; border-radius: 10px;
-    background: rgba(21, 26, 32, 0.85); border: 1px solid var(--line); color: var(--accent);
+main {
+    display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); gap: 0 var(--gutter);
+    padding: 64px var(--edge) 120px;
 }
-.verse-arrow.prev { left: max(0.5rem, calc(50% - 590px - 3.6rem)); }
-.verse-arrow.next { right: max(0.5rem, calc(50% - 590px - 3.6rem)); }
-.verse-arrow svg { width: 1.3rem; height: 1.75rem; fill: currentColor; }
-.verse-arrow:hover { background: var(--raised-2); border-color: var(--accent); }
-.pager a { background: var(--card); color: var(--ink); border-color: var(--line); font-weight: 500; }
-.pager a:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+.margin { position: sticky; top: 32px; align-self: start; min-width: 0; }
+.body { min-width: 0; max-width: 1180px; }
+.m-label { display: block; font: 500 12px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink3); }
+a.m-label:hover { color: var(--ink); text-decoration: none; }
+.m-big { display: block; margin: 8px 0 22px -4px; font: 300 96px/0.9 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+a.m-big:hover { color: var(--acc); text-decoration: none; }
+.m-num { display: block; margin: 8px 0 22px; font: 300 36px/1 var(--display); color: var(--ink); white-space: nowrap; }
+.m-nav { display: grid; gap: 7px; font: 13px/1.35 var(--sans); }
+.m-nav a { color: var(--ink2); }
+.m-nav a:hover { color: var(--acc); text-decoration: none; }
+.m-nav a[aria-current] { color: var(--ink); }
+.m-group { margin-top: 30px; }
+.m-group .lbl { margin-bottom: 10px; font-size: 10.5px; }
 
-/* ---------- book & chapter lists ---------- */
-
-.book-grid, .chapter-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem; }
-.book-grid { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
-/* Ten chapters to a row (1-10, 11-20, ...), five on a phone-sized window */
-.chapter-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-@media (max-width: 560px) { .chapter-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.book-grid a, .chapter-grid a {
-    display: block; padding: 0.55rem 0.75rem; background: var(--card);
-    border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
-    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
-}
-.chapter-grid a { text-align: center; }
-.book-grid a:hover, .chapter-grid a:hover {
-    border-color: var(--accent); color: var(--accent); background: var(--raised); text-decoration: none;
+/* A narrow window: the margin column becomes a line across the top */
+@media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); padding-top: 32px; }
+    .margin { position: static; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin-bottom: 36px; }
+    .m-big { margin: 0; font-size: 56px; }
+    .m-num { margin: 0; }
+    .m-nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .m-group { margin: 0; display: flex; align-items: baseline; gap: 12px; }
+    .m-group .lbl { margin: 0; }
+    h1 { font-size: 44px; }
 }
 
-/* Home page: the books grouped as the Hebrew Bible (Law, Prophets, Writings) and the New Testament sections */
-.canon-note { margin: -0.3rem 0 0.8rem; color: var(--muted); font-size: 0.95rem; }
-.canon { display: flex; flex-direction: column; gap: 0.7rem; }
-/* Each division is a row: its name on the left, then each group's title with its books running across beneath it */
-.division {
-    display: grid; grid-template-columns: 10.5rem 1fr; gap: 0.6rem 1rem; align-items: start;
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 0.9rem;
-}
-.division h3 { margin: 0; padding-top: 0.3rem; font-size: 1.08rem; font-weight: 650; color: var(--accent); line-height: 1.25; }
-.division-sub { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
-.division-body { display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; }
-.book-group h4 { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
-.group-note { margin-left: 0.2rem; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
-.book-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.4rem; }
-.book-tile {
-    display: block; padding: 0.42rem 0.7rem; background: var(--raised); border: 1px solid var(--line); white-space: nowrap;
-    border-radius: 8px; color: var(--ink); transition: border-color 0.15s, background-color 0.15s, color 0.15s;
-}
-.book-tile:hover { border-color: var(--accent); color: var(--accent); background: var(--raised-2); text-decoration: none; }
-.book-list > li.own-line { flex-basis: 100%; }
-.line-books { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.bundle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; border: 1px dashed var(--line); border-radius: 9px; padding: 0.3rem 0.35rem; }
-.bundle-label { margin: 0 0.25rem 0 0.2rem; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
-.bundle-books { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.bundle-books .book-tile { padding: 0.32rem 0.55rem; font-size: 0.92rem; }
-/* The Three and the Twelve: a grid up to six across, under its label (three across on narrow screens) */
-.bundle.grid { flex-direction: column; align-items: stretch; padding: 0.35rem 0.4rem 0.4rem; }
-.bundle.grid .bundle-label { margin: 0 0 0.05rem 0.15rem; }
-.bundle.grid .bundle-books { display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); }
-@media (max-width: 720px) {
-    .bundle.grid .bundle-books { grid-template-columns: repeat(3, 1fr); }
-    .division { grid-template-columns: 1fr; }
-}
-
-/* Reading a chapter: large text, and each verse number a pill in its own column (easy to click through to the
-   interlinear) so a long verse wraps under its own text, not under the number. */
-.chapter-text { list-style: none; padding: 0; font-size: 1.3rem; line-height: 1.6; max-width: 50rem; }
-.chapter-text li { display: grid; grid-template-columns: 3rem 1fr; column-gap: 0.75rem; align-items: baseline; margin: 0.65rem 0; }
-.verse-num {
-    display: inline-block; justify-self: stretch; padding: 0.15rem 0.3rem;
-    font-size: 1rem; font-weight: 700; line-height: 1.4; text-align: center;
-    background: var(--accent-soft); color: var(--accent); border-radius: 6px;
-}
-.verse-num:hover { text-decoration: none; background: rgba(227, 171, 98, 0.22); }
-
-/* ---------- verse page ---------- */
-
-.english {
-    background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent);
-    border-radius: var(--radius); padding: 0.95rem 1.15rem; max-width: 52rem;
-}
-.english p { margin: 0; font-size: 1.2rem; }
-.english .source { margin-top: 0.45rem; font-size: 0.88rem; color: var(--muted); }
-
-/* A two-way switch: a sunken track with the chosen side raised and filled. */
-.text-toggle {
-    display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin: 0 0 1rem;
-    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
-}
+/* Text links that read as a choice of two (New Testament | LXX) */
+.text-toggle { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0 0 28px; border-bottom: 1px solid var(--rule); }
 .text-toggle a {
-    padding: 0.4rem 1.1rem; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 0.92rem;
-    transition: background-color 0.15s, color 0.15s;
+    margin-bottom: -1px; padding: 0 0 10px; border-bottom: 2px solid transparent;
+    font: 13.5px/1.3 var(--sans); color: var(--ink2);
 }
-.text-toggle a:hover { text-decoration: none; color: var(--ink); background: var(--raised); }
-.text-toggle a.active {
-    background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 6px rgba(227, 171, 98, 0.3); cursor: default;
+.text-toggle a:hover { color: var(--ink); text-decoration: none; }
+.text-toggle a.active { color: var(--ink); border-bottom-color: var(--acc); cursor: default; }
+
+/* Previous / next pages of a list */
+.pager { display: flex; justify-content: space-between; margin: 28px 0 0; padding-top: 18px; border-top: 1px solid var(--rule); font: 13.5px var(--sans); }
+
+/* ---------- home: the books ---------- */
+
+.canon { margin-bottom: 72px; }
+.canon-note { margin: -16px 0 24px; font-style: italic; color: var(--ink2); }
+/* Each division is a row: its name, then each group's title with its books running across beneath it */
+.division {
+    display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px 40px;
+    padding: 26px 0; border-top: 1px solid var(--rule);
 }
+.division:first-child { border-top: 0; padding-top: 0; }
+.division h3 { margin: 0; font-size: 22px; }
+.division-sub { display: block; font: italic 15px var(--serif); color: var(--ink3); }
+.division-body { display: grid; gap: 22px; min-width: 0; }
+.book-group h4 { margin: 4px 0 10px; font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3); }
+.group-note { margin-left: 4px; text-transform: none; letter-spacing: 0; font-style: italic; }
+.book-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; }
+.book-list > li.own-line { flex-basis: 100%; }
+.line-books, .bundle-books { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.book-tile { font-size: 18px; color: var(--ink); white-space: nowrap; }
+.book-tile:hover { color: var(--acc); text-decoration: none; }
+.bundle { display: grid; gap: 6px; padding-left: 16px; border-left: 1px solid var(--rule-2); }
+.bundle-label { font: italic 15px var(--serif); color: var(--ink3); }
+/* The Three and the Twelve: their books in even columns, up to six across */
+.bundle.grid .bundle-books { display: grid; grid-template-columns: repeat(var(--cols, 6), max-content); gap: 8px 24px; }
+@media (max-width: 1100px) { .division { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .bundle.grid .bundle-books { grid-template-columns: repeat(3, max-content); } }
 
-.translations { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.translations li {
-    border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.65rem; background: var(--card);
+/* ---------- a book: its chapters ---------- */
+
+.chapter-grid {
+    list-style: none; padding: 0; margin: 0; max-width: 720px;
+    display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0 10px;
 }
-.translations .count { color: var(--muted); }
-
-/* ---------- grammar table ---------- */
-
-/* Each word is its own band (a tbody), with a gap between words, so its explanation is clearly its own. A word in
-   several parts has a row per part: the part's grammar and what it means sit level, split by one clean line. */
-/* One text size for everything in a row (English, grammar, meaning, example); only the small titles, the
-   Strong's numbers and the Hebrew/Greek word itself differ. */
-.grammar-detail table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 1.05rem; }
-.grammar-detail th, .grammar-detail td { padding: 0.65rem 0.8rem; text-align: left; vertical-align: top; }
-.grammar-detail th {
-    background: transparent; color: var(--muted); font-weight: 600; font-size: 0.85rem;
-    text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 0.5rem;
+.chapter-grid a {
+    display: block; padding: 9px 0 12px; border-top: 1px solid var(--rule);
+    font-size: 20px; color: var(--ink); font-variant-numeric: lining-nums tabular-nums;
 }
-.grammar-detail tbody.word-gap td { height: 0.5rem; padding: 0; background: none; border: 0; }
-.grammar-detail tbody.word-band td { background: var(--raised); }
-.grammar-detail tbody.word-band tr:first-child td { border-top: 1px solid var(--line); }
-.grammar-detail tbody.word-band tr:last-child td, .grammar-detail td.word-cell[rowspan] { border-bottom: 1px solid var(--line); }
-.grammar-detail td.original-cell { border-left: 1px solid var(--line); }
-.grammar-detail tbody.word-band tr:first-child td.original-cell { border-top-left-radius: var(--radius); }
-.grammar-detail tbody.word-band tr:last-child td.original-cell,
-.grammar-detail td.original-cell[rowspan] { border-bottom-left-radius: var(--radius); }
-.grammar-detail td.meaning-cell { border-right: 1px solid var(--line); }
-.grammar-detail tbody.word-band tr:first-child td.meaning-cell { border-top-right-radius: var(--radius); }
-.grammar-detail tbody.word-band tr:last-child td.meaning-cell { border-bottom-right-radius: var(--radius); }
-/* Between the parts of one word: a clear line across the row (and between the Hebrew pieces, when it has them) */
-.grammar-detail tbody.word-band tr + tr td { border-top: 1px solid #3a4452; padding-top: 0.8rem; }
-.grammar-detail tbody.word-band:hover td { background: var(--raised-2); }
-/* Lines between the columns, drawn inside the band so it stays one closed box. */
-.grammar-detail tbody.word-band td.gloss-cell, .grammar-detail tbody.word-band td.grammar-cell,
-.grammar-detail tbody.word-band td.meaning-cell { border-left: 2px solid #48525f; }
+.chapter-grid a:hover { color: var(--acc); border-top-color: var(--acc); text-decoration: none; }
+@media (max-width: 560px) { .chapter-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
-/* The word: as written, how to say it, its Strong's numbers (and for Hebrew, the LXX's Greek for each). */
-.grammar-detail .original-cell { min-width: 9rem; }
-.gd-original { font-size: 1.6rem; line-height: 1.3; white-space: nowrap; }
-.gd-original:lang(he) { font-family: var(--hebrew-font); text-align: left; }
-.gd-original:lang(grc) { font-family: var(--greek-font); }
-.gd-translit { margin-top: 0.15rem; color: var(--muted); font-style: italic; }
-.gd-strongs { list-style: none; margin: 0.45rem 0 0; padding: 0; line-height: 1.6; }
-.gd-num { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
-.gd-lxx { display: block; color: var(--lxx); white-space: nowrap; }
-.gd-lxx a { color: var(--lxx); font-weight: 600; }
-.gd-lxx span:lang(grc) { font-family: var(--greek-font); }
-.gd-lxx-label { color: var(--lxx-faint); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; }
+/* ---------- reading: a chapter, and the verses around a verse ---------- */
 
-/* The grammar taken apart, one row per piece: title (Tense) and the English (Aorist) */
-.code-parts {
-    display: grid; grid-template-columns: auto 1fr; margin: 0; column-gap: 0.75rem;
-    padding: 0.15rem 0.6rem; border-radius: 6px; background: var(--card); border: 1px solid var(--line);
+.prose { max-width: 680px; margin: 0; font-size: 21px; line-height: 1.75; text-wrap: pretty; }
+.prose .v { -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 3px; transition: background-color 0.15s; }
+.prose sup, .verse-num {
+    font: 600 11px/1 var(--sans); vertical-align: 0.7em; margin: 0 4px 0 2px; color: var(--ink3);
+    font-variant-numeric: lining-nums;
 }
-.code-part { display: contents; }
-.code-part > * { margin: 0; padding: 0.3rem 0; align-self: center; }
-.code-part + .code-part > * { border-top: 1px solid var(--line); }
-.code-part dt { color: var(--faint); font-size: 0.8rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-.code-part strong { font-weight: 600; line-height: 1.3; }
-.grammar-detail td.grammar-cell { min-width: 21rem; }
-.grammar-detail .meaning { display: block; line-height: 1.75; }
-.grammar-detail .example { display: block; margin-top: 0.2rem; color: var(--muted); font-style: italic; }
-.grammar-detail .example strong { color: var(--ink); }
+/* A chapter: each verse number opens the verse word by word */
+.chapter-text .verse-num { display: inline-block; padding: 3px 3px; margin: 0 2px 0 0; color: var(--acc); vertical-align: 0.55em; }
+.chapter-text .verse-num:hover { text-decoration: none; }
+.chapter-text .v:has(.verse-num:hover) { background: var(--acc-soft); }
+/* A verse page: the verses around it are quieter */
+.context .v { color: var(--ink3); }
+.context .v.cur { color: var(--ink); }
+.context .v.cur sup { color: var(--acc); }
+.source { margin: 12px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
 
-/* Colour per piece of grammar, the same in the Grammar column and in "What it means": white text on a fill.
-   Chosen so any two read as different (OKLab distance 14+ for normal colour vision) and white text on each
-   passes 4.5:1. Titles that never appear together share one: Type (Hebrew) and Mood (Greek). The words also
-   carry their title on hover, and hovering one lights up its partner, so colour is never the only link. */
-.grammar-detail {
-    /* "Jewel tones" from the test showcase (/test-showcase) */
-    --hl-pos: #0a47a5; --hl-tense: #007fad; --hl-voice: #028858; --hl-mood: #7930a9; --hl-person: #b65f00;
-    --hl-case: #a11122; --hl-number: #205c00; --hl-gender: #c7427a; --hl-extra: #4d5660;
-}
-.hl {
-    padding: 0.08em 0.38em; border-radius: 4px; color: #fff;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone;
-}
-.code-part strong.hl { display: inline-block; padding: 0.1em 0.45em; }
-.meaning .hl { cursor: help; }
-.hl-pos { background: var(--hl-pos); }
-.hl-tense { background: var(--hl-tense); }
-.hl-voice { background: var(--hl-voice); }
-.hl-mood, .hl-type { background: var(--hl-mood); }
-.hl-person { background: var(--hl-person); }
-.hl-case { background: var(--hl-case); }
-.hl-number { background: var(--hl-number); }
-.hl-gender { background: var(--hl-gender); }
-.hl-extra { background: var(--hl-extra); }
-.hl.linked { box-shadow: 0 0 0 2px #fff; }
+/* ---------- a verse, word by word ---------- */
 
-/* Colour coding off (the switch beside the heading): plain text, no fills or rings. */
-/* (Not on the test showcase, body.keep-colours, which is there to show the colours.) */
-.hl-off body:not(.keep-colours) .hl { background: none; color: inherit; padding: 0; }
-.hl-off body:not(.keep-colours) .code-part strong.hl { padding: 0; }
-.hl-off body:not(.keep-colours) .hl.linked { box-shadow: none; text-decoration: underline; text-underline-offset: 0.2em; }
-.grammar-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.grammar-head h2 { margin-bottom: 0.4rem; }
-.grammar-switches { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-.lxx-verse-title { margin: 1.6rem 0 0.6rem; font-size: 1.15rem; }
-.grammar-detail .english { margin-bottom: 1rem; }
+.verse-page { grid-template-columns: var(--margin) minmax(0, 640px) minmax(330px, 1fr); }
+.verse-page .text { min-width: 0; }
+
+/* The line that opens the interlinear, with its two switches at its end */
+.grammar-head { flex-wrap: wrap; }
+.grammar-head::after { order: 1; }
+.grammar-switches { order: 2; display: inline-flex; gap: 18px; }
 .hl-toggle {
-    display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.75rem;
-    background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
-    font: inherit; font-size: 0.95rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 12.5px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink3);
 }
-.hl-toggle:hover { border-color: var(--accent); }
-.hl-switch {
-    position: relative; width: 2.3rem; height: 1.3rem; border-radius: 999px; flex: none;
-    background: var(--accent);
-    transition: filter 0.15s;
-}
+.hl-toggle:hover { color: var(--ink); }
+.hl-toggle[aria-checked="true"] { color: var(--ink2); }
+.hl-switch { position: relative; flex: none; width: 24px; height: 14px; border-radius: 7px; background: var(--rule-2); transition: background-color 0.15s; }
 .hl-switch::after {
-    content: ""; position: absolute; top: 0.15rem; left: 1.15rem; width: 1rem; height: 1rem;
-    border-radius: 50%; background: #fff; transition: left 0.15s;
+    content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--ink3); transition: left 0.15s, background-color 0.15s;
 }
-.hl-toggle[aria-checked="false"] .hl-switch { background: var(--raised-2); }
-.hl-toggle[aria-checked="false"] .hl-switch::after { left: 0.15rem; background: var(--muted); }
+.hl-toggle[aria-checked="true"] .hl-switch { background: var(--acc); }
+.hl-toggle[aria-checked="true"] .hl-switch::after { left: 12px; background: var(--acc-ink); }
 
-/* ---------- test showcase (/test-showcase): colour sets ---------- */
-
-.vision-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
-.vision-label { color: var(--muted); font-weight: 600; }
-.vision-filters { position: absolute; width: 0; height: 0; overflow: hidden; }
-.palette-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.7rem; }
-.palette-option {
-    display: grid; gap: 0.45rem; width: 100%; text-align: left; cursor: pointer;
-    padding: 0.9rem 1.1rem; border-radius: 12px; font: inherit; color: var(--ink);
-    background: var(--card); border: 2px solid var(--line);
+/* The reading line: the verse word by word, each with its Strong's number, how to say it and its English */
+.rl-line { display: flex; flex-wrap: wrap; gap: 26px 28px; margin: 0; }
+.rl-word { position: relative; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; }
+.rl-word::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; border-radius: 2px; background: transparent;
+    transition: background-color 0.15s;
 }
-.palette-option:hover { border-color: var(--faint); }
-.palette-option[aria-pressed="true"] { border-color: var(--accent); background: var(--raised); }
-.palette-name { font-size: 1.15rem; font-weight: 650; }
-.palette-option[aria-pressed="true"] .palette-name::after { content: "  ✓ shown below"; color: var(--accent); font-size: 0.85rem; font-weight: 600; }
-.palette-desc { color: var(--muted); }
-.swatches { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.35rem; }
-.swatch { display: grid; gap: 0.1rem; padding: 0.45rem 0.5rem; border-radius: 6px; color: #fff; min-height: 3.6rem; align-content: end; }
-.swatch-title { font-size: 0.8rem; font-weight: 650; line-height: 1.2; }
-.swatch-hex { font-size: 0.78rem; opacity: 0.85; font-variant-numeric: tabular-nums; }
-.palette-stats { color: var(--muted); font-size: 0.9rem; }
-.colour-preview h3 { margin: 1.4rem 0 0.5rem; font-size: 1.05rem; }
-@media (max-width: 800px) { .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
-/* ---------- layouts for the interlinear (layouts.html): 4. Reading line is the verse pages'; the others are on the test showcase ---------- */
-
-.showcase-contents { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.25rem 0 0; font-weight: 600; }
-.layout-showcase > h2, .showcase-section { font-size: 1.4rem; }
-.showcase-section { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
-.layout-controls { margin: 0.9rem 0 0.25rem; }
-.layout-about p { margin: 0.6rem 0 0; max-width: 56rem; }
-.layout-verse { margin: 2rem 0 0.6rem; font-size: 1.15rem; }
-.layout-panel, .lay-reading { font-size: 1.05rem; }
-
-/* The grammar of a word, a row per part: [piece] · grammar · what it means (each layout places these) */
-.lay-part { display: grid; grid-template-columns: minmax(19rem, 2fr) 3fr; gap: 0.5rem 1.25rem; align-items: start; margin: 0; }
-.lay-part.has-piece { grid-template-columns: 9rem minmax(19rem, 2fr) 3fr; }
-.lay-piece .gd-original { font-size: 1.45rem; }
-.lay-piece .gd-strongs { margin-top: 0.2rem; }
-.lay-piece-gloss { font-weight: 650; }
-
-/* 2. Word on top: a header strip per word (the word and its English, large), the grammar under it */
-.stk-word {
-    margin-bottom: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
-    background: var(--card); scroll-margin-top: 5rem;
-}
-.stk-head {
-    display: flex; align-items: center; gap: 0.4rem 1.75rem; flex-wrap: wrap; padding: 0.7rem 1.1rem;
-    background: var(--raised-2); border-bottom: 1px solid var(--line);
-}
-.stk-said { display: flex; align-items: baseline; gap: 0.8rem; }
-.stk-head .gd-original { font-size: 2.15rem; line-height: 1.2; }
-.stk-head .gd-translit { margin: 0; }
-.stk-gloss { font-size: 1.4rem; font-weight: 650; color: #fff; }
-.stk-strongs { margin-left: auto; }
-.stk-strongs .gd-strongs { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0; }
-.stk-strongs .gd-lxx { display: inline; margin-left: 0.45rem; }
-.stk-body { padding: 0.35rem 1.1rem 0.6rem; }
-.stk-body .stk-titles {
-    padding: 0.3rem 0; color: var(--faint);
-    font-size: 0.72rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase;
-}
-.stk-body .lay-part { padding: 0.55rem 0; }
-.stk-body .lay-part + .lay-part { border-top: 1px solid var(--line); }
-.stk-word.flash { animation: stk-flash 1.8s ease-out; }
-@keyframes stk-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
-
-/* 3. Word cards: two across; grammar as one line of tags */
-.lay-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; align-items: start; }
-.card-word { padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
-.card-head {
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
-    padding-bottom: 0.65rem; margin-bottom: 0.7rem; border-bottom: 1px solid var(--line);
-}
-.card-head .gd-original { font-size: 2.15rem; line-height: 1.2; }
-.card-gloss { margin-top: 0.15rem; font-size: 1.35rem; font-weight: 650; color: #fff; }
-.card-strongs .gd-strongs { margin: 0; text-align: right; }
-.lay-cards .lay-part, .lay-cards .lay-part.has-piece { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
-.lay-cards .lay-part + .lay-part { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
-.lay-cards .lay-piece { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
-.lay-cards .lay-piece .gd-strongs { margin: 0; }
-.lay-cards .code-parts { display: flex; flex-wrap: wrap; gap: 0.4rem 0.85rem; padding: 0; background: none; border: 0; }
-.lay-cards .code-part { display: inline-flex; align-items: center; gap: 0.35rem; }
-.lay-cards .code-part > * { padding: 0; }
-.lay-cards .code-part + .code-part > * { border-top: 0; }
-.lay-cards .code-part dt { font-size: 0.7rem; }
-
-/* 4. Reading line (the verse pages): the verse word by word, then each word's grammar */
-.rl-line {
-    display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.9rem;
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-}
-.rl-word {
-    display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 4.5rem;
-    padding: 0.45rem 0.7rem; border-radius: 8px; text-align: center;
-}
-.rl-word { cursor: pointer; }
-.rl-word:hover { background: var(--raised); }
-.rl-word.flash { animation: stk-flash 1.8s ease-out; }
-.rl-line { scroll-margin-top: 4.5rem; }
-/* The Strong's numbers on the line are links to their pages */
-.rl-num { color: inherit; text-decoration: none; border-radius: 4px; padding: 0 0.1rem; pointer-events: auto; cursor: pointer; }
-.rl-num:hover { text-decoration: underline; text-underline-offset: 0.18em; }
-.rl-num:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
-/* A word's grammar below the line: the ▲ button in its header goes back up to the verse (grammar.js) */
-.stk-up {
-    display: grid; place-items: center; flex: none; width: 2.3rem; height: 2.3rem; padding: 0; cursor: pointer;
-    color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-}
-.stk-strongs + .stk-up { margin-left: 0; }
-.stk-up svg { width: 0.95rem; height: 0.85rem; fill: currentColor; }
-.stk-up:hover { background: var(--raised); border-color: var(--accent); }
-.stk-up:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-/* The word itself is a button that goes to its grammar below */
+.rl-nums { display: flex; align-items: center; gap: 6px; font: 10.5px/1.5 var(--sans); letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+.rl-num { color: var(--ink3); }
+.rl-num:hover { color: var(--acc); text-decoration: underline; text-underline-offset: 2px; }
 .rl-go {
-    display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0; margin: 0;
-    font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: flex-start; padding: 0; margin: 0; border: 0; background: none;
+    font: inherit; color: inherit; text-align: inherit; cursor: pointer;
 }
-.rl-nums { display: flex; align-items: center; gap: 0.4rem; color: var(--accent); font-size: 0.8rem; font-weight: 700; }
-/* The main Strong's number with its tick box, to pick the word for the word search */
-.rl-pick { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
-.rl-check { width: 0.9rem; height: 0.9rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.rl-word:has(.rl-check:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-/* Verse pages (and design 4 on the test showcase): no tick boxes. With "Search Multiple Words" on (.picking-words),
-   clicking a word picks it (grammar.js), and a picked word turns gold. */
-:is(.grammar-detail, .pick-4) .rl-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-:is(.grammar-detail, .pick-4) .rl-pick { pointer-events: none; cursor: default; }
-.picking-words .rl-word { cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
-.picking-words .rl-word:hover { box-shadow: inset 0 0 0 1px var(--accent); }
-:is(.grammar-detail, .pick-4) .rl-word:has(.rl-check:checked) { background: var(--accent); box-shadow: none; }
-:is(.grammar-detail, .pick-4) .rl-word:has(.rl-check:checked) :is(.rl-nums, .rl-original, .rl-translit, .rl-gloss) { color: var(--accent-ink); }
-.rl-original { font-size: 1.75rem; line-height: 1.25; }
-.rl-translit { color: var(--muted); font-size: 0.85rem; font-style: italic; }
-.rl-gloss { font-size: 1.02rem; font-weight: 650; color: #fff; }
-.rl-details { margin-top: 0.9rem; }
-.rl-details .stk-head .gd-original { font-size: 1.6rem; }
-.rl-details .stk-gloss { font-size: 1.15rem; }
+.rl-line[dir="rtl"] .rl-go { align-items: flex-start; }
+.rl-go:focus-visible { outline-offset: 4px; }
+.rl-original { font-size: 27px; line-height: 1.3; transition: color 0.15s; }
+.rl-original:lang(he) { font-size: 31px; }
+.rl-translit { font-size: 13px; font-style: italic; color: var(--ink3); }
+.rl-gloss { font-size: 15px; font-style: italic; color: var(--ink2); }
+.rl-word:hover .rl-original, .rl-word.on .rl-original { color: var(--acc); }
+.rl-word.on::after { background: var(--acc); }
+.reading-hint { margin-top: 34px; }
 
-/* 5. Compact rows: a line per word, opened for the details */
-.cmp-tools { display: flex; justify-content: flex-end; margin-bottom: 0.4rem; }
-.cmp-all {
-    padding: 0.3rem 0.9rem; border-radius: 999px; font: inherit; font-size: 0.9rem; cursor: pointer;
-    color: var(--ink); background: var(--card); border: 1px solid var(--line);
-}
-.cmp-all:hover { border-color: var(--accent); }
-.cmp-titles, .cmp-word > summary {
-    display: grid; grid-template-columns: 11rem 11rem 9.5rem minmax(0, 1fr) 1.2rem; gap: 1rem; align-items: center;
-}
-.cmp-titles {
-    padding: 0 0.9rem 0.4rem; color: var(--muted); font-size: 0.85rem; font-weight: 600;
-    letter-spacing: 0.06em; text-transform: uppercase;
-}
-.cmp-word { margin-bottom: 0.35rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); }
-.cmp-word > summary { list-style: none; margin: 0; padding: 0.5rem 0.9rem; color: var(--ink); cursor: pointer; }
-.cmp-word > summary::-webkit-details-marker { display: none; }
-.cmp-word > summary:hover { background: var(--raised-2); border-radius: var(--radius); }
-.cmp-said { display: flex; flex-direction: column; }
-.cmp-said .gd-original { font-size: 1.65rem; }
-.cmp-gloss { font-size: 1.2rem; font-weight: 650; color: #fff; }
-.cmp-strongs .gd-strongs { margin: 0; }
-.cmp-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.85rem; line-height: 1.5; }
-.cmp-plus { color: var(--muted); font-weight: 700; }
-.cmp-chevron::before {
-    content: "›"; display: inline-block; color: var(--accent); font-size: 1.4rem; line-height: 1; transition: transform 0.15s;
-}
-.cmp-word[open] .cmp-chevron::before { transform: rotate(90deg); }
-.cmp-body { padding: 0.2rem 0.9rem 0.6rem; border-top: 1px solid var(--line); }
-.cmp-body .lay-part { padding: 0.55rem 0; }
-.cmp-body .lay-part + .lay-part { border-top: 1px solid var(--line); }
+/* Picking words for the word search ("Search Multiple Words" on): the boxes stay hidden; a click on a word ticks
+   its box (grammar.js). Every word gets a faint bar under it, and a picked word a filled one with a tick. */
+.rl-pick { display: inline-flex; align-items: center; gap: 3px; }
+.rl-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.picking-words .rl-word::after { background: var(--rule-2); }
+.picking-words .rl-word:hover::after { background: var(--ink3); }
+.picking-words .rl-word.on:not(:has(.rl-check:checked))::after { background: var(--rule-2); }
+.picking-words .rl-word.on:not(:has(.rl-check:checked)) .rl-original { color: inherit; }
+.rl-word:has(.rl-check:checked) .rl-original { color: var(--acc); }
+.rl-word:has(.rl-check:checked)::after { background: var(--acc); height: 4px; bottom: -10px; }
+.rl-word:has(.rl-check:checked) .rl-pick::before { content: "✓"; color: var(--acc); font-weight: 700; }
+.rl-word:has(.rl-check:checked) .rl-num { color: var(--acc); }
 
-@media (max-width: 800px) {
-    .lay-part, .lay-part.has-piece, .lay-cards { grid-template-columns: minmax(0, 1fr); }
-    .cmp-titles { display: none; }
-    .cmp-word > summary { grid-template-columns: 1fr 1fr 1.2rem; }
-    .cmp-tags { grid-column: 1 / -1; }
+/* The bar at the foot of the window once words are picked */
+.word-pick {
+    position: fixed; left: 50%; bottom: 20px; z-index: 30; transform: translateX(-50%);
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; width: max-content; max-width: calc(100% - 32px);
+    padding: 12px 14px 12px 20px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--rule-2); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+    font: 13.5px/1.4 var(--sans); color: var(--ink2);
+}
+.word-pick strong { color: var(--ink); font-weight: 600; }
+.wp-list { color: var(--acc); font-weight: 600; }
+.wp-range { display: inline-flex; align-items: center; gap: 8px; }
+body.picking { padding-bottom: 88px; }
+
+/* Buttons: a quiet outline in the accent, filled when it is the one to press */
+.button, .ws-form button[type="submit"], .word-pick button[type="submit"], .wp-clear {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    font: 600 13px/1.3 var(--sans); letter-spacing: 0.02em;
+    color: var(--acc-ink); background: var(--acc); border: 1px solid var(--acc);
+}
+.ws-form button[type="submit"]:hover, .word-pick button[type="submit"]:hover { filter: brightness(1.08); }
+.wp-clear { color: var(--ink2); background: none; border-color: var(--rule-2); }
+.wp-clear:hover { color: var(--ink); border-color: var(--ink3); }
+
+/* "− 3 verses +" (fragments :: rangeStepper; stepper.js) */
+.rp-stepper { display: inline-flex; align-items: center; gap: 2px; }
+.rp-stepper button {
+    display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; cursor: pointer;
+    font: 500 16px/1 var(--sans); color: var(--acc); background: none; border: 1px solid var(--rule-2);
+}
+.rp-stepper button:hover:not(:disabled) { border-color: var(--acc); }
+.rp-stepper button:disabled { color: var(--rule-2); cursor: default; }
+.rp-stepper input[type="number"] {
+    width: 2.4em; margin: 0; padding: 2px 0; text-align: right; border: 0; background: none; outline: 0;
+    font: 600 15px var(--sans); color: var(--ink); -moz-appearance: textfield; appearance: textfield;
+}
+.rp-stepper input::-webkit-inner-spin-button, .rp-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.rp-unit { padding: 0 8px 0 5px; font: 14px var(--sans); color: var(--ink2); }
+
+/* ---------- a verse: the side column (the note on the selected word, and your notes) ---------- */
+
+.side { display: grid; grid-template-columns: 300px minmax(300px, 1fr); gap: 0 var(--gutter); align-items: start; min-width: 0; }
+.note-word, .notes {
+    position: sticky; top: 32px; max-height: calc(100vh - 64px); overflow: auto;
+    border-left: 1px solid var(--rule); padding: 4px 4px 8px 28px;
+}
+/* Narrower: the notes go under the note on the word, the two scrolling together */
+@media (max-width: 1659px) {
+    .side {
+        position: sticky; top: 32px; max-height: calc(100vh - 64px); overflow: auto; grid-template-columns: minmax(0, 1fr);
+        border-left: 1px solid var(--rule); padding: 4px 4px 8px 28px;
+    }
+    .note-word, .notes { position: static; max-height: none; overflow: visible; border: 0; padding: 0; }
+    .notes { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--rule); }
+}
+/* Narrower still: the side column goes under the verse */
+@media (max-width: 1180px) {
+    .verse-page { grid-template-columns: var(--margin) minmax(0, 1fr); }
+    .side { grid-column: 2; position: static; max-height: none; overflow: visible; margin-top: 64px; padding: 32px 0 0; border-left: 0; border-top: 1px solid var(--rule); }
+}
+@media (max-width: 900px) {
+    .verse-page { grid-template-columns: minmax(0, 1fr); }
+    .side { grid-column: 1; }
 }
 
-/* ---------- Strong's page ---------- */
+/* The note on the selected word */
+.wd { scroll-margin-top: 24px; }
+.wd-o { font-size: 38px; line-height: 1.2; }
+.wd-o[dir="rtl"] { text-align: left; }
+.wd-t { color: var(--ink3); font-style: italic; }
+.wd-g { margin-top: 4px; font-size: 19px; font-style: italic; }
+.wd-g::before { content: "‘"; }
+.wd-g::after { content: "’"; }
+.wd-lex { margin-top: 18px; font-size: 15px; color: var(--ink2); }
+.wd-lbl { display: block; margin-bottom: 2px; font: 500 10.5px/1.5 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3); }
+.wd-lemma { color: var(--ink); font-size: 18px; }
+.wd-lt { margin: 0 6px 0 0.45em; font-style: italic; }
+.wd-strongs { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 14px; font: 13px/1.4 var(--sans); }
+.wd-strongs:hover { text-decoration: none; }
+.wd-strongs:hover .wd-count { text-decoration: underline; text-underline-offset: 3px; }
+.wd-sn { font-weight: 600; }
+.wd-also { margin: 8px 0 0; font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+.wd-also a { color: var(--ink2); }
+.wd-lxx { margin: 12px 0 0; font: 13px/1.5 var(--sans); color: var(--ink2); }
+.wd-lxx .wd-lbl { display: inline; margin-right: 6px; }
+.wd-lxx a, .gd-lxx a { color: var(--lxx); }
+.wd-lxx [lang="grc"] { font: 16px var(--greek-font); color: var(--ink); }
+.wd-part { display: flex; flex-direction: column; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.wd-piece { order: -2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
+.wd-piece-o { font-size: 26px; line-height: 1.3; }
+.wd-piece-g { font-style: italic; color: var(--ink2); }
+.wd-piece-n { margin-left: auto; font: 12px/1.5 var(--sans); }
+.gd-num { color: var(--acc); }
+.gd-lxx { margin-left: 8px; color: var(--ink3); }
+.gd-lxx-label { margin-right: 3px; font-size: 10px; letter-spacing: 0.1em; color: var(--ink3); }
+.wd-mean { order: -1; margin: 0 0 14px; font-size: 18px; line-height: 1.65; }
+.wd-props { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; font-size: 15px; }
+.wd-prop { display: contents; }
+.wd-prop dt { padding-top: 3px; font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+.wd-prop dd { margin: 0; }
+.wd-ex { margin: 12px 0 0; font-size: 15px; font-style: italic; color: var(--ink3); }
+.wd-ex b, .wd-ex strong { font-weight: 600; color: var(--ink2); }
+.wd-none { color: var(--ink3); font-style: italic; }
 
-.lexicon, .lex-card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 1.1rem 1.35rem; margin-top: 0.75rem;
+/* Colour per piece of grammar: the same in the list (Tense: Aorist) and in what it means, where the words are
+   underlined in it. Pointing at one rings its partner (grammar.js), so colour is never the only link. */
+.s-pos { --c: var(--g-pos); } .s-tense { --c: var(--g-tense); } .s-voice { --c: var(--g-voice); }
+.s-mood, .s-type { --c: var(--g-mood); } .s-person { --c: var(--g-person); } .s-case { --c: var(--g-case); }
+.s-number { --c: var(--g-number); } .s-gender { --c: var(--g-gender); } .s-extra { --c: var(--g-extra); }
+.wd-prop dd [data-slot] { color: var(--c, var(--ink)); }
+.m {
+    cursor: help; text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px;
+    text-underline-offset: 5px; text-decoration-skip-ink: none;
 }
-.lexicon h1 { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
-.strongs-num { color: var(--accent); }
-.lemma:lang(he), [lang="he"] { font-family: var(--hebrew-font); }
-.lemma:lang(grc), [lang="grc"] { font-family: var(--greek-font); }
-.lexicon .lemma { font-size: 2.1rem; font-weight: normal; }
-.lex-line { margin: 0 0 0.85rem; color: var(--muted); }
-.lex-line strong { color: var(--ink); }
-.lex-line .translit { font-style: italic; }
-.definition { font-size: 1.02rem; max-width: 54rem; }
-.definition .grk { font-family: var(--greek-font); font-size: 1.12em; }
-.strong-entry .def-head .grk { font-size: 1.4em; }
-.definition b, .definition strong { color: var(--ink); font-weight: 650; }
-.sense { border-top: 1px solid var(--line); padding-top: 0.6rem; margin-top: 0.6rem; }
-details summary { cursor: pointer; color: var(--link); margin-top: 0.75rem; }
+[data-slot] { border-radius: 3px; transition: background-color 0.12s, box-shadow 0.12s; }
+[data-slot].linked { background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+/* Colour coding off: plain text, and the meaning's words underlined in grey */
+.hl-off .wd-prop dd [data-slot] { color: var(--ink); }
+.hl-off .m { text-decoration-color: var(--rule-2); }
+.hl-off [data-slot].linked { background: var(--acc-soft); box-shadow: 0 0 0 3px var(--acc-soft); }
 
-/* The fuller Hebrew lexicons (Brown-Driver-Briggs, Strong's dictionary), each in its own card. */
-.more-lexicons { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
-.lex-card { margin-top: 0; }
-.lex-card > summary {
-    list-style: none; margin: 0; color: var(--ink); display: flex; align-items: center; gap: 0.5rem;
+/* Your notes: lined paper, kept on this computer */
+.notes-text {
+    display: block; width: 100%; min-height: max(420px, calc(100vh - 260px)); resize: vertical; padding: 0; border: 0; outline: 0;
+    background: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+    font: italic 17px/32px var(--serif); color: var(--ink); caret-color: var(--acc);
 }
-.lex-card > summary::-webkit-details-marker { display: none; }
-.lex-card > summary::before {
-    content: "›"; color: var(--accent); font-size: 1.2rem; line-height: 1; transition: transform 0.15s;
-}
-.lex-card[open] > summary::before { transform: rotate(90deg); }
-.lex-card > summary h2 { margin: 0; font-size: 1.1rem; }
-.lex-card[open] > summary { margin-bottom: 0.6rem; }
+.notes-text::placeholder { color: var(--ink3); }
+.notes-saved { margin: 10px 0 0; min-height: 1.5em; font: 12px/1.5 var(--sans); color: var(--ink3); }
+@media (max-width: 1659px) { .notes-text { min-height: 320px; } }
 
-/* Lexicon layout shared by Greek (Abbott-Smith, Liddell) and Hebrew (BDB, Strong's) entries */
+/* ---------- a Strong's number ---------- */
+
+/* Wide: the word and its dictionaries, and beside them, where it is used */
+.strongs-body { display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 0 72px; align-items: start; max-width: none; }
+@media (max-width: 1399px) { .strongs-body { grid-template-columns: minmax(0, 760px); } .strongs-body .concordance { margin-top: 72px; } }
+.lex-head h1 { margin: 0; }
+.strongs-num { display: block; margin-bottom: 6px; font: 600 13px/1.4 var(--sans); letter-spacing: 0.06em; color: var(--acc); }
+.lexicon .lemma { display: block; font-size: 56px; font-weight: normal; line-height: 1.15; }
+.lexicon .lemma:lang(grc) { font-family: var(--greek-font); }
+.lexicon .lemma:lang(he) { font-family: var(--hebrew-font); text-align: left; }
+.lex-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 6px 0 32px; font-size: 19px; }
+.lex-line .translit { font-style: italic; color: var(--ink2); }
+.lex-gloss { font-style: italic; }
+.lex-gloss::before { content: "‘"; }
+.lex-gloss::after { content: "’"; }
+.lex-morph { font: 12.5px var(--sans); color: var(--ink3); }
+.other-senses summary, .lex-card > summary { cursor: pointer; }
+.other-senses { margin-top: 20px; }
+.other-senses > summary { font: 13.5px var(--sans); color: var(--acc); }
+.sense { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+
+/* The dictionary entries */
+.definition { font-size: 17px; line-height: 1.7; }
+.definition .grk { font-family: var(--greek-font); }
+.definition b, .definition strong { color: var(--ink); font-weight: 600; }
 .definition .heb { font-family: var(--hebrew-font); font-size: 1.15em; }
-.def-head { margin: 0 0 0.5rem; font-size: 1.05rem; }
-.def-head .translit { font-style: italic; color: var(--muted); }
-.def-head .pron { color: var(--faint); font-size: 0.9em; }
-.def-intro { margin: 0 0 0.6rem; }
-.def-lxx { margin: 0 0 0.75rem; color: var(--muted); }
+.strong-entry .def-head .grk { font-size: 1.35em; }
+.def-head { margin: 0 0 10px; font-size: 17px; }
+.def-head .translit { font-style: italic; color: var(--ink2); }
+.def-head .pron { color: var(--ink3); font-size: 0.9em; }
+.def-intro { margin: 0 0 12px; }
+.def-lxx { margin: 0 0 14px; color: var(--ink2); }
 .def-label {
-    display: inline-block; margin-right: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 5px;
-    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
-    color: var(--accent); background: var(--accent-soft); vertical-align: 0.1em;
+    display: inline-block; margin-right: 8px; font: 500 10.5px/1.6 var(--sans); letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink3); vertical-align: 0.1em;
 }
-.def-sense { display: flex; gap: 0.6rem; margin: 0.45rem 0; }
-.def-sense .sense-n {
-    flex: none; min-width: 1.6rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums;
-}
+.def-sense { display: flex; gap: 12px; margin: 8px 0; }
+.def-sense .sense-n { flex: none; min-width: 1.6em; font: 600 13px/1.95 var(--sans); color: var(--acc); font-variant-numeric: tabular-nums; }
 .def-sense .sense-text { flex: 1; min-width: 0; }
-.def-sense.level-0 { margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1px solid var(--line-soft); }
+.def-sense.level-0 { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .def-sense.level-0:first-of-type { border-top: none; padding-top: 0; }
-.def-sense.level-1 { margin-left: 2.2rem; }
-.def-sense.level-2 { margin-left: 4.4rem; }
-.def-sense.level-3, .def-sense.level-4 { margin-left: 6.6rem; }
-.def-sense.more { margin-top: 0.2rem; padding-top: 0; border-top: none; }
-.def-sense.more .sense-text { padding-left: 2.2rem; }
-/* Verse references are many and small: keep them quiet so the meanings stand out. */
-.greek-def a, .bdb-entry a { font-size: 0.86em; color: var(--link); opacity: 0.85; }
-.greek-def a:hover, .bdb-entry a:hover { opacity: 1; }
-.def-syn {
-    margin-top: 1rem; padding: 0.75rem 0.9rem; border-radius: 8px;
-    background: var(--raised); border: 1px solid var(--line); color: var(--muted);
-}
+.def-sense.level-1 { margin-left: 2.2em; }
+.def-sense.level-2 { margin-left: 4.4em; }
+.def-sense.level-3, .def-sense.level-4 { margin-left: 6.6em; }
+.def-sense.more { margin-top: 4px; padding-top: 0; border-top: none; }
+.def-sense.more .sense-text { padding-left: 2.2em; }
+/* Verse references are many and small: keep them quiet so the meanings stand out */
+.greek-def a, .bdb-entry a { font: 0.8em var(--sans); color: var(--ink2); }
+.greek-def a:hover, .bdb-entry a:hover { color: var(--acc); }
+.def-syn { margin-top: 20px; padding-left: 16px; border-left: 2px solid var(--rule-2); color: var(--ink2); }
 .def-syn b { color: var(--ink); }
-.def-source, .def-note { margin: 0.85rem 0 0; font-size: 0.86rem; color: var(--faint); }
-
-.bdb-entry + .bdb-entry { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.def-source, .def-note { margin: 16px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
+.bdb-entry + .bdb-entry { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .bdb-entry > .heb:first-child { font-size: 1.5em; }
-.bdb-count {
-    display: inline-block; padding: 0 0.4rem; border-radius: 5px; font-size: 0.82rem;
-    color: var(--muted); background: var(--raised); cursor: help;
-}
-.pos { color: var(--muted); font-style: italic; }
-.stem { color: var(--accent); font-weight: 600; }
-.stem-note { color: var(--faint); font-size: 0.85em; }
-.strong-entry p { margin: 0.45rem 0; }
+.bdb-count { padding: 0 5px; border-radius: 4px; font: 12px var(--sans); color: var(--ink2); background: var(--surface-2); cursor: help; }
+.pos { color: var(--ink2); font-style: italic; }
+.stem { color: var(--acc); font-weight: 600; }
+.stem-note { color: var(--ink3); font-size: 0.85em; }
+.strong-entry p { margin: 8px 0; }
 
-/* ---------- occurrences: charts per book and per chapter ---------- */
+/* The other dictionaries, each opened or closed by its line */
+.more-lexicons { margin-top: 8px; }
+.lex-card { margin-top: 48px; }
+.lex-card > summary { list-style: none; margin: 0 0 22px; }
+.lex-card > summary::-webkit-details-marker { display: none; }
+.lex-card > summary h2 { display: contents; font: inherit; }
+.lex-card > summary.rule::before {
+    content: "›"; order: 3; font: 400 16px/1 var(--sans); color: var(--ink3); transition: transform 0.15s;
+}
+.lex-card[open] > summary.rule::before { transform: rotate(90deg); }
+.lex-card > summary:hover { color: var(--ink); }
+.lex-card:not([open]) > summary { margin-bottom: 0; }
 
-.chart {
-    margin: 0 0 1rem; padding: 1rem 1.25rem 0.85rem;
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-}
-.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; flex-wrap: wrap; }
-.chart-title { font-weight: 600; }
-.chart-controls { display: inline-flex; align-items: center; gap: 0.5rem 0.9rem; flex-wrap: wrap; }
-.chart .hint { margin: 0.25rem 0 0.7rem; font-size: 0.9rem; }
-.seg {
-    display: inline-flex; padding: 0.2rem; gap: 0.2rem; border-radius: 999px;
-    background: var(--page); border: 1px solid var(--line);
-}
+/* How the LXX translates it */
+.lxx-summary { margin-top: 56px; }
+.translations { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.translations li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.translations li:last-child { border-bottom: 1px solid var(--rule); }
+.translations a { font: 600 13px var(--sans); }
+.translations [lang] { font-size: 19px; }
+.translations .muted { font-style: italic; }
+.translations .count { margin-left: auto; font: 12.5px var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+/* ---------- where a word is used: charts per book and per chapter ---------- */
+
+.concordance { transition: opacity 0.15s; min-width: 0; }
+.concordance.loading { opacity: 0.5; pointer-events: none; }
+.concordance > h2 { margin-bottom: 18px; }
+.chart { margin: 0 0 36px; }
+.chart-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 4px; }
+.chart-title { font: 500 11.5px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink3); }
+.chart-title .muted { color: var(--ink3); letter-spacing: 0.08em; }
+.chart-controls { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px 22px; }
+.chart .hint { margin: 2px 0 14px; font-size: 12.5px; color: var(--ink3); }
+.seg { display: inline-flex; gap: 14px; }
 .seg button {
-    font: inherit; font-size: 0.88rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 999px;
-    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    padding: 0 0 3px; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
+    font: 12.5px/1.4 var(--sans); color: var(--ink3);
 }
 .seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--raised-2); color: var(--ink); }
+.seg button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--acc); }
+.chart-reset { font: 12.5px var(--sans); }
 
-/* While the next book or chapter loads */
-.concordance { transition: opacity 0.15s; }
-.concordance.loading { opacity: 0.55; pointer-events: none; }
-
-/* Which measure the bars show: each chart has its own switch, which sets .metric-pct on that chart. */
+/* Which measure the bars show: each chart has its own switch, which sets .metric-pct on that chart */
 .bar, .col { --w: var(--w-count); }
 .metric-pct .bar, .metric-pct .col { --w: var(--w-pct); }
 .v-pct { display: none; }
 .metric-pct .v-pct { display: inline; }
 .metric-pct .v-count { display: none; }
 
-/* Books: horizontal bars */
+/* Books: bars across */
 .bars { list-style: none; margin: 0; padding: 0; }
 .bars li { position: relative; }
 .bars a {
-    display: grid; grid-template-columns: 9.5rem 1fr 3.75rem; align-items: center; gap: 0.75rem;
-    padding: 3px 0.4rem; margin: 0 -0.4rem; border-radius: 6px; color: var(--ink);
+    display: grid; grid-template-columns: 118px minmax(0, 1fr) 58px; align-items: center; gap: 12px;
+    padding: 2px 6px; margin: 0 -6px; border-radius: 3px; color: var(--ink);
 }
-.bars a:hover, .bars a:focus-visible { text-decoration: none; background: var(--raised); }
-.bar-label { font-size: 0.9rem; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.bars a:hover, .bars a:focus-visible { text-decoration: none; background: var(--surface); }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: 13px/1.5 var(--sans); color: var(--ink2); }
 .bars a:hover .bar-label, .bars .active .bar-label { color: var(--ink); }
-/* A hairline baseline; bars grow from it with a rounded end. */
-.bar-track { position: relative; height: 16px; border-left: 1px solid var(--line); }
+.bar-track { position: relative; height: 10px; border-left: 1px solid var(--rule-2); }
 .bar {
-    display: block; height: 100%; width: var(--w); min-width: 3px; background: var(--bar);
-    border-radius: 0 4px 4px 0; transition: width 0.25s ease, filter 0.15s, opacity 0.15s;
+    display: block; height: 100%; width: var(--w); min-width: 2px; background: var(--bar);
+    border-radius: 0 2px 2px 0; transition: width 0.25s ease, filter 0.15s, opacity 0.15s;
 }
-.bars a:hover .bar { filter: brightness(1.15); }
+.bars a:hover .bar, .bars .active .bar { background: var(--acc); }
 .bars.filtered li:not(.active) .bar { opacity: 0.35; }
 .bars.filtered li:not(.active) a:hover .bar { opacity: 0.7; }
-.bar-value { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.bar-value { white-space: nowrap; font: 12.5px var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .bars .active .bar-value { color: var(--ink); font-weight: 600; }
 
-/* Chapters: one column each, growing up from a baseline, with its number above it. Each column is at least
-   wide enough for its label, so a long book (Psalms) scrolls sideways instead of squeezing them. */
-.columns-scroll { overflow-x: auto; overflow-y: hidden; padding-top: 2.1rem; margin-top: -1.4rem; scrollbar-color: var(--line) transparent; }
-.columns {
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(var(--chapters), minmax(2.1rem, 1fr)); gap: 2px;
-}
+/* Chapters: one column each, growing up from a baseline, with its number above it. A long book (Psalms) scrolls
+   sideways instead of squeezing them. */
+.columns-scroll { overflow-x: auto; overflow-y: hidden; padding-top: 30px; margin-top: -20px; }
+.columns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--chapters), minmax(30px, 1fr)); gap: 2px; }
 .columns li { position: relative; min-width: 0; }
-.columns a { display: flex; flex-direction: column; align-items: stretch; color: var(--muted); border-radius: 4px; }
-.columns a[href]:hover, .columns a[href]:focus-visible { text-decoration: none; background: var(--raised); }
-.col-track {
-    height: 140px; padding-top: 1.1rem; display: flex; align-items: flex-end; justify-content: center;
-    border-bottom: 1px solid var(--line);
-}
+.columns a { display: flex; flex-direction: column; align-items: stretch; border-radius: 3px; color: var(--ink3); }
+.columns a[href]:hover, .columns a[href]:focus-visible { text-decoration: none; background: var(--surface); }
+.col-track { height: 130px; padding-top: 18px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--rule-2); }
 .col {
-    position: relative; display: block; width: 100%; max-width: 24px; height: var(--w); min-height: 3px;
-    background: var(--bar); border-radius: 4px 4px 0 0; transition: height 0.25s ease, filter 0.15s, opacity 0.15s;
+    position: relative; display: block; width: 100%; max-width: 16px; height: var(--w); min-height: 2px;
+    background: var(--bar); border-radius: 2px 2px 0 0; transition: height 0.25s ease, filter 0.15s, opacity 0.15s;
 }
 .columns .empty .col { min-height: 0; height: 0; }
+.columns a[href]:hover .col, .columns .active .col { background: var(--acc); }
 .col-value {
-    position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
-    font-size: 0.75rem; line-height: 1; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums;
+    position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; font: 11px/1 var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums;
 }
-.columns .empty .col-value { color: var(--faint); opacity: 0.6; }
+.columns .empty .col-value { opacity: 0.5; }
 .columns .active .col-value, .columns a[href]:hover .col-value { color: var(--ink); font-weight: 600; }
-.columns a[href]:hover .col { filter: brightness(1.15); }
 .columns.filtered li:not(.active) .col { opacity: 0.35; }
 .columns.filtered li:not(.active) a[href]:hover .col { opacity: 0.7; }
-.col-label {
-    display: block; height: 1.3rem; padding-top: 0.2rem; text-align: center; font-size: 0.8rem;
-    font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.columns .active .col-label { color: var(--ink); font-weight: 700; }
-.columns .tip-left .bar-tip { left: 0; right: auto; }
-.columns .tip-right .bar-tip { right: 0; left: auto; }
-.columns .bar-tip { bottom: calc(100% + 2px); }
-
-.bar-tip { left: 0; right: auto; }
-.columns .tip-right .bar-tip { right: 0; left: auto; }
-.columns .bar-tip { bottom: calc(100% + 4px); }
+.col-label { display: block; height: 22px; padding-top: 4px; text-align: center; white-space: nowrap; font: 11.5px var(--sans); font-variant-numeric: tabular-nums; }
+.columns .active .col-label { color: var(--ink); font-weight: 600; }
 
 .bar-tip {
-    display: none; position: absolute; z-index: 5; left: 10.25rem; bottom: calc(100% + 2px);
-    padding: 0.3rem 0.6rem; border-radius: 6px; white-space: nowrap; font-size: 0.86rem;
-    background: #2b333e; color: var(--ink); border: 1px solid #3a4452; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    pointer-events: none;
+    display: none; position: absolute; z-index: 5; left: 136px; bottom: calc(100% + 2px);
+    padding: 5px 10px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+    font: 12.5px/1.4 var(--sans); color: var(--ink);
+    background: var(--surface-2); border: 1px solid var(--rule-2); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
 }
+.columns .tip-left .bar-tip { left: 0; right: auto; }
+.columns .tip-right .bar-tip { right: 0; left: auto; }
+.columns .bar-tip { bottom: calc(100% + 4px); }
 .bars a:hover .bar-tip, .bars a:focus-visible .bar-tip,
 .columns a:hover .bar-tip, .columns a:focus-visible .bar-tip { display: block; }
-
-/* ---------- occurrences: verse list ---------- */
-
-.occurrences { list-style: none; padding: 0; }
-.occurrences li { padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
-.occurrences .ref { font-weight: 600; margin-right: 0.6rem; color: var(--accent); }
-.occurrences .forms { font-size: 1.25rem; margin-right: 0.6rem; }
-.occurrences .glosses { color: var(--muted); font-style: italic; }
-.occ-text { margin: 0.2rem 0 0; max-width: 54rem; color: #c9ced5; font-size: 1.02rem; }
-.occ-greek { font-family: var(--greek-font); font-size: 1.1em; }
-.occ-note { color: var(--muted); font-size: 0.9em; font-style: italic; }
-.occ-text b { color: var(--accent); font-weight: 650; }
-
 @media (max-width: 640px) {
-    .bars a { grid-template-columns: 6.5rem 1fr 3.25rem; gap: 0.5rem; }
-    .bar-tip { left: 7rem; }
-    .def-sense.level-1 { margin-left: 1.2rem; }
-    .def-sense.level-2, .def-sense.level-3, .def-sense.level-4 { margin-left: 2.4rem; }
+    .bars a { grid-template-columns: 84px minmax(0, 1fr) 50px; gap: 8px; }
+    .bar-tip { left: 92px; }
 }
 
-/* ---------- word search (/word-search) and the ticked words on a verse page ---------- */
+/* ---------- where a word is used: the verses ---------- */
 
-/* Each word of a search has its own colour, used in its chip, the English and the Hebrew/Greek found */
-.term-0 { --term: #e3ab62; }
-.term-1 { --term: #7fb6ff; }
-.term-2 { --term: #6fcf9b; }
-.term-3 { --term: #f28dbb; }
-.term-4 { --term: #b99cff; }
-.term-5 { --term: #ff9b62; }
-.term-6 { --term: #5fd3e0; }
-.term-7 { --term: #d4e157; }
-b.term, .occ-text b.term { color: var(--term); font-weight: 700; }
-
-.ws-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 1.25rem 0 0.75rem; }
-.ws-field { display: grid; gap: 0.3rem; }
-.ws-words { flex: 1; min-width: 16rem; max-width: 34rem; }
-.ws-label { color: var(--muted); font-size: 0.85rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
-.ws-form input {
-    padding: 0.5rem 0.8rem; font: inherit; color: var(--ink);
-    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+.occurrences, .ws-results { list-style: none; padding: 0; margin: 0; }
+.occurrences li, .ws-passage { padding: 16px 0 18px; border-top: 1px solid var(--rule); }
+.occurrences .ref, .ws-passage .ref { margin-right: 12px; font: 600 13px/1.4 var(--sans); letter-spacing: 0.02em; }
+.occurrences .forms { margin-right: 10px; font-size: 20px; }
+.occurrences .glosses { font-style: italic; color: var(--ink2); }
+.occ-text { max-width: 720px; margin: 6px 0 0; font-size: 17px; line-height: 1.65; color: var(--ink2); }
+.occ-text b {
+    font-weight: inherit; color: var(--ink);
+    text-decoration: underline; text-decoration-color: var(--acc); text-decoration-thickness: 2px; text-underline-offset: 4px;
 }
-.ws-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.ws-words input { width: 100%; font-size: 1.05rem; letter-spacing: 0.02em; }
-.ws-range-input { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); }
-.ws-range-input input { width: 4.5rem; text-align: center; }
-.ws-form button, .word-pick button[type="submit"] {
-    padding: 0.55rem 1.3rem; border-radius: 8px; border: 1px solid transparent; cursor: pointer;
-    background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 650;
-}
-.ws-form button:hover, .word-pick button[type="submit"]:hover { filter: brightness(1.08); }
+.occ-greek { font-family: var(--greek-font); }
+.occ-note { font-size: 0.9em; font-style: italic; color: var(--ink3); }
+.list-count { margin: 0 0 6px; font: 13px var(--sans); color: var(--ink2); }
 
-.ws-found { margin-top: 1.5rem; }
-.ws-terms { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* ---------- word search ---------- */
+
+/* Each word searched has its own colour, in its line at the top, the English and the Hebrew/Greek found */
+.term-0 { --term: #e0895a; }
+.term-1 { --term: #8fa9cc; }
+.term-2 { --term: #9cbc84; }
+.term-3 { --term: #d78fa8; }
+.term-4 { --term: #bb9bcb; }
+.term-5 { --term: #d9a35f; }
+.term-6 { --term: #79b3ac; }
+.term-7 { --term: #b8b96c; }
+.occ-text b.term { text-decoration-color: var(--term); }
+.ws-forms b.term { font-weight: inherit; color: var(--term); }
+
+.ws-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 36px; margin: 8px 0 18px; }
+.ws-field { display: grid; gap: 8px; }
+.ws-words { flex: 1; min-width: 260px; max-width: 460px; }
+.ws-label { font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3); }
+.ws-words input {
+    width: 100%; padding: 4px 0 6px; border: 0; border-bottom: 1px solid var(--rule-2); outline: 0; background: none;
+    font: 20px var(--serif); letter-spacing: 0.02em; color: var(--ink);
+}
+.ws-words input:focus { border-bottom-color: var(--acc); }
+.ws-words input::placeholder { color: var(--ink3); font-style: italic; }
+.ws-range .rp-stepper { padding: 3px 0 4px; }
+.ws-hints { margin-bottom: 40px; }
+
+.ws-found { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 0 72px; align-items: start; margin-top: 56px; }
+@media (max-width: 1399px) { .ws-found { grid-template-columns: minmax(0, 760px); } .ws-main { margin-top: 24px; } }
+.ws-terms { list-style: none; padding: 0; margin: 0 0 28px; }
 .term-chip {
-    display: inline-flex; align-items: baseline; gap: 0.55rem; padding: 0.4rem 0.8rem;
-    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--term); border-radius: 8px;
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 8px 0 8px 14px; margin-bottom: 6px;
+    border-left: 3px solid var(--term);
 }
-.ws-num { color: var(--term); font-weight: 700; }
-.ws-lemma { font-size: 1.2rem; }
-.ws-gloss { color: var(--ink); }
-.ws-count { color: var(--muted); font-size: 0.88rem; }
-.ws-summary { color: var(--muted); margin: 0.25rem 0; }
-
-.ws-results { list-style: none; padding: 0; margin: 0.75rem 0 0; }
-.ws-passage { padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
-.ws-passage-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
-.ws-passage .ref { font-weight: 650; color: var(--accent); }
-.ws-forms { display: inline-flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; font-size: 1.2rem; }
-.ws-forms b { font-weight: 500; }
-.ws-verses {
-    list-style: none; padding: 0; margin: 0.35rem 0 0;
-    display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 0.9rem;
-}
+.ws-num { font: 600 13px var(--sans); color: var(--term); }
+.ws-lemma { font-size: 22px; }
+.ws-gloss { font-style: italic; color: var(--ink2); }
+.ws-gloss::before { content: "‘"; }
+.ws-gloss::after { content: "’"; }
+.ws-count { margin-left: auto; font: 12.5px var(--sans); color: var(--ink3); }
+.ws-summary { margin: 0 0 18px; font-size: 19px; font-style: italic; color: var(--ink); }
+.ws-main > .ws-summary { font-size: 17px; }
+.ws-passage-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.ws-forms { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; font-size: 19px; }
+.ws-verses { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; }
 .ws-verses > li { display: contents; }
-.ws-verses .ws-vref { color: var(--muted); font-size: 0.92rem; font-variant-numeric: tabular-nums; padding-top: 0.2rem; }
+.ws-vref { padding-top: 5px; font: 12.5px var(--sans); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ws-verses .occ-text { margin: 0; }
-.ws-verses .ws-forms { font-size: 1.1rem; }
+.ws-verses .ws-forms { font-size: 17px; }
 /* A verse inside a passage without any of the words: shown for the context, quieter */
-.ws-verses > li.no-hits .occ-text { color: var(--muted); }
+.ws-verses > li.no-hits .occ-text { color: var(--ink3); }
 
-/* Verse page: the bar at the foot of the window once words are ticked on the reading line */
-.word-pick {
-    position: fixed; left: 50%; bottom: 1rem; z-index: 15; transform: translateX(-50%);
-    display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; width: max-content; max-width: calc(100% - 2rem);
-    padding: 0.65rem 0.9rem 0.65rem 1.1rem; border-radius: 12px;
-    background: #1f262f; border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-}
-.word-pick[hidden] { display: none; }
-.wp-list { color: var(--accent); font-weight: 650; }
-.wp-range { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); }
-.wp-clear {
-    padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; font: inherit;
-    color: var(--ink); background: var(--card); border: 1px solid var(--line);
-}
-.wp-clear:hover { border-color: var(--accent); }
-body.picking { padding-bottom: 5rem; }
-
-/* The range stepper, "− 3 verses +" (fragments :: rangeStepper; stepper.js): the word search's form and the bar */
-.rp-stepper {
-    display: inline-flex; align-items: stretch; overflow: hidden;
-    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-}
-.rp-stepper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.rp-stepper button, .ws-form .rp-stepper button {
-    width: 2.5rem; padding: 0; border: 0; border-radius: 0; cursor: pointer;
-    font: inherit; font-size: 1.25rem; font-weight: 700; line-height: 1; color: var(--accent); background: var(--raised);
-}
-.rp-stepper button:hover:not(:disabled) { background: var(--raised-2); filter: none; }
-.rp-stepper button:disabled { color: var(--faint); cursor: default; filter: none; }
-.rp-stepper input[type="number"] {
-    width: 2.8rem; margin: 0; padding: 0.5rem 0.2rem; text-align: right; font: inherit; font-weight: 650; color: var(--ink);
-    border: 0; border-radius: 0; background: transparent; box-shadow: none;
-    -moz-appearance: textfield; appearance: textfield;
-}
-.rp-stepper input[type="number"]:focus { outline: none; border: 0; box-shadow: none; }
-.rp-stepper input::-webkit-inner-spin-button, .rp-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.rp-unit { align-self: center; padding: 0 0.7rem 0 0.3rem; color: var(--muted); }
-
-/* ---------- test showcase (/test-showcase): range pickers and tick box designs ---------- */
-
-.showcase-card {
-    margin: 0 0 1rem; padding: 1rem 1.2rem 1.1rem;
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-}
-.showcase-card.is-now { border-style: dashed; }
-.showcase-card h3 { margin: 0 0 0.2rem; font-size: 1.1rem; }
-.showcase-card .hint { margin: 0 0 0.75rem; }
-.showcase-card .ws-form { margin: 0; }
-.showcase-card .ws-form input, .showcase-card .rp-select select { background: var(--page); }
-.showcase-card .ws-words input[readonly] { color: var(--muted); }
-.rp-readout { flex-basis: 100%; margin: 0.1rem 0 0; color: var(--muted); font-size: 0.9rem; }
-
-/* 1. Stepper: now in the app (styled with the word search, above); on a card it sits on the page colour */
-.showcase-card .rp-stepper { background: var(--page); }
-/* 5. Plain number: no arrows */
-.rp-plain input { -moz-appearance: textfield; appearance: textfield; }
-.rp-plain input::-webkit-inner-spin-button, .rp-plain input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-
-/* 2. Slider */
-.rp-slider-field { min-width: 17rem; }
-.rp-slider-field output { color: var(--accent); font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
-.ws-form input.rp-slider {
-    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 0.75rem 0 0.35rem; padding: 0;
-    border: 0; border-radius: 999px; cursor: pointer;
-    background: linear-gradient(to right, var(--accent) var(--pct, 15%), var(--raised-2) var(--pct, 15%));
-}
-.rp-slider::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 1.2rem; height: 1.2rem; border-radius: 50%;
-    background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
-}
-.rp-slider::-moz-range-thumb {
-    width: 0.9rem; height: 0.9rem; border-radius: 50%;
-    background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
-}
-.ws-form input.rp-slider:focus { box-shadow: none; }
-.rp-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--accent-soft); }
-.rp-ticks { display: flex; justify-content: space-between; color: var(--faint); font-size: 0.75rem; }
-
-/* 3. Quick choices: a row of pills */
-.rp-pills-row { display: inline-flex; align-items: center; gap: 0.6rem; }
-.rp-pills {
-    display: inline-flex; padding: 0.2rem; gap: 0.15rem; border-radius: 999px;
-    background: var(--page); border: 1px solid var(--line);
-}
-.rp-pills label { position: relative; }
-.ws-form .rp-pills input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
-.rp-pills label > span {
-    display: block; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer;
-    color: var(--muted); font-size: 0.92rem; font-weight: 650;
-}
-.rp-pills label:hover > span { color: var(--ink); background: var(--raised); }
-.rp-pills input:checked + span { background: var(--accent); color: var(--accent-ink); }
-.rp-pills input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 1px; }
-
-/* 4. Drop-down in words */
-.rp-select { position: relative; display: inline-block; }
-.rp-select select {
-    -webkit-appearance: none; appearance: none; min-width: 13rem; padding: 0.5rem 2.4rem 0.5rem 0.8rem; cursor: pointer;
-    font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
-}
-.rp-select select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.rp-select option { background: var(--card); color: var(--ink); }
-.rp-select::after {
-    content: ""; position: absolute; right: 0.95rem; top: 50%; width: 0.45rem; height: 0.45rem; pointer-events: none;
-    border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: translateY(-70%) rotate(45deg);
-}
-
-/* 5. Plain number, "verses" inside the box */
-.rp-plain {
-    display: inline-flex; align-items: center; padding-right: 0.8rem;
-    background: var(--page); border: 1px solid var(--line); border-radius: 8px;
-}
-.rp-plain:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.ws-form .rp-plain input {
-    width: 3rem; padding-right: 0.35rem; text-align: right; font-weight: 650;
-    border: 0; background: transparent; box-shadow: none;
-}
-.rp-plain > span { color: var(--muted); }
-
-/* Tick box designs: the reading line's own markup (label.rl-pick > input.rl-check + span), restyled per design */
-.pick-demo { display: grid; gap: 0.6rem; }
-.pick-demo .rl-line { padding: 0.75rem; }
-.pick-status { margin: 0; color: var(--muted); font-size: 0.9rem; }
-.pick-mode { justify-self: start; }
-
-/* 1. Gold box */
-.pick-1 .rl-check {
-    -webkit-appearance: none; appearance: none; width: 1rem; height: 1rem;
-    border: 1.5px solid var(--faint); border-radius: 4px; background: var(--page) center / 85% no-repeat;
-    transition: background-color 0.12s, border-color 0.12s;
-}
-.pick-1 .rl-pick:hover .rl-check { border-color: var(--accent); }
-.pick-1 .rl-check:checked {
-    border-color: var(--accent); background-color: var(--accent);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231b1306' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-.pick-1 .rl-check:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-
-/* 2. Number button: the number is the button */
-.pick-2 .rl-pick { position: relative; }
-.pick-2 .rl-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.pick-2 .rl-pick > span {
-    padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid rgba(227, 171, 98, 0.45);
-    transition: background-color 0.12s, color 0.12s;
-}
-.pick-2 .rl-pick:hover > span { background: var(--accent-soft); border-color: var(--accent); }
-.pick-2 .rl-check:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.pick-2 .rl-check:checked + span::before { content: "✓ "; }
-.pick-2 .rl-check:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
-
-/* 3. Corner badge: a round + at the word's top corner */
-.pick-3 .rl-line { gap: 0.7rem; padding-top: 1.1rem; }
-.pick-3 .rl-word { position: relative; }
-.pick-3 .rl-check {
-    -webkit-appearance: none; appearance: none; position: absolute; top: -0.5rem; right: -0.5rem; z-index: 1;
-    width: 1.35rem; height: 1.35rem; border-radius: 50%; cursor: pointer;
-    border: 1.5px solid var(--line); background: var(--raised) center / 70% no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 4v8M4 8h8' fill='none' stroke='%239aa3ae' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); transition: background-color 0.12s, border-color 0.12s;
-}
-.pick-3 .rl-check:hover { border-color: var(--accent); }
-.pick-3 .rl-check:checked {
-    border-color: var(--accent); background-color: var(--accent);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231b1306' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-.pick-3 .rl-check:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-
-/* 4. Search Multiple Words (pick mode): now in the app, styled with the reading line (above) */
-
-/* 5. Show on hover: round boxes appear on the word under the pointer, and stay once one is picked */
-.pick-5 .rl-check {
-    -webkit-appearance: none; appearance: none; width: 1.05rem; height: 1.05rem; opacity: 0;
-    border: 1.5px solid var(--muted); border-radius: 50%; background: var(--page) center / 80% no-repeat;
-    transition: opacity 0.15s, background-color 0.12s, border-color 0.12s;
-}
-.pick-5 .rl-word:hover .rl-check, .pick-5 .rl-word:focus-within .rl-check,
-.pick-5 .rl-line:has(.rl-check:checked) .rl-check { opacity: 1; }
-.pick-5 .rl-check:hover { border-color: var(--accent); }
-.pick-5 .rl-check:checked {
-    border-color: var(--accent); background-color: var(--accent);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231b1306' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-.pick-5 .rl-check:focus-visible { opacity: 1; outline: 2px solid var(--link); outline-offset: 2px; }
+/* Read by screen readers, not shown */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

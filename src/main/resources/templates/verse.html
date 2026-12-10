@@ -3,101 +3,111 @@
 <head th:replace="~{fragments :: head(${ref.label})}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main>
-    <p class="crumbs">
-        <a href="/">Books</a> ›
-        <a th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">John</a> ›
-        <a th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="'Chapter ' + ${chapter}">Chapter 3</a>
-    </p>
-    <!-- Previous and next verse: triangles fixed at the middle of the left and right edges of the window -->
-    <nav class="verse-arrows" aria-label="Previous and next verse">
-        <a th:if="${prev}" class="verse-arrow prev" th:href="${prev.url} + ${textParam}" th:title="${prev.label}"
-           th:attr="aria-label='Previous verse: ' + ${prev.label}"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M20 3 L5 16 L20 29 Z"/></svg></a>
-        <a th:if="${next}" class="verse-arrow next" th:href="${next.url} + ${textParam}" th:title="${next.label}"
-           th:attr="aria-label='Next verse: ' + ${next.label}"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M4 3 L19 16 L4 29 Z"/></svg></a>
-    </nav>
+<!-- A verse, word by word, in three columns: the margin (the book and chapter, the verses before and after, and for
+     the Old Testament the Hebrew or the LXX's Greek); the text (the English of the verses around it, then the verse
+     word by word); and beside it the note on the selected word and your own notes on the verse. -->
+<main class="verse-page">
+    <div class="margin">
+        <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">John</a>
+        <a class="m-big" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}"
+           th:title="${book.name} + ' ' + ${chapter}">3</a>
+        <nav class="m-nav" aria-label="Previous and next verse">
+            <a th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev" th:title="${prev.label}"
+               th:text="'← ' + (${prev.book != book} ? ${prev.label} : (${prev.chapter != chapter} ? ${prev.chapter} + ':' + ${prev.verse} : 'Verse ' + ${prev.verse}))">← Verse 15</a>
+            <a th:if="${next}" th:href="${next.url} + ${textParam}" rel="next" th:title="${next.label}"
+               th:text="(${next.book != book} ? ${next.label} : (${next.chapter != chapter} ? ${next.chapter} + ':' + ${next.verse} : 'Verse ' + ${next.verse})) + ' →'">Verse 17 →</a>
+            <a th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}">Whole chapter</a>
+        </nav>
+        <div class="m-group" th:if="${book.oldTestament}">
+            <div class="lbl">Text</div>
+            <nav class="m-nav" aria-label="Which text to show">
+                <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
+                <a th:href="${ref.url} + '?text=lxx'" th:attr="aria-current=${lxx} ? 'page' : null">Greek (LXX)</a>
+            </nav>
+        </div>
+    </div>
 
-    <h1 th:text="${ref.label}">John 3:16</h1>
-
-    <nav class="text-toggle" th:if="${book.oldTestament}" aria-label="Which text to show">
-        <a th:href="${ref.url}" th:classappend="${lxx} ? '' : 'active'"
-           th:attr="aria-current=${lxx} ? null : 'page'">Hebrew Interlinear</a>
-        <a th:href="${ref.url} + '?text=lxx'" th:classappend="${lxx} ? 'active' : ''"
-           th:attr="aria-current=${lxx} ? 'page' : null">LXX (Greek) Interlinear</a>
-    </nav>
-
-    <!-- ============================================================ Hebrew or New Testament Greek -->
-    <th:block th:unless="${lxx}">
-        <section class="english">
-            <p th:if="${english}" th:text="${english}">For God so loved the world...</p>
-            <p th:unless="${english}" class="muted">No English text for this verse in the Berean Standard Bible.</p>
+    <div class="text">
+        <!-- ============================================================ Hebrew or New Testament Greek -->
+        <th:block th:unless="${lxx}">
+            <p class="prose context"><th:block th:each="v : ${chapterVerses}"><span class="v" th:classappend="${v.verse == verse} ? 'cur'"
+                    th:attr="aria-current=${v.verse == verse} ? 'true' : null"><sup th:text="${v.verse}">16</sup><th:block
+                    th:text="${v.text}">For God so loved the world…</th:block></span> </th:block></p>
+            <p class="hint" th:unless="${english}">No English text for this verse in the Berean Standard Bible.</p>
             <p class="source">Berean Standard Bible</p>
-        </section>
 
-        <section class="grammar-detail">
-            <div th:replace="~{:: interlinearHead(${book.language} + ' Interlinear')}"></div>
-            <p class="hint">Click a word to go to its grammar below, or click its Strong's number to see what the word
-                means and every place it appears. The ▲ button on a word's grammar brings you back up to the verse.
-                Point at a word to see its dictionary form. Turn on <strong>Search Multiple
-                Words</strong>, then click words to pick them and find the verses where they appear together.</p>
-            <th:block th:if="${book.oldTestament}">
-                <p class="hint">Hebrew often joins small words onto the main word (like “and”, “the”, “in”, or “his”), so one word can have several parts.</p>
-                <p class="hint">“<span class="gd-lxx-label">LXX</span> G746” under a Hebrew Strong's number is the Greek word the LXX
-                    translated it with (point at it to see the Greek); “<span class="gd-lxx-label">LXX</span> –” means the LXX has no separate word for it.</p>
-            </th:block>
+            <div th:replace="~{:: interlinearHead('The ' + ${book.language} + ' of verse ' + ${verse})}"></div>
             <p th:if="${#lists.isEmpty(words)}" class="muted" th:text="'No ' + ${book.language} + ' words are recorded for this verse.'">No Greek words are recorded for this verse.</p>
             <th:block th:unless="${#lists.isEmpty(words)}">
-                <div th:replace="~{layouts :: reading(${words}, ${book}, false, 'word')}"></div>
+                <div th:replace="~{layouts :: readingLine(${words}, ${book}, false, 'word', true)}"></div>
             </th:block>
-        </section>
-    </th:block>
+        </th:block>
 
-    <!-- ============================================================ LXX: a heading, the English and the interlinear for each LXX verse -->
-    <th:block th:if="${lxx}">
-        <section class="grammar-detail">
-            <div th:replace="~{:: interlinearHead('Greek Interlinear (LXX)')}"></div>
-            <p class="hint">The Septuagint (LXX) is the ancient Greek translation of the Old Testament, often quoted in the New Testament.
-                Its verse numbers sometimes differ from English Bibles. Click a word to go to its grammar below, or click its
-                Strong's number to see what the word means and every place it appears. The ▲ button on a word's grammar
-                brings you back up to the verse. Point at a word to see its dictionary form.
-                Turn on <strong>Search Multiple Words</strong>, then click words to pick them and find the verses where they appear together.</p>
+        <!-- ============================================================ LXX: the English and the Greek of each LXX verse -->
+        <th:block th:if="${lxx}">
             <p th:if="${#lists.isEmpty(lxxVerses)}" class="muted">The LXX has no verse matching this one.</p>
-
             <th:block th:each="v, vs : ${lxxVerses}">
-                <h3 class="lxx-verse-title" th:text="${v.label}">Psalm 22:1 (LXX)</h3>
-                <section class="english">
-                    <p th:if="${v.english}" th:text="${v.english}">The Lord tends me as a shepherd...</p>
-                    <p th:unless="${v.english}" class="muted">No English text for this verse in Brenton's translation.</p>
-                    <p class="source" th:if="${v.english}">
-                        <th:block th:if="${v.englishSource == 'LXX2012'}">LXX2012 (Brenton's Septuagint in modern English)</th:block>
-                        <th:block th:unless="${v.englishSource == 'LXX2012'}">Brenton's English Septuagint (1851): LXX2012 has no text for this verse</th:block>
-                        <th:block th:if="${v.hasPluralMark}"> · ⌃ marks a plural “you”</th:block>
-                    </p>
-                </section>
+                <div class="rule" th:unless="${vs.first}"></div>
+                <p class="prose context" th:if="${v.english}"><span class="v cur" th:text="${v.english}">The Lord tends me as a shepherd…</span></p>
+                <p class="hint" th:unless="${v.english}">No English text for this verse in Brenton's translation.</p>
+                <p class="source" th:if="${v.english}">
+                    <th:block th:if="${v.englishSource == 'LXX2012'}">LXX2012 (Brenton's Septuagint in modern English)</th:block>
+                    <th:block th:unless="${v.englishSource == 'LXX2012'}">Brenton's English Septuagint (1851): LXX2012 has no text for this verse</th:block>
+                    <th:block th:if="${v.hasPluralMark}"> · ⌃ marks a plural “you”</th:block>
+                </p>
+                <th:block th:if="${vs.first}"><div th:replace="~{:: interlinearHead('The Greek of ' + ${v.label})}"></div></th:block>
+                <div th:unless="${vs.first}" class="rule" th:text="'The Greek of ' + ${v.label}">The Greek of Psalm 22:2 (LXX)</div>
                 <p th:if="${#lists.isEmpty(v.words)}" class="muted">No Greek words are recorded for this verse.</p>
                 <th:block th:unless="${#lists.isEmpty(v.words)}">
-                    <div th:replace="~{layouts :: reading(${v.words}, ${book}, true, ${'lxx' + vs.count + '-word'})}"></div>
+                    <div th:replace="~{layouts :: readingLine(${v.words}, ${book}, true, ${'lxx' + vs.count + '-word'}, ${vs.first})}"></div>
                 </th:block>
             </th:block>
-        </section>
-    </th:block>
+        </th:block>
+
+        <p class="hint reading-hint">Click a word to see its grammar beside the verse, or use the ← → keys. Click a
+            Strong's number to see what the word means and everywhere it appears. Turn on <strong>Search Multiple
+            Words</strong>, then click words to find the verses where they appear together.</p>
+        <p class="hint" th:if="${lxx}">The Septuagint (LXX) is the ancient Greek translation of the Old Testament, often
+            quoted in the New Testament. Its verse numbers sometimes differ from English Bibles.</p>
+    </div>
+
+    <div class="side">
+        <aside class="note-word" aria-label="On this word">
+            <div class="lbl">On this word</div>
+            <th:block th:unless="${lxx}" th:each="w, ws : ${words}">
+                <article th:replace="~{layouts :: wordNote(${w}, ${book}, false, 'word', ${ws.first})}"></article>
+            </th:block>
+            <th:block th:if="${lxx}" th:each="v, vs : ${lxxVerses}">
+                <th:block th:each="w, ws : ${v.words}">
+                    <article th:replace="~{layouts :: wordNote(${w}, ${book}, true, ${'lxx' + vs.count + '-word'}, ${vs.first and ws.first})}"></article>
+                </th:block>
+            </th:block>
+        </aside>
+        <!-- Your notes on the verse, kept in this browser (localStorage), the same for the Hebrew and the LXX -->
+        <aside class="notes">
+            <label class="lbl" for="verse-notes" th:text="'Your notes on ' + ${ref.label}">Your notes on John 3:16</label>
+            <textarea id="verse-notes" class="notes-text" th:attr="data-notes=${'bibleStudy.notes.' + book.code + '.' + chapter + '.' + verse}"
+                      placeholder="Write what you notice in this verse…"></textarea>
+            <p class="notes-saved" data-notes-saved>Kept on this computer</p>
+        </aside>
+    </div>
 </main>
 <form th:replace="~{layouts :: wordPick(${lxx})}"></form>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script th:src="@{/grammar.js}" defer></script>
 <script th:src="@{/stepper.js}" defer></script>
 
-<!-- The heading of the interlinear ("Hebrew Interlinear") with two switches (grammar.js): Colour coding, remembered on
-     this computer; and Search Multiple Words, which makes clicking a word pick it for the word search instead of
-     going to its grammar. -->
-<th:block th:if="${false}"><div th:fragment="interlinearHead(title)" class="grammar-head">
-    <h2 th:text="${title}">Greek Interlinear</h2>
+<!-- The line that opens the interlinear ("THE GREEK OF VERSE 16 ———") with two switches at its end (grammar.js):
+     Colour coding, remembered on this computer; and Search Multiple Words, which makes clicking a word pick it for
+     the word search instead of showing its note. -->
+<th:block th:if="${false}"><div th:fragment="interlinearHead(title)" class="rule grammar-head">
+    <span th:text="${title}">The Greek of verse 16</span>
     <span class="grammar-switches">
-        <button type="button" class="hl-toggle" role="switch" aria-checked="false" data-pick-mode>
-            <span class="hl-switch" aria-hidden="true"></span> Search Multiple Words
-        </button>
         <button type="button" class="hl-toggle" role="switch" aria-checked="true" data-hl-toggle>
             <span class="hl-switch" aria-hidden="true"></span> Colour coding
+        </button>
+        <button type="button" class="hl-toggle" role="switch" aria-checked="false" data-pick-mode>
+            <span class="hl-switch" aria-hidden="true"></span> Search Multiple Words
         </button>
     </span>
 </div></th:block>

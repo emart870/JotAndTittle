@@ -4,9 +4,15 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main>
-    <h1 th:text="${status == 404} ? 'Not found' : 'Something went wrong'">Not found</h1>
-    <p th:text="${message}">That page doesn't exist.</p>
-    <p><a href="/">Back to the book list</a></p>
+    <div class="margin">
+        <div class="lbl" th:text="${status == 404} ? 'Not found' : 'Error'">Not found</div>
+        <nav class="m-nav"><a href="/">← All books</a></nav>
+    </div>
+    <div class="body">
+        <h1 th:text="${status == 404} ? 'Not found' : 'Something went wrong'">Not found</h1>
+        <p class="lead" th:text="${message}">That page doesn't exist.</p>
+        <p><a href="/">Back to the book list</a></p>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

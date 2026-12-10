@@ -1,95 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<!-- Other ways to lay out the interlinear, tried side by side on the test showcase (/test-showcase). Each takes the
-     same arguments as grammar :: grammarTable (words, book, lxx) and builds on the same small pieces of grammar.html
-     (the word, its Strong's numbers with the LXX's Greek, its grammar, what it means and the example), so every
-     layout shows the same information as the table; only the order, size and grouping change. -->
+<!-- The pieces of a verse page's interlinear: the reading line (the verse word by word) and the note on a word (its
+     dictionary form, Strong's number and grammar), shown beside the verse for the word selected on the line. -->
 <body>
 
-<!-- ===================================================================== The grammar of one word, part by part
-     A row per part: for a Hebrew word made of pieces, the piece (as written, how to say it, its English and
-     Strong's number), then its grammar and what it means; otherwise one row per grammar part of the word.
-     data-pair keeps the hover rings (grammar.js) inside one row. -->
-<th:block th:fragment="partRows(w)">
-    <div class="lay-part has-piece" data-pair th:each="pc : ${w.pieces}">
-        <div class="lay-piece">
-            <div th:replace="~{grammar :: pieceOriginal(${pc})}"></div>
-            <div class="gd-translit" th:if="${pc.translit}" th:text="${pc.translit}">ha</div>
-            <div class="lay-piece-gloss" th:text="${pc.gloss}">the</div>
-            <ul th:replace="~{grammar :: pieceStrongs(${pc}, ${w})}"></ul>
-        </div>
-        <div class="lay-grammar"><dl th:replace="~{grammar :: codeParts(${pc.grammar})}"></dl></div>
-        <div class="lay-meaning"><th:block th:replace="~{grammar :: meaningText(${pc.grammar})}"></th:block></div>
-    </div>
-    <th:block th:if="${#lists.isEmpty(w.pieces)}">
-        <div class="lay-part" data-pair th:each="g : ${w.grammarParts}">
-            <div class="lay-grammar"><dl th:replace="~{grammar :: codeParts(${g})}"></dl></div>
-            <div class="lay-meaning"><th:block th:replace="~{grammar :: meaningText(${g})}"></th:block></div>
-        </div>
-        <p class="lay-part lay-none muted" th:if="${#lists.isEmpty(w.grammarParts)}">No grammar is recorded for this word.</p>
-    </th:block>
-</th:block>
-
-<!-- The word's Strong's numbers: its own, or for a word made of pieces, each piece's (shown with the pieces) -->
-<th:block th:fragment="headStrongs(w)">
-    <th:block th:if="${#lists.isEmpty(w.pieces)}"><ul th:replace="~{grammar :: wordStrongs(${w})}"></ul></th:block>
-</th:block>
-
-<!-- ===================================================================== 2. Word on top
-     Each word is a band: a header strip with the word large, how to say it, its English large and its Strong's
-     numbers; under it, the grammar and what it means, side by side. -->
-<div th:fragment="stacked(words, book, lxx, ids)" class="lay-stacked">
-    <article class="stk-word" th:each="w : ${words}" th:id="${ids} ? ${ids} + '-' + ${w.position} : null">
-        <header class="stk-head">
-            <div class="stk-said">
-                <div th:replace="~{grammar :: wordOriginal(${w})}"></div>
-                <span class="gd-translit" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</span>
-            </div>
-            <div class="stk-gloss" th:text="${w.gloss}">loved</div>
-            <div class="stk-strongs"><th:block th:replace="~{layouts :: headStrongs(${w})}"></th:block></div>
-            <button type="button" class="stk-up" th:if="${ids}" data-back-up title="Back up to the verse"
-                    aria-label="Back up to the verse"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1 15 13H1z"/></svg></button>
-        </header>
-        <div class="stk-body">
-            <div class="stk-titles lay-part" th:classappend="${#lists.isEmpty(w.pieces)} ? '' : 'has-piece'" aria-hidden="true">
-                <span th:unless="${#lists.isEmpty(w.pieces)}">Part</span><span>Grammar</span><span>What it means</span>
-            </div>
-            <th:block th:replace="~{layouts :: partRows(${w})}"></th:block>
-        </div>
-    </article>
-</div>
-
-<!-- ===================================================================== 3. Word cards
-     A card per word, two across: the word and its English at the top, the grammar as one line of coloured tags,
-     then what it means. -->
-<div th:fragment="cards(words, book, lxx)" class="lay-cards">
-    <article class="card-word" th:each="w : ${words}">
-        <header class="card-head">
-            <div class="card-said">
-                <div th:replace="~{grammar :: wordOriginal(${w})}"></div>
-                <div class="gd-translit" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</div>
-                <div class="card-gloss" th:text="${w.gloss}">loved</div>
-            </div>
-            <div class="card-strongs"><th:block th:replace="~{layouts :: headStrongs(${w})}"></th:block></div>
-        </header>
-        <th:block th:replace="~{layouts :: partRows(${w})}"></th:block>
-    </article>
-</div>
-
-<!-- ===================================================================== 4. Reading line
-     The verse first, word by word in reading order (right to left for Hebrew) like a printed interlinear: Strong's
-     number, the word, how to say it and its English. Click a Strong's number for its page (/strongs/...), anywhere
-     else on a word to go to its grammar, listed below; the ▲ button on a word's grammar goes back up (grammar.js).
-     The word's main Strong's number has a (hidden) tick box: with "Search Multiple Words" on, clicking a word ticks it,
-     and the picked words can be searched for together (wordPick below; grammar.js). -->
-<div th:fragment="reading(words, book, lxx, ids)" class="lay-reading">
-    <div th:replace="~{layouts :: readingLine(${words}, ${book}, ${lxx}, ${ids})}"></div>
-    <div class="rl-details"><div th:replace="~{layouts :: stacked(${words}, ${book}, ${lxx}, ${ids})}"></div></div>
-</div>
-
-<!-- The line of words on its own (the test showcase shows it without the grammar below) -->
-<div th:fragment="readingLine(words, book, lxx, ids)" class="rl-line" th:dir="${book.oldTestament and !lxx} ? 'rtl' : null">
-        <div class="rl-word" th:each="w : ${words}">
+<!-- The verse word by word, in reading order (right to left for Hebrew). Clicking a word shows its note beside the
+     verse (grammar.js); its Strong's numbers are links to their pages. ids: the start of each note's id ("word",
+     or "lxx2-word" for the second verse of an LXX page); sel: whether this line holds the word selected at first. -->
+<div th:fragment="readingLine(words, book, lxx, ids, sel)" class="rl-line" th:dir="${book.oldTestament and !lxx} ? 'rtl' : null">
+        <div class="rl-word" th:each="w, ws : ${words}" th:classappend="${sel and ws.first} ? 'on'">
             <span class="rl-nums" dir="ltr">
                 <th:block th:if="${#lists.isEmpty(w.pieces)}"><a class="rl-num" th:each="t : ${w.prefixes}" th:href="@{/strongs/{n}(n=${t.display})}"
                         th:text="${t.display}" th:title="'Open ' + ${t.display}">H9001</a><th:block
@@ -98,20 +17,77 @@
                         th:replace="~{layouts :: pick(${pc.tag}, ${w})}"></label></th:block><a class="rl-num" th:unless="${pc.tag == w.main}" th:href="@{/strongs/{n}(n=${pc.tag.display})}"
                         th:text="${pc.tag.display}" th:title="'Open ' + ${pc.tag.display}">H9003</a></th:block>
             </span>
-            <button type="button" class="rl-go" th:attr="data-goto=${ids} + '-' + ${w.position}" title="Show this word's grammar">
-                <span class="rl-original" th:title="${w.lemmaTitle}" th:lang="${book.oldTestament and !lxx} ? 'he' : 'grc'" th:text="${w.original}">ἠγάπησεν</span>
+            <button type="button" class="rl-go" th:attr="data-goto=${ids} + '-' + ${w.position},aria-controls=${ids} + '-' + ${w.position}"
+                    th:title="${w.lemmaTitle}">
+                <span class="rl-original" th:lang="${book.oldTestament and !lxx} ? 'he' : 'grc'" th:text="${w.original}">ἠγάπησεν</span>
                 <span class="rl-translit" dir="ltr" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</span>
                 <span class="rl-gloss" dir="ltr" th:text="${w.gloss}">loved</span>
             </button>
         </div>
 </div>
 
-<!-- A word's Strong's number with a tick box, to pick it for the word search. On verse pages the box is hidden: the
-     whole word is clicked instead, with "Search Multiple Words" on. -->
+<!-- A word's Strong's number with a hidden tick box, to pick the word for the word search: with "Search Multiple Words"
+     on, clicking the word ticks it (grammar.js). -->
 <label th:fragment="pick(t, w)" class="rl-pick"><input
         type="checkbox" class="rl-check" th:value="${t.display}"
-        th:attr="aria-label='Pick ' + ${t.display} + (${w.gloss} ? ' (' + ${w.gloss} + ')' : '') + ' for the word search'"><span><a
-        class="rl-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}" th:title="'Open ' + ${t.display}">G25</a></span></label>
+        th:attr="aria-label='Pick ' + ${t.display} + (${w.gloss} ? ' (' + ${w.gloss} + ')' : '') + ' for the word search'"><a
+        class="rl-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}" th:title="'Open ' + ${t.display}">G25</a></label>
+
+<!-- The note on one word: the word, how to say it and its English; its dictionary form; its Strong's number and how
+     often it occurs (counts); for Hebrew, the Greek the LXX translated it with; then its grammar, a part per piece for
+     a Hebrew word made of pieces ("the" + "heavens"). Hidden unless it is the selected word. -->
+<article th:fragment="wordNote(w, book, lxx, ids, shown)" class="wd" th:id="${ids} + '-' + ${w.position}" th:hidden="${!shown}"
+         th:with="hebrew=${book.oldTestament and !lxx}, lang=${hebrew} ? 'he' : 'grc'">
+    <header>
+        <div class="wd-o" th:lang="${lang}" th:dir="${hebrew} ? 'rtl' : null" th:text="${w.original}">ἠγάπησεν</div>
+        <div class="wd-t" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</div>
+        <div class="wd-g" th:if="${w.gloss}" th:text="${w.gloss}">loved</div>
+    </header>
+    <div class="wd-lex" th:if="${w.lemma}">
+        <span class="wd-lbl">Dictionary form</span>
+        <span><span class="wd-lemma" th:lang="${lang}" th:text="${w.lemma}">ἀγαπάω</span><span class="wd-lt" th:if="${w.lemmaTranslit}" th:text="${w.lemmaTranslit}">agapaō</span></span>
+        <span class="wd-lg" th:if="${w.lemmaGloss}" th:text="${w.lemmaGloss}">to love</span>
+    </div>
+    <a class="wd-strongs" th:if="${w.main}" th:href="${lxx} ? @{/strongs/{n}(n=${w.main.display},text='lxx')} : @{/strongs/{n}(n=${w.main.display})}"
+       th:with="n=${counts[w.main.display]}">
+        <span class="wd-sn" th:text="${w.main.display}">G25</span>
+        <span class="wd-count" th:if="${n != null}" th:text="${n} + (${n == 1} ? ' time' : ' times') + ' in the ' + (${lxx} ? 'LXX' : (${hebrew} ? 'Old Testament' : 'New Testament'))">143 times in the New Testament</span>
+        <span aria-hidden="true">→</span>
+    </a>
+    <p class="wd-none" th:if="${w.main == null and #lists.isEmpty(w.prefixes) and #lists.isEmpty(w.pieces)}">This word has no Strong's number.</p>
+    <p class="wd-also" th:if="${#lists.isEmpty(w.pieces) and !#lists.isEmpty(w.prefixes)}">Joined to it:
+        <th:block th:each="t, st : ${w.prefixes}"><a th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">H9001</a><th:block th:unless="${st.last}">, </th:block></th:block></p>
+    <!-- For a Hebrew word: the Greek word(s) the LXX translated it with -->
+    <p class="wd-lxx" th:if="${hebrew and w.main != null and #lists.isEmpty(w.pieces) and (w.lxxAligned or !#lists.isEmpty(w.main.lxx))}">
+        <span class="wd-lbl">In the LXX</span>
+        <th:block th:each="g, st : ${w.main.lxx}"><a th:if="${g.strongs}" th:href="@{/strongs/{n}(n=${g.display})}" th:text="${g.display}">G746</a>
+            <span lang="grc" th:text="${g.original}" th:title="${g.title}">ἀρχῇ</span><th:block th:unless="${st.last}"> · </th:block></th:block>
+        <th:block th:if="${#lists.isEmpty(w.main.lxx)}">no separate Greek word</th:block>
+    </p>
+    <div class="wd-parts">
+        <section class="wd-part" data-pair th:each="pc : ${w.pieces}">
+            <div class="wd-piece"><span class="wd-piece-o" lang="he" dir="rtl" th:text="${pc.original}">הַ</span><span class="wd-piece-g" th:text="${pc.gloss}">the</span><span
+                    class="wd-piece-n" th:if="${pc.tag}"><th:block th:replace="~{grammar :: tagLine(${pc.tag}, ${w.lxxAligned and pc.tag == w.main})}"></th:block></span></div>
+            <th:block th:if="${pc.grammar}" th:insert="~{layouts :: gram(${pc.grammar})}"></th:block>
+        </section>
+        <th:block th:if="${#lists.isEmpty(w.pieces)}">
+            <section class="wd-part" data-pair th:each="g : ${w.grammarParts}"><th:block th:insert="~{layouts :: gram(${g})}"></th:block></section>
+        </th:block>
+    </div>
+</article>
+
+<!-- One grammar code: what it means in plain English (each piece underlined in its colour), then each piece with its
+     title (Tense: Aorist), then an example. Point at a piece to ring its partner (grammar.js). The note's CSS puts
+     the meaning first. -->
+<th:block th:fragment="gram(g)">
+    <dl class="wd-props" th:title="${g.code}">
+        <div class="wd-prop" th:each="p : ${g.parts()}" th:classappend="${p.slot} ? 's-' + ${p.slot} : ''">
+            <dt th:text="${p.title}">Tense</dt><dd><span th:attr="data-slot=${p.slot}" th:text="${p.words}">Aorist</span></dd>
+        </div>
+    </dl>
+    <p class="wd-mean" th:if="${!#lists.isEmpty(g.explained()) or g.meaning != null}" th:with="segments=${g.explained()}"><th:block th:unless="${#lists.isEmpty(segments)}"><th:block th:each="s : ${segments}"><span th:if="${s.slot}" th:class="'m s-' + ${s.slot}" th:attr="data-slot=${s.slot}" th:title="${s.label}" th:text="${s.text}">an action</span><th:block th:unless="${s.slot}" th:text="${s.text}"> that </th:block></th:block></th:block><th:block th:if="${#lists.isEmpty(segments) and g.meaning != null}" th:utext="${g.meaning}">an action</th:block></p>
+    <p class="wd-ex" th:if="${g.example}">e.g. <span th:utext="${g.example}">he taught</span></p>
+</th:block>
 
 <!-- The bar that appears at the foot of the window once a word is picked: the picked numbers, how many verses apart
      they may be, and a button that opens the word search (/word-search) with them. The range's top (20) is
@@ -124,35 +100,6 @@
     <button type="submit">Find verses</button>
     <button type="button" class="wp-clear" data-wp-clear>Clear</button>
 </form>
-
-<!-- ===================================================================== 5. Compact rows
-     A line per word: the word, its English, its Strong's numbers and its grammar as small coloured tags. Click a
-     line (or "Open all") for the titles of the grammar and what it means. -->
-<div th:fragment="compact(words, book, lxx)" class="lay-compact">
-    <div class="cmp-tools"><button type="button" class="cmp-all" data-open-all aria-pressed="false">Open all</button></div>
-    <div class="cmp-titles" aria-hidden="true">
-        <span th:text="${lxx} ? 'Greek' : ${book.language}">Greek</span><span>English</span><span>Strong's</span><span>Grammar</span>
-    </div>
-    <details class="cmp-word" th:each="w : ${words}">
-        <summary>
-            <span class="cmp-said">
-                <div th:replace="~{grammar :: wordOriginal(${w})}"></div>
-                <span class="gd-translit" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</span>
-            </span>
-            <span class="cmp-gloss" th:text="${w.gloss}">loved</span>
-            <span class="cmp-strongs">
-                <th:block th:replace="~{layouts :: headStrongs(${w})}"></th:block>
-                <th:block th:each="pc : ${w.pieces}"><ul th:replace="~{grammar :: pieceStrongs(${pc}, ${w})}"></ul></th:block>
-            </span>
-            <span class="cmp-tags">
-                <th:block th:if="${#lists.isEmpty(w.pieces)}"><th:block th:each="g : ${w.grammarParts}"><span th:each="p : ${g.parts()}" th:class="${p.slot} ? 'hl hl-' + ${p.slot} : 'cmp-plain'" th:title="${p.title}" th:text="${p.words}">Verb</span></th:block></th:block>
-                <th:block th:each="pc, ps : ${w.pieces}"><span class="cmp-plus" th:unless="${ps.first}">+</span><span th:each="p : ${pc.grammar.parts()}" th:class="${p.slot} ? 'hl hl-' + ${p.slot} : 'cmp-plain'" th:title="${p.title}" th:text="${p.words}">Noun</span></th:block>
-            </span>
-            <span class="cmp-chevron" aria-hidden="true"></span>
-        </summary>
-        <div class="cmp-body"><th:block th:replace="~{layouts :: partRows(${w})}"></th:block></div>
-    </details>
-</div>
 
 </body>
 </html>

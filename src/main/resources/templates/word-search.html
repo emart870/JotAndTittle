@@ -6,7 +6,11 @@
 <!-- The word search: verses (or short passages) where several Strong's numbers appear together. Each word searched
      has its own colour (term-0, term-1, ...), in its chip, in the English and in the Hebrew/Greek found. -->
 <main class="word-search">
-    <p class="crumbs"><a href="/">Books</a> › Word search</p>
+    <div class="margin">
+        <div class="lbl">Word search</div>
+        <nav class="m-nav"><a href="/">← All books</a></nav>
+    </div>
+    <div class="body">
     <h1>Word search</h1>
     <p class="lead">Find the verses where several Hebrew or Greek words appear together, by their Strong's numbers.</p>
 
@@ -22,16 +26,19 @@
         </div>
         <button type="submit">Search</button>
     </form>
+    <div class="ws-hints">
     <p class="hint">Separate the numbers with spaces or commas, all Greek (G) or all Hebrew (H). Greek numbers are
         searched in the New Testament and the LXX (Greek Old Testament), Hebrew numbers in the Hebrew Old Testament.</p>
     <p class="hint"><strong>Within</strong>: 0 finds the verses that have every word. A larger number finds passages
         where every word appears within that many verses of each other (up to <th:block th:text="${maxRange}">20</th:block>).
         A passage can run past the end of a chapter, but not into the next book.</p>
     <p class="hint">On a verse page, turn on <strong>Search Multiple Words</strong> above the interlinear, then click the words to search for together.</p>
+    </div>
 
     <p class="error" th:if="${error}" th:text="${error}"></p>
 
     <section th:if="${terms}" class="ws-found concordance" id="concordance">
+        <div class="ws-side">
         <ul class="ws-terms">
             <li th:each="t : ${terms}" th:class="'term-chip term-' + ${t.index}">
                 <a class="ws-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">G26</a>
@@ -79,12 +86,15 @@
                 </li>
             </ol>
         </figure>
-        <p class="ws-summary" th:if="${filterBook}"
-           th:text="'Showing the ' + ${shownTotal} + (${shownTotal == 1} ? ' match' : ' matches') + ' in ' + ${filterBook.name} + (${pages > 1} ? ' · page ' + ${page} + ' of ' + ${pages} : '')">Showing the 5 matches in John</p>
 
         <p class="hint" th:if="${total > 0 and !lxx}">The coloured English is the BSB's translation of each word.</p>
         <p class="hint" th:if="${total > 0 and lxx}">The coloured English matches each word's meaning. The LXX English isn't linked word by word, so this is a best guess.</p>
         <p class="muted" th:if="${total == 0 and range < maxRange}">None found. Try a larger “Within”, or fewer words.</p>
+        </div>
+
+        <div class="ws-main">
+        <p class="ws-summary" th:if="${filterBook}"
+           th:text="'Showing the ' + ${shownTotal} + (${shownTotal == 1} ? ' match' : ' matches') + ' in ' + ${filterBook.name} + (${pages > 1} ? ' · page ' + ${page} + ' of ' + ${pages} : '')">Showing the 5 matches in John</p>
 
         <ol class="ws-results">
             <li class="ws-passage" th:each="p : ${passages}" th:with="one=${#lists.size(p.verses) == 1}">
@@ -108,11 +118,13 @@
         </ol>
 
         <nav class="pager" th:if="${pages > 1}">
-            <a th:if="${page > 1}" th:href="@{/word-search(q=${query},range=${range},text=${textValue},page=${page - 1},book=${filterBook?.code})} + '#concordance'">‹ Previous</a>
+            <a th:if="${page > 1}" th:href="@{/word-search(q=${query},range=${range},text=${textValue},page=${page - 1},book=${filterBook?.code})} + '#concordance'">← Previous</a>
             <span th:unless="${page > 1}"></span>
-            <a th:if="${page < pages}" th:href="@{/word-search(q=${query},range=${range},text=${textValue},page=${page + 1},book=${filterBook?.code})} + '#concordance'">Next ›</a>
+            <a th:if="${page < pages}" th:href="@{/word-search(q=${query},range=${range},text=${textValue},page=${page + 1},book=${filterBook?.code})} + '#concordance'">Next →</a>
         </nav>
+        </div>
     </section>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script th:src="@{/charts.js}"></script>

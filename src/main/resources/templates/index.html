@@ -4,16 +4,30 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main>
-    <h1>Interlinear Bible</h1>
-    <p class="lead">Read any verse in English with the Hebrew or Greek beneath it. Click a Strong's number to see its meaning and every other place that word appears.</p>
+    <div class="margin">
+        <div class="lbl">Contents</div>
+        <nav class="m-nav" aria-label="Contents">
+            <a href="#old-testament">Old Testament</a>
+            <a href="#new-testament">New Testament</a>
+            <a href="/word-search">Word search</a>
+        </nav>
+    </div>
+    <div class="body">
+    <h1>The Books</h1>
+    <p class="lead">Read any verse in English with the Hebrew or Greek beneath it, word by word. Click a Strong's
+        number to see what a word means and every other place it appears.</p>
     <p class="error" th:if="${error}" th:text="${error}"></p>
 
-    <h2>Old Testament <span class="muted">(Hebrew)</span></h2>
-    <p class="canon-note">In the order of the Hebrew Bible.</p>
-    <div class="canon canon-ot" th:insert="~{:: divisions(${oldTestament})}"></div>
-
-    <h2>New Testament <span class="muted">(Greek)</span></h2>
-    <div class="canon canon-nt" th:insert="~{:: divisions(${newTestament})}"></div>
+    <section id="old-testament">
+        <h2 class="rule">Old Testament · Hebrew</h2>
+        <p class="canon-note">In the order of the Hebrew Bible.</p>
+        <div class="canon canon-ot" th:insert="~{:: divisions(${oldTestament})}"></div>
+    </section>
+    <section id="new-testament">
+        <h2 class="rule">New Testament · Greek</h2>
+        <div class="canon canon-nt" th:insert="~{:: divisions(${newTestament})}"></div>
+    </section>
+    </div>
 
     <th:block th:fragment="divisions(list)" th:remove="tag">
         <section class="division" th:each="d : ${list}">

@@ -7,7 +7,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - A private Java Bible study app, modelled on BibleHub's interlinear.
 - Built with Spring Boot 4.2, Java 17 (stay on 17), Thymeleaf templates and a SQLite database (`data/bible.db`).
 - It runs as a web app on 127.0.0.1 and is also packaged with jpackage as a Windows desktop app (tray icon, opens the browser).
-- **Name:** the GitHub repository is **Jot & Tittle** (`JotAndTittle`; GitHub names can't contain "&"), picked from ten suggested names. Inside the app it is still called "Bible Study" (page titles, header, desktop shortcut, `%LOCALAPPDATA%\Bible Study`); renaming it in the app was offered but not asked for.
+- **Name:** the GitHub repository is **Jot & Tittle** (`JotAndTittle`; GitHub names can't contain "&"), picked from ten suggested names. Since the Vellum redesign the header wordmark and the page titles say "Jot & Tittle" (as in the mockups the user approved); the desktop app, its shortcut and `%LOCALAPPDATA%\Bible Study` are still "Bible Study".
 - **Code:** https://github.com/emart870/JotAndTittle (public). See "Git" below.
 
 
@@ -17,7 +17,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
   - After a start, wait with a curl loop until the page answers before navigating.
   - Static CSS and JS are served at content-hash URLs, so after changing them, **restart the preview server** (`preview_stop`, then `preview_start`).
 - **Tests:** `.\mvnw.cmd -q test` (PowerShell), then read `target\surefire-reports\*.txt`.
-  - There are currently 19 test classes, all passing.
+  - There are currently 17 test classes (75 tests), all passing. `ColourPalettesTest` went with the dead `ColourPalettes.java`; an old report file of it may linger in `target\surefire-reports` until a `clean`.
   - `GrammarMeaningTest` includes a database-wide check that every grammar fact of every code gets highlighted words.
 - **Desktop reinstall** (also runs the tests):
   ```powershell
@@ -37,60 +37,44 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 
 ## Key files (recently changed)
 
+### The look: "Vellum" (applied to the whole app on 2026-12-10)
+
+- Chosen by the user on /test-showcase over three rounds (see below), in the **"Moved to the left"** layout (Claude picked it when the user said "implement this Vellum for the entire app" without choosing; it was the recommended option and answers their "empty space on the left" remark; switching to Centred means fixed column widths and `justify-content: center` on `main`).
+- **Every page** is a grid on `main`: a 112 px **margin column** (`.margin`: where you are and how to move on: `.m-label` small caps, `.m-big` 96 px chapter number, `.m-num` for a Strong's number, `.m-nav` links, `.m-group` with a `.lbl`), then the content (`.body`). The margin is sticky. Under 900 px it becomes a line across the top.
+- Type: Sitka Text for reading (17 px body, 21 px prose), Sitka Banner for the wordmark, `h1` (56 px, light) and the big numbers, Segoe UI Variable Small for labels (`.lbl`, `.rule`, `.kicker`: 11.5 px small caps, letter-spacing .16em). Only Windows fonts, so no internet needed.
+- No boxes: hairlines (`--rule`), and `.rule` = a small-caps label followed by a line ("THE GREEK OF VERSE 16 ————").
+- Colours (`:root` in `style.css`): bg `#14120f`, ink `#ece5d6`, ink2 `#a99f8c`, ink3 `#8a8070` (lightened from the mockup's `#776f60` so small labels pass 4.5:1), rule `#2a261f`, accent terracotta `#e0895a`, bars `#b9764f`.
+- **Grammar colours are now text colours and underlines, not fills** (the user's old rule "white text on coloured highlights" belonged to the jewel-tone fills, which Vellum replaced): pos `#8fa9cc`, tense `#79b3ac`, voice `#9cbc84`, mood/type `#bb9bcb`, person `#d9a35f`, case `#d97c6b`, number `#b8b96c`, gender `#d78fa8`, extra `#a89e8a`. Classes `.s-<slot>` set `--c`.
+- Header (`fragments :: header`): wordmark "Jot *&* Tittle", nav Read / Word search (the current one marked by a small script), an underlined search box; press **/** anywhere to type in it. Not sticky. The old ☰ menu is gone.
+- Footer: the same credits, small, lined up with the content column.
+
 ### Templates
 
-- **`templates/verse.html`:** the verse page.
-  - Contents: English text, then the **Hebrew Interlinear / Greek Interlinear** section, drawn with the **Reading line** layout (`layouts :: reading(words, book, lxx, ids)`), chosen by the user from the five on /test-showcase. It replaced the table.
-  - LXX view: one section titled "Greek Interlinear (LXX)", with an `h3` heading, English text and a reading line for *each* LXX verse (element ids `lxx<n>-word-<position>`).
-  - Holds the `interlinearHead(title)` fragment: the heading plus two switches, Search Multiple Words and Colour coding.
-  - The old block-style interlinear was **removed** at the user's request.
-- **`templates/grammar.html`:** the small pieces of the interlinear, and the old table (no longer shown anywhere).
-  - Fragment `grammarTable(words, book, lxx)`, plus `wordCell`, `pieceCell`, `tagLine` and `grammarCells`.
-  - The table was layout 1 on the old showcase; kept, unused.
-  - Its small pieces (`wordOriginal`, `wordStrongs`, `pieceOriginal`, `pieceStrongs`, `codeParts`, `meaningText`) are shared with `layouts.html`, so every layout shows the same information.
-  - Fragments call each other as `~{grammar :: …}`.
-- **`templates/test-showcase.html`** with **`web/TestShowcaseController.java`** and **`web/ColourPalettes.java`:** the **/test-showcase** page (renamed from /colours at the user's request; /colours redirects to it). **The user asked to keep this page**, and uses it from now on for trying out options.
-  - **Now:** the user asked to clear the page and show two sets of five designs, and **chose 1. Stepper and 4. Pick mode** (renamed "Search Multiple Words"); both are in the app, and marked "(chosen, now in the app)" on the showcase. The old "Now" cards are labelled "Before".
-    - **Picking the range** (`#range-pickers`): each card is a working `form.ws-form.rp-demo` with a `p.rp-readout` saying what it would search: Now (browser number box), 1. Stepper (`.rp-stepper`, − / + buttons that grey out at 0 and 20), 2. Slider (`.rp-slider`, `--pct` fill, label in words), 3. Quick choices (`.rp-pills`, 0 1 2 3 5 10 20), 4. Drop-down in words (`.rp-select`), 5. Plain number (`.rp-plain`, no arrows, "verses" inside). The stepper card uses the app's own `fragments :: rangeStepper`.
-    - **Tick boxes** (`#tick-boxes`): each card is a `div.pick-demo.pick-N[data-pick-scope]` around two `layouts :: readingLine` (first 9 words of John 3:16, Genesis 1:1): Now, 1. Gold box, 2. Number button (the number itself toggles), 3. Corner badge (+ in the word's corner), 4. Pick mode (a "Pick words" switch, then clicking a word picks it; a capture-phase click handler in the page), 5. Show on hover (boxes hidden until hover or until one is ticked). Styles: `.pick-1` … `.pick-5` in `style.css`. Design 4 is run by the app's own CSS and `grammar.js` (the scope gets `picking-words`).
-    - `grammar.js` keeps ticks in step only inside the closest `[data-pick-scope]` (the whole page on verse pages).
-  - **Earlier rounds (cleared from the page, code kept):** the old sections below are no longer on the page, but their Java, fragments and CSS remain (there was no git then, so nothing was deleted).
-  - **Interlinear layouts** (old first section): five layouts on John 3:16 and Genesis 1:1, picked with buttons: 1. Table (now), 2. Word on top, 3. Word cards, 4. Reading line, 5. Compact rows. They come from **`templates/layouts.html`** (fragments `stacked`, `cards`, `reading`, `compact`, sharing `partRows`). The user asked for these because Grammar and What it means outshine the Greek/Hebrew and English; the colours stay. The user chose **4. Reading line**, now on the verse pages; the showcase labels it "(now)" and opens on it, and its colour preview uses it too.
-  - Hover rings work in every layout: `grammar.js` rings within the closest `[data-pair]` block or table row.
-  - **Grammar colours** (old second section): it shows the colour sets side by side, with contrast numbers and the closest pair of colours in each set.
-  - It has a live preview on John 3:16 (sample words) and Genesis 1:1, and "See it as" colour-blind filters.
-  - "In use now" is read from the `--hl-*` variables in `style.css`.
-  - `body.keep-colours` keeps the colours visible even when the verse-page switch is off.
-- **`templates/chapter.html`:** previous/next chapter are fixed mid-screen triangle arrows (the `.verse-arrow` CSS).
-- **`templates/book.html`** with **`style.css`:** the chapter grid has 10 per row (5 under 560 px).
+- **`templates/verse.html`:** three columns (`main.verse-page`):
+  - Margin: book (link), chapter number (link to the chapter), ← previous / next → verse (short labels: "Verse 15", "2:25" across chapters, the full label across books), Whole chapter, and for the OT a "Text" group: Hebrew / Greek (LXX). The fixed triangle arrows are gone.
+  - Text: verses v−2..v+2 of the BSB as prose (`chapterVerses`, from `BibleController`), the current one lit with an accent number; then `interlinearHead(title)` (a `.rule` with the two switches Colour coding and Search Multiple Words at its end); then `layouts :: readingLine(words, book, lxx, ids, sel)`. LXX: per LXX verse its English as prose, its source, a rule "The Greek of Psalms 50:1 (LXX)" and its reading line (ids `lxx<n>-word-<position>`).
+  - Side (`.side`): "On this word" (`.note-word`, one `layouts :: wordNote` per word, only the selected one shown) and "Your notes on …" (`.notes`, a lined textarea). At 1660 px and wider they sit side by side, each sticky; narrower they stack in one sticky scrolling column; under 1180 px the side column goes under the verse.
+  - The stacked grammar list under the line, the ▲ back-up button and the scroll-and-flash are **gone**: clicking a word now shows its note beside the verse.
+- **`templates/layouts.html`:** `readingLine`, `pick`, `wordNote(w, book, lxx, ids, shown)` (word, transliteration, ‘gloss’, dictionary form, Strong's link with its count from the `counts` model map (LXX count on LXX pages), "In the LXX" Greek for a Hebrew word, then a `.wd-part[data-pair]` per piece or grammar part), `gram(g)` (meaning with `.m.s-<slot>[data-slot]` underlines, shown first by CSS `order`; the `dl.wd-props` list; the example) and `wordPick(lxx)`. The other old layouts (stacked, cards, compact) were removed.
+- **`templates/grammar.html`:** only `tagLine(t, aligned)` is left ("H7225 · LXX G746", used in a piece's header in the note); the old table and its pieces were removed.
+- **`templates/index.html`:** "The Books" as a printed table of contents: a `.rule` per testament, each division a row (name and subtitle, then its groups' books as plain text links; The Three / The Twelve in even columns behind a hairline). Margin: Contents links.
+- **`templates/book.html`:** kicker "Hebrew · 50 chapters", the name as `h1`, chapter numbers 10 per row (5 under 560 px) on hairlines. **`templates/chapter.html`:** margin like the verse page (← Chapter n / Chapter n →, All chapters); the chapter as one prose paragraph with accent verse numbers that open each verse (hovering one tints its verse).
+- **`templates/strongs.html`:** margin: "Greek/Hebrew lexicon", the number, links to Meaning / Other dictionaries / In the LXX / Where it's used. From 1400 px wide two columns (`.strongs-body`): the word and its dictionaries (`.lex-col`), and beside it `#concordance` (still replaced whole by `charts.js`). Narrower they stack.
+- **`templates/word-search.html`:** margin + form with underlined input; from 1400 px `#concordance` has two columns: `.ws-side` (the words, NT/LXX tabs, summary, chart) and `.ws-main` (results, pager).
+- **`templates/test-showcase.html`** with **`web/TestShowcaseController.java`:** the **/test-showcase** page (renamed from /colours; /colours redirects to it). **The user asked to keep this page**, and uses it for trying out options. It still shows the round-3 mockup (Centred / Moved to the left); it is self-contained and does not use `style.css`.
+  - **Round 1 (2026-12-10):** five redesigns of the whole app (1. Graphite, 2. Vellum, 3. Workbench, 4. Nocturne, 5. Index; in git history). **The user chose Vellum**.
+  - **Round 2:** five ideas for Vellum's empty right-hand side (where else the word is used, dictionary entry, the other language, usage by book, your notes; in git history). **The user chose "Your notes"**: saved as you type in localStorage `bibleStudy.notes.<book>.<ch>.<v>` (this browser only; backup not decided; an emptied note removes its key).
+  - **Round 3:** Centred vs Moved to the left; then the user asked for Vellum across the whole app.
 
 ### Styles and scripts
 
-- **`static/style.css`:**
-  - Root font size is 112.5% (18 px).
-  - `main` is at most 1180 px wide.
-  - Grammar colours are **Jewel tones**, chosen by the user:
-
-    | Slot | Colour |
-    |---|---|
-    | pos | `#0a47a5` |
-    | tense | `#007fad` |
-    | voice | `#028858` |
-    | mood (and Hebrew type) | `#7930a9` |
-    | person | `#b65f00` |
-    | case | `#a11122` |
-    | number | `#205c00` |
-    | gender | `#c7427a` |
-    | extra | `#4d5660` |
-
-  - `.hl-off body:not(.keep-colours) .hl` holds the rules for when colour coding is turned off.
-  - The switch (`.hl-switch`) is plain gold (`--accent`), with no rainbow.
+- **`static/style.css`:** rewritten for Vellum (about 600 lines, every colour a variable in `:root`). Pixel sizes (no 112.5% root any more). Colour coding off (`html.hl-off`): grammar text in ink and grey underlines.
 - **`static/grammar.js`:**
-  - Reading line: the Strong's numbers on the line are links (`a.rl-num`, inside `label.rl-pick` for the main number, which keeps `pointer-events: auto` though the label has none) to `/strongs/...`. A click anywhere else in a word's box (`.rl-word`), or Enter / Space on its `button.rl-go`, scrolls to its grammar and flashes it (`data-goto`).
-  - And back: the ▲ button in each word's grammar header (`button.stk-up[data-back-up]`, in `layouts :: stacked` when it has ids) scrolls up to the section's `.grammar-head` ("Greek Interlinear"), just below the sticky header (its real height, taller on phones), and flashes the word in the line (`.rl-word.flash`). The user first had "click anywhere in the grammar" and replaced it with this button. In Search Multiple Words mode, a click on the number picks the word instead (the capture handler cancels the link).
-  - Hover rings link a grammar piece to its words in "What it means" (same `data-slot`, same row).
-  - The persistent Colour coding switch uses localStorage key `bibleStudy.grammarColours = 'off'`.
-  - An inline script in the `fragments.html` head sets `html.hl-off` before the page draws.
+  - Selecting a word: a click on a `.rl-word` (not on its Strong's links), Enter / Space on its `button.rl-go`, or ← → (reversed for Hebrew) shows the note whose id is the button's `data-goto`, marks the word `.on`, and puts `#w=<id>` in the address (so Back and reload keep the word). On a narrow window it scrolls the note into view if it is out of sight.
+  - Your notes: load and save (debounced 400 ms) per verse.
+  - Hover rings link a grammar piece and its words in the meaning (same `data-slot` inside one `[data-pair]`).
+  - The persistent Colour coding switch uses localStorage key `bibleStudy.grammarColours = 'off'`; an inline script in the `fragments.html` head sets `html.hl-off` before the page draws.
+  - Search Multiple Words: unchanged (capture-phase click on `.picking-words .rl-word` ticks the hidden `.rl-check`; the bar at the foot).
 
 ### Java
 
@@ -114,18 +98,18 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - **`model/PassageFinder.java`**: the shortest windows that hold every word, within the range and inside one book; windows sharing verses are joined while the joined span still fits the range. Unit-tested in `PassageFinderTest`.
 - **`repo/WordSearchRepository.java`**: numbers verses in reading order (Bible: `verses` table order; LXX: English book order then Rahlfs word order, books of the Hebrew Bible only, each LXX book (JoshA, DanTh...) kept apart), cached on first use. `EnglishHighlight.htmlTerms` marks each word as `<b class="term term-i">`; colours `--term` in style.css.
 - javac 17.0.4 miscompiles a `record` declared inside a method of an inner class (VerifyError), so those records sit at class level.
-- **Header menu (☰)** in `fragments.html` (`details.site-menu`): Books, Word search. On narrow windows the search box moves under the title.
+- **Header**: Read and Word search links (the ☰ menu was replaced in the Vellum redesign). On narrow windows the search box moves under the title.
 - **Main search box**: two or more Strong's numbers redirect to the word search.
 - **Range stepper** (user's choice): `fragments :: rangeStepper(value, max)` (`span.rp-stepper`: − button, number input `name=range`, `.rp-unit` verse/verses, + button), run by **`static/stepper.js`** (clamps 0..max, greys out the ends). Used in `word-search.html` and in the verse-page bar.
-- **Search Multiple Words** (user's choice, pick mode): a switch `[data-pick-mode]` in `verse.html`'s `interlinearHead`, beside Colour coding (not remembered between pages; turned back on if the page comes back with words still picked). It puts `picking-words` on `<body>`; `grammar.js` then catches clicks on `.rl-word` (capture phase) and ticks the word's hidden `.rl-check` instead of going to its grammar. CSS `:is(.grammar-detail, .pick-4)` hides the boxes and makes picked words gold.
-- **Reading line tick boxes** (hidden on verse pages): `layouts :: pick` on each word's main Strong's number (Hebrew prefixes have no box, but are links like every number on the line); the word itself is a `button.rl-go` (data-goto). The bar `layouts :: wordPick(lxx)` (verse pages) is run by `grammar.js`. `layouts :: reading` = `readingLine` (the word line) + the grammar below it.
+- **Search Multiple Words** (user's choice, pick mode): a switch `[data-pick-mode]` in `verse.html`'s `interlinearHead`, beside Colour coding (not remembered between pages; turned back on if the page comes back with words still picked). It puts `picking-words` on `<body>`; `grammar.js` then catches clicks on `.rl-word` (capture phase) and ticks the word's hidden `.rl-check` instead of showing its note. The boxes are always hidden; every word gets a faint bar under it, a picked word an accent bar and a ✓.
+- **Reading line tick boxes** (hidden on verse pages): `layouts :: pick` on each word's main Strong's number (Hebrew prefixes have no box, but are links like every number on the line); the word itself is a `button.rl-go` (data-goto = its note's id). The bar `layouts :: wordPick(lxx)` (verse pages) is run by `grammar.js`.
 
 ## Open ideas the user raised but did not ask for yet
 
-- No pending requests. Everything is committed and pushed (latest: Strong's numbers on the line open their page; the ▲ button on each word's grammar goes back up).
+- **Next (the user's plan):** walk through the app page by page with the user and tweak the Vellum pages. Vellum across the app is **not yet committed**.
 - Possible follow-ups, only if the user asks:
-  - show the name "Jot & Tittle" in the app itself (header, page titles, desktop app name);
-  - a link to /test-showcase from somewhere in the app (the ☰ menu would be the place) (it is reachable only by typing the address);
+  - rename the desktop app itself (shortcut, install folder) to "Jot & Tittle";
+  - a link to /test-showcase from somewhere in the app (it is reachable only by typing the address);
   - Thayer's Greek lexicon (no licensed machine-readable copy was found).
 
 ## Git and GitHub

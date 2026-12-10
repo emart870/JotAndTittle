@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Home page, search box, book and chapter lists, and the interlinear verse page. */
@@ -106,15 +108,35 @@ public class BibleController {
         model.addAttribute("english", repo.verseText(b, chapter, verse).orElse(null));
         model.addAttribute("lxx", lxx);
         model.addAttribute("textParam", lxx ? "?text=lxx" : "");
+        // How often each word occurs (in the LXX for LXX words), for the note on the selected word
+        Map<String, Integer> counts = new HashMap<>();
         if (lxx) {
             List<BibleRepository.LxxVerse> lxxVerses = repo.lxxVerses(b, chapter, verse);
             model.addAttribute("lxxVerses", lxxVerses);
+            for (BibleRepository.LxxVerse v : lxxVerses) {
+                count(v.words(), counts, true);
+            }
         } else {
-            model.addAttribute("words", repo.words(b, chapter, verse));
+            List<BibleRepository.Word> words = repo.words(b, chapter, verse);
+            model.addAttribute("words", words);
+            count(words, counts, false);
+            // The verses around it, in English, read as one passage above the interlinear
+            model.addAttribute("chapterVerses", repo.chapter(b, chapter).stream()
+                    .filter(v -> Math.abs(v.verse() - verse) <= 2).toList());
         }
+        model.addAttribute("counts", counts);
         model.addAttribute("prev", repo.previousVerse(b, chapter, verse).orElse(null));
         model.addAttribute("next", repo.nextVerse(b, chapter, verse).orElse(null));
         return "verse";
+    }
+
+    private void count(List<BibleRepository.Word> words, Map<String, Integer> counts, boolean lxx) {
+        for (BibleRepository.Word w : words) {
+            if (w.main() != null) {
+                counts.computeIfAbsent(w.main().display(), k -> lxx
+                        ? repo.lxxOccurrenceCount(w.main().strongs()) : repo.occurrenceCount(w.main().strongs()));
+            }
+        }
     }
 
     private static Book findBook(String text) {
