@@ -14,8 +14,8 @@ import java.util.stream.Collectors;
  * and the Writings (Sifrei Emet, "Books of Truth", in the order of its acronym: Iyov, Mishlei, Tehillim; the Megilloth, in the order of the festivals they are read at;
  * Historical Books), with the Latter Prophets as the Three and the Twelve.
  *
- * <p>The New Testament goes Gospels, Acts, the Pauline letters (to the saints, then to fellow workers), the General
- * Letters (Hebrews, "the word of exhortation" of Hebrews 13:22; James, Peter and John, the "pillars" of
+ * <p>The New Testament goes Gospels, Acts, the Pauline Epistles (to the saints, then to fellow workers), the General
+ * Epistles (Hebrews, "the word of exhortation" of Hebrews 13:22; James, Peter and John, the "pillars" of
  * Galatians 2:9; Jude, the brother of James) and Revelation.
  */
 public final class BookGroups {
@@ -70,13 +70,13 @@ public final class BookGroups {
                     group(null, null, "Mat", "Mrk", "Luk", "Jhn")),
             division("History", null,
                     group(null, null, "Act")),
-            division("Pauline Letters", null,
-                    group("Letters To The Saints", null, "Rom", "1Co 2Co", "Gal", "Eph", "Php", "Col", "1Th 2Th"),
-                    group("Letters To Fellow Workers", null, "1Ti 2Ti", "Tit", "Phm")),
-            division("General Letters", null,
-                    group("Letter Of The Exhorter", null, "Heb"),
-                    group("Letters Of The Pillars", null, "Jas", "1Pe 2Pe", "1Jn 2Jn 3Jn"),
-                    group("Letter Of The Brother", null, "Jud")),
+            division("Pauline Epistles", null,
+                    group("Epistles To The Saints", null, "Rom", "1Co 2Co", "Gal", "Eph", "Php", "Col", "1Th 2Th"),
+                    group("Epistles To Fellow Workers", null, "1Ti 2Ti", "Tit", "Phm")),
+            division("General Epistles", null,
+                    group("Epistle Of The Exhorter", null, "Heb"),
+                    group("Epistles Of The Pillars", null, "Jas", "1Pe 2Pe", "1Jn 2Jn 3Jn"),
+                    group("Epistle Of The Brother", null, "Jud")),
             division("Prophecy", null,
                     group(null, null, "Rev")));
 
@@ -89,6 +89,33 @@ public final class BookGroups {
 
     public static List<Division> newTestament() {
         return NEW_TESTAMENT;
+    }
+
+    /** Every book's place on the home page: the Hebrew Bible's order for the Old Testament (Genesis 0, Ruth 34...). */
+    private static final Map<Integer, Integer> HOME_ORDER = homeOrder();
+
+    private static Map<Integer, Integer> homeOrder() {
+        Map<Integer, Integer> order = new java.util.HashMap<>();
+        for (List<Division> testament : List.of(OLD_TESTAMENT, NEW_TESTAMENT)) {
+            for (Division d : testament) {
+                for (Group g : d.groups()) {
+                    for (Entry e : g.entries()) {
+                        for (Book b : e.books()) {
+                            order.put(b.id(), order.size());
+                        }
+                    }
+                }
+            }
+        }
+        return Map.copyOf(order);
+    }
+
+    /**
+     * Sorts books (or things about books) into the order of the home page, so a chart's "Biblical Order" follows
+     * the Hebrew Bible for the Old Testament, as the home page does.
+     */
+    public static <T> List<T> inHomeOrder(List<T> items, Function<T, Book> book) {
+        return items.stream().sorted(java.util.Comparator.comparingInt(t -> HOME_ORDER.get(book.apply(t).id()))).toList();
     }
 
     private static Division division(String title, String subtitle, Group... groups) {

@@ -6,18 +6,15 @@
 <main class="home">
     <div class="margin"></div>   <!-- empty (user's request), kept so the page lines up with every other page -->
     <div class="body">
-    <h1>The Books</h1>
-    <p class="lead">Read any verse in English with the Hebrew or Greek beneath it, word by word. Click a Strong's
-        number to see what a word means and every other place it appears.</p>
+    <h1>The Holy Book</h1>
     <p class="error" th:if="${error}" th:text="${error}"></p>
 
     <section id="old-testament">
-        <h2 class="rule">Old Testament · Hebrew</h2>
-        <p class="canon-note">In the order of the Hebrew Bible.</p>
+        <h2 class="rule">Old Testament</h2>
         <div class="canon canon-ot" th:insert="~{:: divisions(${oldTestament})}"></div>
     </section>
     <section id="new-testament">
-        <h2 class="rule">New Testament · Greek</h2>
+        <h2 class="rule">New Testament</h2>
         <div class="canon canon-nt" th:insert="~{:: divisions(${newTestament})}"></div>
     </section>
     </div>

@@ -9,11 +9,10 @@
         <nav class="m-nav"><a href="/">← All books</a></nav>
     </div>
     <div class="body">
-        <p class="kicker" th:text="${chapterCount} + (${chapterCount == 1} ? ' chapter' : ' chapters')">50 chapters</p>
         <h1 th:text="${book.name}">Genesis</h1>
         <div class="reading-cols">
             <!-- The chapters (user's pick: "Grouped", round 2 on /test-showcase, without its index): a row per chapter
-                 like a tracklist (number, how it begins, verses), in groups of ten whose titles stay in view -->
+                 like a tracklist (number, how it begins; no counts, user's request), in groups of ten whose titles stay in view -->
             <div class="chapter-groups">
                 <section th:each="g : ${groups}" th:attr="aria-labelledby='g-' + ${g.first}">
                     <h2 th:id="'g-' + ${g.first}" th:text="'Chapters ' + ${g.label}">Chapters 1–10</h2>
@@ -22,7 +21,6 @@
                             <a class="chapter-row" th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}">
                                 <span class="cr-num" th:text="${c.number}">1</span>
                                 <span class="cr-text" th:text="${c.opening}">In the beginning God created the heavens and the earth.</span>
-                                <span class="cr-len" th:text="${c.verses} + (${c.verses == 1} ? ' verse' : ' verses')">31 verses</span>
                             </a>
                         </li>
                     </ol>

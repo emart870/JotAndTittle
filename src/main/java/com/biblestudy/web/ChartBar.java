@@ -1,6 +1,7 @@
 package com.biblestudy.web;
 
 import com.biblestudy.model.Book;
+import com.biblestudy.model.BookGroups;
 import com.biblestudy.repo.BibleRepository;
 import com.biblestudy.repo.WordSearchRepository;
 
@@ -12,7 +13,7 @@ import java.util.Map;
 
 /**
  * One bar of the occurrence charts on a Strong's page (a book, or a chapter of the chosen book), or of the word
- * search's chart of matches per book.
+ * search's chart of matches per book. Books come in the home page's order (the Hebrew Bible's, for the Old Testament).
  *
  * <p>Each bar can show two measures, switched on the page: how many times the word occurs ({@code count}), and
  * what share that is of all the words there ({@code percent}, e.g. 7 of Matthew's 18,346 Greek words is 0.04%).
@@ -35,7 +36,7 @@ public record ChartBar(String label, String url, boolean active, int count, int 
         int maxCount = counts.stream().mapToInt(BibleRepository.BookCount::count).max().orElse(1);
         double maxPct = counts.stream().mapToDouble(c -> percent(c.count(), words.get(c.book().id()))).max().orElse(1);
         List<ChartBar> out = new ArrayList<>();
-        for (BibleRepository.BookCount c : counts) {
+        for (BibleRepository.BookCount c : BookGroups.inHomeOrder(counts, BibleRepository.BookCount::book)) {
             boolean active = selected != null && selected.id() == c.book().id();
             int total = words.getOrDefault(c.book().id(), 0);
             double pct = percent(c.count(), total);
@@ -57,7 +58,7 @@ public record ChartBar(String label, String url, boolean active, int count, int 
                                   java.util.function.Function<Book, String> url) {
         int maxCount = counts.stream().mapToInt(WordSearchRepository.BookMatches::matches).max().orElse(1);
         List<ChartBar> out = new ArrayList<>();
-        for (WordSearchRepository.BookMatches c : counts) {
+        for (WordSearchRepository.BookMatches c : BookGroups.inHomeOrder(counts, WordSearchRepository.BookMatches::book)) {
             boolean active = selected != null && selected.id() == c.book().id();
             String tip = c.book().name() + ": " + (c.matches() == 1 ? "1 match" : String.format(Locale.US, "%,d matches", c.matches()))
                     + " · " + (active ? "click to show all books" : "click to list only its matches");

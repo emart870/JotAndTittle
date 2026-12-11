@@ -67,8 +67,8 @@
                 <span class="chart-title">By book <span class="muted" th:text="'(' + ${#lists.size(bookBars)} + (${#lists.size(bookBars) == 1} ? ' book)' : ' books)')">(12 books)</span></span>
                 <span class="chart-controls">
                     <span class="seg" role="group" aria-label="Order of the bars">
-                        <button type="button" data-sort="bible" aria-pressed="true">Bible order</button>
-                        <button type="button" data-sort="count" aria-pressed="false">Most first</button>
+                        <button type="button" data-sort="bible" aria-pressed="true">Biblical Order</button>
+                        <button type="button" data-sort="count" aria-pressed="false">Descending Order</button>
                     </span>
                     <a class="chart-reset" th:if="${filterBook}" th:href="${allBooksUrl}" data-chart-link>Show all books</a>
                 </span>

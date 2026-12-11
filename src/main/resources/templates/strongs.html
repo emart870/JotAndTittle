@@ -7,19 +7,12 @@
     <div class="margin">
         <div class="lbl" th:text="${hebrew} ? 'Hebrew lexicon' : 'Greek lexicon'">Greek lexicon</div>
         <div class="m-num" th:text="${display}">G26</div>
-        <nav class="m-nav" aria-label="On this page">
-            <a href="#meaning">Meaning</a>
-            <a href="#more-lexicons" th:unless="${#lists.isEmpty(moreLexicons)}">Other dictionaries</a>
-            <a href="#lxx" th:if="${lxxTotal > 0 or !#lists.isEmpty(lxxTranslations)}">In the LXX</a>
-            <a href="#concordance">Where it’s used</a>
-        </nav>
     </div>
     <div class="body strongs-body">
     <div class="lex-col">
     <section class="lexicon" id="meaning" th:if="${main}">
         <header class="lex-head">
-            <h1><span class="strongs-num" th:text="${display}">G26</span>
-                <span class="lemma" th:lang="${hebrew} ? 'he' : 'grc'" th:dir="${hebrew} ? 'rtl' : null" th:text="${main.lemma}">ἀγάπη</span></h1>
+            <h1 th:attr="aria-label=${display} + ' ' + ${main.lemma}"><span class="lemma" th:lang="${hebrew} ? 'he' : 'grc'" th:dir="${hebrew} ? 'rtl' : null" th:text="${main.lemma}">ἀγάπη</span></h1>
             <p class="lex-line">
                 <span class="translit" th:text="${main.translit}">agapē</span>
                 <span class="lex-gloss" th:if="${main.gloss}" th:text="${main.gloss}">love</span>
@@ -76,20 +69,17 @@
 
         <figure class="chart book-chart" data-metric-key="bibleStudy.chartMetric" th:unless="${#lists.isEmpty(bookBars)}">
             <figcaption class="chart-head">
-                <span class="chart-title">By book <span class="muted" th:text="'(' + ${#lists.size(bookBars)} + (${#lists.size(bookBars) == 1} ? ' book)' : ' books)')">(12 books)</span></span>
                 <span class="chart-controls">
                     <span class="seg" role="group" aria-label="What the bars show">
                         <button type="button" data-metric="count" aria-pressed="true">Word Count</button>
-                        <button type="button" data-metric="pct" aria-pressed="false">% of words</button>
+                        <button type="button" data-metric="pct" aria-pressed="false">Frequency</button>
                     </span>
                     <span class="seg" role="group" aria-label="Order of the bars">
-                        <button type="button" data-sort="bible" aria-pressed="true">Bible order</button>
-                        <button type="button" data-sort="count" aria-pressed="false">Most first</button>
+                        <button type="button" data-sort="bible" aria-pressed="true">Biblical Order</button>
+                        <button type="button" data-sort="count" aria-pressed="false">Descending Order</button>
                     </span>
                 </span>
             </figcaption>
-            <p class="hint"><span th:text="'“% of words” is the share of all the ' + (${hebrew} ? 'Hebrew' : 'Greek') + ' words in the book or chapter.'">“% of words” is the share of all the Greek words in the book.</span>
-                Click a book to see it chapter by chapter.</p>
             <ol class="bars" th:classappend="${filterBook != null} ? 'filtered'">
                 <li th:each="b, st : ${bookBars}" th:classappend="${b.active} ? 'active'"
                     th:attr="data-order=${st.index},data-count=${b.count},data-pct=${b.pctWidth}">
@@ -109,7 +99,7 @@
                 <span class="chart-controls">
                     <span class="seg" role="group" aria-label="What the chapter bars show">
                         <button type="button" data-metric="count" aria-pressed="true">Word Count</button>
-                        <button type="button" data-metric="pct" aria-pressed="false">% of words</button>
+                        <button type="button" data-metric="pct" aria-pressed="false">Frequency</button>
                     </span>
                     <a class="chart-reset" th:href="@{/strongs/{n}(n=${display},text=${textValue})}" data-chart-link>Show all books</a>
                 </span>
@@ -135,7 +125,6 @@
 
         <p class="list-count" id="occurrence-list"
            th:text="${verseCount} + (${verseCount == 1} ? ' verse' : ' verses') + (${filterBook} ? ' in ' + ${filterBook.name} + (${filterChapter} ? ' ' + ${filterChapter} : '') : '') + (${pages > 1} ? ' · page ' + ${page} + ' of ' + ${pages} : '')"></p>
-        <p class="hint" th:if="${!lxx}">The English in bold is the BSB's translation of this word (from the BSB's own word-by-word tables).</p>
         <p class="hint" th:if="${lxx}">Bold marks the English words that match this word's meaning. The LXX English isn't linked word by word, so this is a best guess.</p>
 
         <ol class="occurrences">

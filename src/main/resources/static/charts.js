@@ -1,6 +1,6 @@
 // The bar charts on a Strong's page and on the word search, in the section #concordance: on a Strong's page each
-// chart's own switch between its two measures ("Word Count" / "% of words"; the word search's chart has only its
-// count, and no data-metric-key), Bible order or most first for the books (all remembered),
+// chart's own switch between its two measures ("Word Count" / "Frequency"; the word search's chart has only its
+// count, and no data-metric-key), Biblical Order or Descending Order for the books (all remembered),
 // and clicking a book or chapter updates the charts and the verse list in place, without reloading the page.
 (function () {
     var SORT = 'bibleStudy.chartSort';

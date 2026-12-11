@@ -3,14 +3,17 @@
 <head th:replace="~{fragments :: head(${ref.label})}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<!-- A verse, word by word, in three columns: the margin (the book and chapter, the verses before and after, and for
+<!-- A verse, word by word, in three columns: the margin (the book, then chapter:verse, the verses before and after, and for
      the Old Testament the Hebrew or the LXX's Greek); the text (the English of the verses around it, then the verse
      word by word); and beside it the note on the selected word and your own notes on the verse. -->
 <main class="verse-page" th:attr="data-verse=${book.code + '.' + chapter + '.' + verse}">
     <div class="margin">
         <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">John</a>
-        <a class="m-big" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}"
-           th:title="${book.name} + ' ' + ${chapter}">3</a>
+        <!-- "3:16" (user's request): the chapter number opens the whole chapter -->
+        <div class="m-big m-ref" th:style="'--n:' + ${#strings.length('' + chapter + verse)}"><a
+                th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}"
+                th:title="${book.name} + ' ' + ${chapter} + ', the whole chapter'">3</a><span class="m-sep">:</span><span
+                th:text="${verse}">16</span></div>
         <nav class="m-nav" aria-label="Previous and next verse">
             <a th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev" th:title="${prev.label}"
                th:text="'← ' + (${prev.book != book} ? ${prev.label} : (${prev.chapter != chapter} ? ${prev.chapter} + ':' + ${prev.verse} : 'Verse ' + ${prev.verse}))">← Verse 15</a>
@@ -63,16 +66,19 @@
             </th:block>
         </th:block>
 
-        <p class="hint reading-hint">Click a word to see its grammar beside the verse, or use the ← → keys. Click a
-            Strong's number to see what the word means and everywhere it appears. Turn on <strong>Search Multiple
-            Words</strong>, then click words to find the verses where they appear together.</p>
-        <p class="hint" th:if="${lxx}">The Septuagint (LXX) is the ancient Greek translation of the Old Testament, often
+        <p class="hint reading-hint" th:if="${lxx}">The Septuagint (LXX) is the ancient Greek translation of the Old Testament, often
             quoted in the New Testament. Its verse numbers sometimes differ from English Bibles.</p>
     </div>
 
     <div class="side">
         <aside class="note-word" aria-label="On this word">
-            <div class="lbl">On this word</div>
+            <!-- The Color Coding switch (user's request: here, by the grammar it colours), remembered on this computer -->
+            <div class="note-head">
+                <div class="lbl">On this word</div>
+                <button type="button" class="hl-toggle" role="switch" aria-checked="true" data-hl-toggle>
+                    <span class="hl-switch" aria-hidden="true"></span> Color Coding
+                </button>
+            </div>
             <th:block th:unless="${lxx}" th:each="w, ws : ${words}">
                 <article th:replace="~{layouts :: wordNote(${w}, ${book}, false, 'word', ${ws.first})}"></article>
             </th:block>
@@ -108,15 +114,11 @@
 <script th:src="@{/grammar.js}" defer></script>
 <script th:src="@{/stepper.js}" defer></script>
 
-<!-- The line that opens the interlinear ("THE GREEK OF VERSE 16 ———") with two switches at its end (grammar.js):
-     Colour coding, remembered on this computer; and Search Multiple Words, which makes clicking a word pick it for
-     the word search instead of showing its note. -->
+<!-- The line that opens the interlinear ("THE GREEK OF VERSE 16 ———") with a switch at its end (grammar.js):
+     Search Multiple Words, which makes clicking a word pick it for the word search instead of showing its note. -->
 <th:block th:if="${false}"><div th:fragment="interlinearHead(title)" class="rule grammar-head">
     <span th:text="${title}">The Greek of verse 16</span>
     <span class="grammar-switches">
-        <button type="button" class="hl-toggle" role="switch" aria-checked="true" data-hl-toggle>
-            <span class="hl-switch" aria-hidden="true"></span> Colour coding
-        </button>
         <button type="button" class="hl-toggle" role="switch" aria-checked="false" data-pick-mode>
             <span class="hl-switch" aria-hidden="true"></span> Search Multiple Words
         </button>

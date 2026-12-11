@@ -79,7 +79,6 @@ public class BibleController {
         Book b = findBook(book);
         List<ChapterSummary> chapters = repo.chapterSummaries(b);
         model.addAttribute("book", b);
-        model.addAttribute("chapterCount", chapters.size());
         model.addAttribute("groups", ChapterSummary.inTens(chapters));
         model.addAttribute("topWords", WordCounts.top(repo.bookText(b), BOOK_WORDS));
         return "book";

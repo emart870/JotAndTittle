@@ -10,7 +10,7 @@
             x.classList.toggle('linked', on);
         });
     }
-    // The "Colour coding" switch: turning it off is remembered, so other verses open without colours until it is
+    // The "Color Coding" switch (beside "On this word"): turning it off is remembered, so other verses open without colours until it is
     // turned back on. The class on <html> is also set by a script in the page head, before anything is drawn.
     var KEY = 'bibleStudy.grammarColours';
     function show() {

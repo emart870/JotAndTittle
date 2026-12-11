@@ -22,6 +22,15 @@ class BookGroupsTest {
     }
 
     @Test
+    void chartsSortBooksInTheHomePagesOrder() {
+        List<Book> english = List.of(Books.find("Rev").orElseThrow(), Books.find("Rut").orElseThrow(),
+                Books.find("2Ch").orElseThrow(), Books.find("Psa").orElseThrow(), Books.find("Isa").orElseThrow(),
+                Books.find("Gen").orElseThrow());
+        assertThat(BookGroups.inHomeOrder(english, b -> b).stream().map(Book::code).toList())
+                .containsExactly("Gen", "Isa", "Psa", "Rut", "2Ch", "Rev");
+    }
+
+    @Test
     void hebrewOrder() {
         assertThat(codes(BookGroups.oldTestament())).startsWith("Gen", "Exo", "Lev", "Num", "Deu", "Jos", "Jdg", "1Sa")
                 .endsWith("Dan", "Ezr", "Neh", "1Ch", "2Ch");
@@ -34,7 +43,7 @@ class BookGroupsTest {
     @Test
     void lettersToFellowWorkersAreApart() {
         BookGroups.Division paul = BookGroups.newTestament().get(2);
-        assertThat(paul.groups()).extracting(BookGroups.Group::title).containsExactly("Letters To The Saints", "Letters To Fellow Workers");
+        assertThat(paul.groups()).extracting(BookGroups.Group::title).containsExactly("Epistles To The Saints", "Epistles To Fellow Workers");
         assertThat(paul.groups().get(1).entries()).extracting(BookGroups.Entry::layout)
                 .containsExactly(BookGroups.Layout.LINE, BookGroups.Layout.BOOK, BookGroups.Layout.BOOK);
         assertThat(paul.groups().get(1).entries().get(0).books()).extracting(Book::code).containsExactly("1Ti", "2Ti");
@@ -43,7 +52,7 @@ class BookGroupsTest {
     @Test
     void subsectionsAndTheTwelve() {
         assertThat(BookGroups.newTestament().get(3).groups()).extracting(BookGroups.Group::title)
-                .containsExactly("Letter Of The Exhorter", "Letters Of The Pillars", "Letter Of The Brother");
+                .containsExactly("Epistle Of The Exhorter", "Epistles Of The Pillars", "Epistle Of The Brother");
         List<BookGroups.Entry> latter = BookGroups.oldTestament().get(1).groups().get(1).entries();
         assertThat(latter).extracting(BookGroups.Entry::label).containsExactly("The Three", "The Twelve");
         assertThat(latter.get(0).books()).extracting(Book::code).containsExactly("Isa", "Jer", "Ezk");

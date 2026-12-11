@@ -81,10 +81,11 @@ h3 { font: 400 20px/1.3 var(--display); margin: 0 0 10px; }
 .brand { font: 23px/1 var(--display); letter-spacing: 0.005em; color: var(--ink); white-space: nowrap; }
 .brand em { color: var(--acc); }
 .brand:hover { text-decoration: none; }
-.site-nav { display: flex; gap: 28px; font: 13.5px/1 var(--sans); }
-.site-nav a { color: var(--ink2); }
-.site-nav a:hover { color: var(--ink); text-decoration: none; }
-.site-nav a[aria-current="page"] { color: var(--ink); }
+/* Study and Search in the wordmark's face and size (user's pick "Book face", 2026-12-11); the page you are on in terracotta */
+.site-nav { display: flex; gap: 30px; font: 23px/1 var(--display); letter-spacing: 0.005em; }
+.site-nav a { padding: 8px 0; color: var(--ink); }
+.site-nav a:hover { color: var(--acc); text-decoration: none; }
+.site-nav a[aria-current="page"] { color: var(--acc); }
 .search {
     margin-left: auto; display: flex; align-items: center; gap: 10px; width: 340px; padding: 4px 0;
     color: var(--ink3); border-bottom: 1px solid var(--rule-2);
@@ -119,11 +120,21 @@ main {
 }
 .margin { position: sticky; top: 32px; align-self: start; min-width: 0; }
 .body { min-width: 0; max-width: 1180px; }
-.m-label { display: block; font: 500 12px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink3); }
-a.m-label:hover { color: var(--ink); text-decoration: none; }
+/* The book name over a hairline (user's pick "Title over a line", 2026-12-11), the chapter (and verse) below */
+.m-label {
+    display: block; padding-bottom: 12px; border-bottom: 1px solid var(--rule-2);
+    font: 500 26px/1.1 var(--display); color: var(--ink); text-wrap: balance;
+}
+a.m-label:hover { color: var(--acc); text-decoration: none; }
+.m-label + .m-big { margin-top: 14px; }
 .m-big { display: block; margin: 8px 0 22px -4px; font: 300 96px/0.9 var(--display); letter-spacing: -0.02em; color: var(--ink); }
 a.m-big:hover { color: var(--acc); text-decoration: none; }
 .m-num { display: block; margin: 8px 0 22px; font: 300 36px/1 var(--display); color: var(--ink); white-space: nowrap; }
+/* "3:16" on a verse page, made smaller as it gets longer so "119:176" still fits the column (--n: its digits) */
+.m-ref { font-size: min(96px, calc(118px / (var(--n) * 0.5 + 0.28))); white-space: nowrap; }
+.m-ref a { color: var(--ink); }
+.m-ref a:hover { color: var(--acc); text-decoration: none; }
+.m-ref .m-sep { margin: 0 0.02em; color: var(--ink3); }
 .m-nav { display: grid; gap: 7px; font: 13px/1.35 var(--sans); }
 .m-nav a { color: var(--ink2); }
 .m-nav a:hover { color: var(--acc); text-decoration: none; }
@@ -138,6 +149,9 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
     .margin:empty { display: none; }
     .m-big { margin: 0; font-size: 56px; }
     .m-num { margin: 0; }
+    .m-label { padding-bottom: 0; border-bottom: 0; }
+    .m-label + .m-big { margin-top: 0; }
+    .m-ref { font-size: 56px; }
     .m-nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     .m-group { margin: 0; display: flex; align-items: baseline; gap: 12px; }
     .m-group .lbl { margin: 0; }
@@ -159,7 +173,6 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 /* ---------- home: the books ---------- */
 
 .canon { margin-bottom: 72px; }
-.canon-note { margin: -16px 0 24px; font-style: italic; color: var(--ink2); }
 /* Each division is a row: its name, then each group's title with its books running across beneath it */
 .division {
     display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px 36px;
@@ -179,8 +192,8 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .canon-ot .division:nth-child(3) { --dc: var(--g-voice); }    /* the Writings */
 .canon-nt .division:nth-child(1) { --dc: var(--g-pos); }      /* the Gospels */
 .canon-nt .division:nth-child(2) { --dc: var(--g-tense); }    /* History */
-.canon-nt .division:nth-child(3) { --dc: var(--g-mood); }     /* Pauline Letters */
-.canon-nt .division:nth-child(4) { --dc: var(--g-gender); }   /* General Letters */
+.canon-nt .division:nth-child(3) { --dc: var(--g-mood); }     /* Pauline Epistles */
+.canon-nt .division:nth-child(4) { --dc: var(--g-gender); }   /* General Epistles */
 .canon-nt .division:nth-child(5) { --dc: var(--g-number); }   /* Prophecy */
 .division h3 > span:first-child::before {
     content: ""; display: inline-block; width: 10px; height: 10px; margin: 0 10px 2px 0; border-radius: 2px; background: var(--dc);
@@ -246,7 +259,7 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 }
 .chapter-groups ol { list-style: none; margin: 0; padding: 0; }
 .chapter-row {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 18px; align-items: baseline;
+    display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; align-items: baseline;
     padding: 12px 14px 12px 0; border-bottom: 1px solid var(--rule); border-radius: 6px; color: var(--ink);
     transition: background-color 0.15s;
 }
@@ -254,9 +267,8 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .cr-num { text-align: right; font: 300 23px/1 var(--display); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
 .chapter-row:hover .cr-num { color: var(--acc); }
 .cr-text { font: 17.5px/1.45 var(--serif); text-wrap: pretty; }
-.cr-len { font: 12.5px/1.3 var(--sans); color: var(--ink3); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 @media (max-width: 460px) {
-    .chapter-row { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding-right: 8px; }
+    .chapter-row { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding-right: 8px; }
     .cr-num { font-size: 20px; }
     .cr-text { font-size: 16.5px; }
 }
@@ -328,7 +340,9 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .verse-page > .text { grid-column: 3; grid-row: 1; min-width: 0; }
 .verse-page .prose, .verse-page .hint { max-width: none; }
 
-/* The line that opens the interlinear, with its two switches at its end */
+/* The line that opens the interlinear, with its switch at its end; the Color Coding switch, by "On this word" */
+.note-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin: 0 0 14px; }
+.note-head .lbl { margin: 0; }
 .grammar-head { flex-wrap: wrap; }
 .grammar-head::after { order: 1; }
 .grammar-switches { order: 2; display: inline-flex; gap: 18px; }
@@ -543,7 +557,6 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .strongs-body { display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 0 72px; align-items: start; max-width: none; }
 @media (max-width: 1399px) { .strongs-body { grid-template-columns: minmax(0, 760px); } .strongs-body .concordance { margin-top: 72px; } }
 .lex-head h1 { margin: 0; }
-.strongs-num { display: block; margin-bottom: 6px; font: 600 13px/1.4 var(--sans); letter-spacing: 0.06em; color: var(--acc); }
 .lexicon .lemma { display: block; font-size: 56px; font-weight: normal; line-height: 1.15; }
 .lexicon .lemma:lang(grc) { font-family: var(--greek-font); }
 .lexicon .lemma:lang(he) { font-family: var(--hebrew-font); text-align: left; }
@@ -630,15 +643,16 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .chart-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 4px; }
 .chart-title { font: 500 11.5px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink3); }
 .chart-title .muted { color: var(--ink3); letter-spacing: 0.08em; }
-.chart-controls { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px 22px; }
+.chart-controls { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
 .chart .hint { margin: 2px 0 14px; font-size: 12.5px; color: var(--ink3); }
-.seg { display: inline-flex; gap: 14px; }
+/* Each switch in its own box, the chosen word filled in (user's pick "Two boxes", 2026-12-11) */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--rule-2); border-radius: 8px; }
 .seg button {
-    padding: 0 0 3px; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
+    padding: 8px 12px; border: 0; border-radius: 5px; background: none; cursor: pointer;
     font: 12.5px/1.4 var(--sans); color: var(--ink3);
 }
 .seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--acc); }
+.seg button[aria-pressed="true"] { color: var(--ink); background: var(--surface-2); }
 .chart-reset { font: 12.5px var(--sans); }
 
 /* Which measure the bars show: each chart has its own switch, which sets .metric-pct on that chart */
