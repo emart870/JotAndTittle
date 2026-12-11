@@ -1,235 +1,162 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!-- The test showcase (/test-showcase): five ways to set out the names of the books on the home page, picked in the
-     margin (kept in the address as #a to #e). The same groups as the home page, in the app's own style; the styles for
-     the five options are on this page, so nothing here changes the rest of the app. Built by TestShowcaseController. -->
+<!-- The test showcase (/test-showcase): five ways to set out the Three and the Twelve, picked in the margin (kept in
+     the address as #1 to #5). The home page's Old Testament, from index.html's own fragments and style.css, with this
+     page's additions below, so nothing here changes the rest of the app. Built by TestShowcaseController. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <style>
-/* Shared by the five options */
-.sc-books .bk-list { list-style: none; margin: 0; padding: 0; }
-.sc-books .bk { color: var(--ink); text-decoration: none; }
-.sc-books .bk-key, .sc-books .bk-lead, .sc-books .bk-ch, .sc-books .joined { display: none; }
-.sc-books .bk-name { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-books a.bk:hover .bk-name, .sc-books a.bk-name:hover { color: var(--acc); }
-.sc-books .bk-item { min-width: 0; }
-.sc-books .bk-label { grid-column: 1 / -1; margin-top: 6px; font: italic 15px var(--serif); color: var(--ink3); }
-.sc-books .bk-label:first-child { margin-top: 0; }
-.sc-about { max-width: 640px; margin: 0 0 40px; padding: 16px 20px; border-left: 2px solid var(--acc); background: var(--surface); }
-.sc-about h2 { margin: 0 0 6px; font: 500 20px/1.3 var(--display); }
-.sc-about p { margin: 0; font-size: 16px; color: var(--ink2); }
-.sc-about p + p { margin-top: 8px; font: 13.5px/1.5 var(--sans); }
-.sc-about b { color: var(--ink); font-weight: 600; }
-.sc-books:not([data-opt="a"]) .sc-about[data-for="a"], .sc-books:not([data-opt="b"]) .sc-about[data-for="b"],
-.sc-books:not([data-opt="c"]) .sc-about[data-for="c"], .sc-books:not([data-opt="d"]) .sc-about[data-for="d"],
-.sc-books:not([data-opt="e"]) .sc-about[data-for="e"] { display: none; }
+/* ---------- the showcase's controls and notes ---------- */
 .sc-opts button { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--ink2); cursor: pointer; }
 .sc-opts button:hover { color: var(--acc); }
 .sc-opts button[aria-pressed="true"] { color: var(--ink); }
 .sc-opts button[aria-pressed="true"]::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px -12px; border-radius: 50%; background: var(--acc); }
+.sc-about { max-width: 640px; margin: 0 0 44px; padding: 14px 18px; border-left: 2px solid var(--acc); background: var(--surface); }
+.sc-about h2 { margin: 0 0 6px; font: 500 19px/1.3 var(--display); }
+.sc-about p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+.sc-about p + p { margin-top: 8px; font: 13px/1.5 var(--sans); }
+.sc-about b { color: var(--ink); font-weight: 600; }
+.sc-books:not([data-o="1"]) [data-for="1"], .sc-books:not([data-o="2"]) [data-for="2"],
+.sc-books:not([data-o="3"]) [data-for="3"], .sc-books:not([data-o="4"]) [data-for="4"],
+.sc-books:not([data-o="5"]) [data-for="5"] { display: none; }
 
-/* Each section has a colour (used by the key tiles) */
-.canon-ot .division:nth-child(1) { --dc: var(--g-person); }
-.canon-ot .division:nth-child(2) { --dc: var(--g-case); }
-.canon-ot .division:nth-child(3) { --dc: var(--g-voice); }
-.canon-nt .division:nth-child(1) { --dc: var(--g-pos); }
-.canon-nt .division:nth-child(2) { --dc: var(--g-tense); }
-.canon-nt .division:nth-child(3) { --dc: var(--g-mood); }
-.canon-nt .division:nth-child(4) { --dc: var(--g-gender); }
-.canon-nt .division:nth-child(5) { --dc: var(--g-number); }
-
-/* A · Even columns: four columns of the same width, the same on every row of the page */
-[data-opt="a"] .bk-list, [data-opt="b"] .bk-list {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 168px)); gap: 10px 28px;
+/* Options 2, 3 and 5 put a set in a panel only as wide as its tiles: --n columns (the Three 3, the Twelve 4) of the
+   page's --book-cols, plus 12 px each side; inside, the books take --n columns of the page's width */
+.bundle { --n: 3; }
+.bundle:has(.bundle-books > li:nth-child(4)) { --n: 4; }
+@media (max-width: 720px) { .bundle, .bundle:has(.bundle-books > li:nth-child(4)) { --n: 3; } }
+@media (max-width: 460px) { .bundle, .bundle:has(.bundle-books > li:nth-child(4)) { --n: 2; } }
+:is([data-o="2"], [data-o="3"]) .bundle, [data-o="5"] .bundle-books {
+    width: calc((100% + 10px) * var(--n) / var(--book-cols) + 14px); max-width: calc(100% + 24px); box-sizing: border-box;
 }
-[data-opt="a"] .bk { display: block; }
+[data-o="5"] .bundle-books { width: calc((100% - 14px) * var(--n) / var(--book-cols) + 14px); }
+:is([data-o="2"], [data-o="3"], [data-o="5"]) .bundle-books { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 
-/* B · Numbered books together: "Samuel 1 2" in the same even columns */
-[data-opt="b"] .bk-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 20px; }
-[data-opt="b"] .split { display: none; }
-[data-opt="b"] .joined { display: block; }
-[data-opt="b"] .bk { display: block; }
-[data-opt="b"] .bk-pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.bk-pair .bk-name { color: var(--ink); }
-.bk-nums { display: flex; flex: none; gap: 3px; }
-.bk-chip {
-    display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
-    border: 1px solid var(--rule-2); border-radius: 11px;
-    font: 600 12px/1 var(--sans); font-variant-numeric: lining-nums; color: var(--ink2);
-    transition: border-color 0.15s, color 0.15s;
+/* ---------- 1 · Hairline: a small-capital label with a line running on to the right ---------- */
+[data-o="1"] .bundle-label {
+    display: flex; align-items: center; gap: 12px;
+    font: 600 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2);
 }
-.bk-chip:hover { border-color: var(--acc); color: var(--acc); text-decoration: none; }
+[data-o="1"] .bundle-label::after { content: ""; flex: 1; height: 1px; background: var(--rule-2); }
+[data-o="1"] .bundle { gap: 10px; }
+[data-o="1"] .book-list > li.own-line + li.own-line { margin-top: 10px; }
 
-/* C · Contents list: one name a line, its chapters at the right, three columns */
-[data-opt="c"] .bk-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 44px; }
-[data-opt="c"] .bk-label { margin: 10px 0 2px; }
-[data-opt="c"] .bk-label:first-child { margin-top: 0; }
-[data-opt="c"] .bk { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; }
-[data-opt="c"] .bk-name { flex: none; max-width: 80%; font-size: 17px; }
-[data-opt="c"] .bk-lead { display: block; flex: 1; min-width: 12px; border-bottom: 1px dotted var(--rule-2); transform: translateY(-5px); }
-[data-opt="c"] .bk-ch { display: block; font: 13px var(--sans); font-variant-numeric: lining-nums tabular-nums; color: var(--ink3); }
-[data-opt="c"] .bk-ch-word { display: none; }
-[data-opt="c"] a.bk:hover .bk-lead { border-bottom-color: var(--acc); }
-
-/* D · Tiles: every book a card of the same size */
-[data-opt="d"] .bk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-[data-opt="d"] .bk {
-    display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 100%; min-height: 68px;
-    padding: 11px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface);
-    transition: border-color 0.15s, background-color 0.15s;
+/* ---------- 2 · Tinted panel: each set on a soft panel in the section's colour ---------- */
+/* The panel reaches 12 px past the tiles on each side, so the tiles stay in the page's columns */
+[data-o="2"] .bundle {
+    gap: 10px; margin: 0 -12px; padding: 12px;
+    border-radius: 12px; background: color-mix(in srgb, var(--dc) 8%, transparent);
 }
-[data-opt="d"] .bk:hover { border-color: var(--acc); background: var(--surface-2); }
-[data-opt="d"] .bk:hover .bk-name { color: var(--ink); }
-[data-opt="d"] .bk-name { font-size: 16.5px; }
-[data-opt="d"] .bk-ch { display: block; font: 12px var(--sans); color: var(--ink3); }
+[data-o="2"] .bundle-label { font: 600 13px/1.3 var(--sans); color: color-mix(in srgb, var(--dc) 75%, white); }
+[data-o="2"] .book-list > li.own-line + li.own-line { margin-top: 6px; }
 
-/* E · Key tiles: small squares with a short name, coloured by section */
-[data-opt="e"] .bk-list { display: grid; grid-template-columns: repeat(auto-fill, 92px); gap: 8px; }
-[data-opt="e"] .bk {
-    position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 1;
-    padding: 9px 10px; border: 1px solid var(--rule-2); border-top: 3px solid var(--dc); border-radius: 6px;
-    background: var(--surface); transition: background-color 0.15s, border-color 0.15s;
+/* ---------- 3 · Outline: a thin frame in the section's colour, the label set into its top edge ---------- */
+[data-o="3"] .bundle {
+    position: relative; margin: 10px -12px 0; padding: 18px 11px 11px;
+    border: 1px solid color-mix(in srgb, var(--dc) 45%, transparent); border-radius: 12px;
 }
-[data-opt="e"] .bk:hover { background: var(--surface-2); border-color: var(--dc); }
-[data-opt="e"] .bk-key { display: flex; align-items: flex-start; gap: 1px; margin-bottom: auto; padding-top: 10px; font: 25px/1 var(--display); color: var(--ink); }
-[data-opt="e"] .bk-num { font: 600 12px/1 var(--sans); color: var(--ink2); padding-top: 2px; }
-[data-opt="e"] .bk-name { font: 11px/1.25 var(--sans); color: var(--ink2); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-[data-opt="e"] .bk:hover .bk-name { color: var(--ink); }
-[data-opt="e"] .bk-ch { display: block; position: absolute; top: 7px; right: 9px; font: 11px var(--sans); font-variant-numeric: lining-nums; color: var(--ink3); }
-[data-opt="e"] .bk-ch-word { display: none; }
-[data-opt="e"] .division h3 > span:first-child::before {
-    content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 2px; background: var(--dc);
+[data-o="3"] .bundle-label {
+    position: absolute; top: -0.75em; left: 10px; padding: 0 8px; background: var(--bg);
+    font: 600 12.5px/1.5 var(--sans); color: var(--ink2);
 }
+[data-o="3"] .book-list > li.own-line + li.own-line { margin-top: 18px; }
 
-/* A phone: two columns for A and B, one for the contents list */
+/* ---------- 4 · Side label: the name in the empty first column, the books in the columns beside it ---------- */
+[data-o="4"] .bundle {
+    grid-template-columns: repeat(var(--book-cols), minmax(0, 1fr)); gap: 10px; align-items: start;
+}
+[data-o="4"] .bundle-label {
+    grid-column: 1; align-self: stretch; padding: 8px 0 0 12px; border-left: 2px solid var(--dc);
+    font: 500 18px/1.25 var(--display); color: var(--ink);
+}
+[data-o="4"] .bundle-books { grid-column: 2 / -1; grid-template-columns: subgrid; }
+[data-o="4"] .book-list > li.own-line + li.own-line { margin-top: 10px; }
 @media (max-width: 720px) {
-    [data-opt="a"] .bk-list, [data-opt="b"] .bk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    [data-opt="b"] .bk-name { font-size: 16px; }
-    [data-opt="c"] .bk-list { grid-template-columns: minmax(0, 1fr); }
+    [data-o="4"] .bundle { grid-template-columns: minmax(0, 1fr); }
+    [data-o="4"] .bundle-label { grid-column: 1; padding: 2px 0 2px 10px; font-size: 16px; }
+    [data-o="4"] .bundle-books { grid-column: 1; grid-template-columns: repeat(var(--book-cols), minmax(0, 1fr)); }
 }
+
+/* ---------- 5 · Tab: the label is a tab on top of a panel holding the set ---------- */
+[data-o="5"] .bundle { gap: 0; margin: 0 -12px; justify-items: start; }
+[data-o="5"] .bundle-label {
+    padding: 6px 14px 5px; border-radius: 10px 10px 0 0;
+    background: color-mix(in srgb, var(--dc) 16%, transparent);
+    font: 600 12.5px/1.3 var(--sans); color: color-mix(in srgb, var(--dc) 70%, white);
+}
+[data-o="5"] .bundle-books {
+    justify-self: stretch; padding: 12px; border-radius: 0 12px 12px 12px;
+    background: color-mix(in srgb, var(--dc) 7%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc) 16%, transparent);
+}
+[data-o="5"] .book-list > li.own-line + li.own-line { margin-top: 12px; }
 </style>
-<main class="sc-books" data-opt="a">
+<main class="home sc-books" data-o="1">
     <div class="margin">
-        <div class="lbl">Book names</div>
+        <div class="lbl">The Three, the Twelve</div>
         <nav class="m-nav sc-opts" aria-label="Options">
-            <button type="button" data-opt="a" aria-pressed="true">A · Even columns</button>
-            <button type="button" data-opt="b" aria-pressed="false">B · Joined</button>
-            <button type="button" data-opt="c" aria-pressed="false">C · Contents list</button>
-            <button type="button" data-opt="d" aria-pressed="false">D · Tiles</button>
-            <button type="button" data-opt="e" aria-pressed="false">E · Key tiles</button>
+            <button type="button" data-opt="1" aria-pressed="true">1 · Hairline</button>
+            <button type="button" data-opt="2" aria-pressed="false">2 · Tinted panel</button>
+            <button type="button" data-opt="3" aria-pressed="false">3 · Outline</button>
+            <button type="button" data-opt="4" aria-pressed="false">4 · Side label</button>
+            <button type="button" data-opt="5" aria-pressed="false">5 · Tab</button>
         </nav>
     </div>
     <div class="body">
     <h1>The Books</h1>
 
-    <div class="sc-about" data-for="a">
-        <h2>A · Even columns</h2>
-        <p>Four columns of the same width, the same on every row of the page, so each name starts directly under the
-            name above it. Pairs like 1 and 2 Samuel simply take the next two places.</p>
-        <p><b>Pros:</b> calm and easy to scan; closest to today's look. <b>Cons:</b> columns are as wide as the
-            longest name, so short names leave gaps.</p>
+    <div class="sc-about" data-for="1">
+        <h2>1 · Hairline</h2>
+        <p>“The Three” and “The Twelve” as small capitals with a fine line running on to the right, a step below the
+            group title above them.</p>
+        <p><b>Pros:</b> quiet; clear order of titles (group, then set). <b>Cons:</b> the sets are marked only by their
+            labels.</p>
     </div>
-    <div class="sc-about" data-for="b">
-        <h2>B · Numbered books joined</h2>
-        <p>The same even columns, but books with a number share one place: “Samuel” with a small button for 1 and 2.
-            Clicking the name opens the first.</p>
-        <p><b>Pros:</b> fewer, shorter names; pairs read as pairs (Corinthians, Thessalonians, John's letters).
-            <b>Cons:</b> the number buttons are small targets; “John 1 2 3” sits below the Gospel of John.</p>
+    <div class="sc-about" data-for="2">
+        <h2>2 · Tinted panel</h2>
+        <p>Each set sits on a soft panel in the Prophets' colour, its name at the top in that colour.</p>
+        <p><b>Pros:</b> you see at once which books belong together. <b>Cons:</b> adds a new shape to the page.</p>
     </div>
-    <div class="sc-about" data-for="c">
-        <h2>C · Contents list</h2>
-        <p>Like the contents page of a book: one name to a line, with its number of chapters at the right, in
-            columns.</p>
-        <p><b>Pros:</b> perfectly even; shows how long each book is at a glance. <b>Cons:</b> taller, so the page
-            gets longer and needs more scrolling.</p>
+    <div class="sc-about" data-for="3">
+        <h2>3 · Outline</h2>
+        <p>A thin frame in the Prophets' colour around each set, with its name set into the top edge.</p>
+        <p><b>Pros:</b> groups clearly but stays light. <b>Cons:</b> frames around tiles can feel boxed-in.</p>
     </div>
-    <div class="sc-about" data-for="d">
-        <h2>D · Tiles</h2>
-        <p>Every book is a card of the same size, with its number of chapters beneath the name.</p>
-        <p><b>Pros:</b> big, clear things to click; tidy whatever the name's length. <b>Cons:</b> busier, more boxes
-            on a page that is quiet today.</p>
+    <div class="sc-about" data-for="4">
+        <h2>4 · Side label</h2>
+        <p>The name sits in the first column, which the sets leave empty, and the books in the columns beside it.
+            On a phone the name goes above.</p>
+        <p><b>Pros:</b> uses the empty space; reads like a list with headings. <b>Cons:</b> these tiles move one
+            column to the right of the books above.</p>
     </div>
-    <div class="sc-about" data-for="e">
-        <h2>E · Key tiles</h2>
-        <p>Small square keys with a short name (Gen, Exod, 1 Sam), coloured by section, like a periodic table. The
-            full name is beneath, the chapters in the corner.</p>
-        <p><b>Pros:</b> the most compact; a strong look you remember. <b>Cons:</b> short names take learning; the
-            full names are small.</p>
+    <div class="sc-about" data-for="5">
+        <h2>5 · Tab</h2>
+        <p>The name is a tab on top of a soft panel holding the set, like a folder.</p>
+        <p><b>Pros:</b> the strongest grouping; familiar. <b>Cons:</b> the heaviest look of the five.</p>
     </div>
 
-    <section>
+    <section id="old-testament">
         <h2 class="rule">Old Testament · Hebrew</h2>
         <p class="canon-note">In the order of the Hebrew Bible.</p>
-        <div class="canon canon-ot" th:insert="~{:: divisions(${oldTestament})}"></div>
-    </section>
-    <section>
-        <h2 class="rule">New Testament · Greek</h2>
-        <div class="canon canon-nt" th:insert="~{:: divisions(${newTestament})}"></div>
+        <div class="canon canon-ot" th:insert="~{index :: divisions(${oldTestament})}"></div>
     </section>
     </div>
-
-    <th:block th:if="${false}">
-        <th:block th:fragment="divisions(list)">
-            <section class="division" th:each="d : ${list}">
-                <h3><span th:text="${d.title}">The Law</span>
-                    <span class="division-sub" th:if="${d.subtitle}" th:text="${d.subtitle}">Torah</span></h3>
-                <div class="division-body">
-                <div class="book-group" th:each="g : ${d.groups}">
-                    <h4 th:if="${g.title}"><th:block th:text="${g.title}">Former Prophets</th:block>
-                        <span class="group-note" th:if="${g.note}" th:text="'(' + ${g.note} + ')'">(Megilloth)</span></h4>
-                    <ol class="bk-list">
-                        <th:block th:each="e : ${g.entries}">
-                            <li class="bk-item" th:if="${e.single}"><a th:replace="~{:: bk(${e.books[0]})}"></a></li>
-                            <th:block th:if="${e.line}">
-                                <li class="bk-item split" th:each="b : ${e.books}"><a th:replace="~{:: bk(${b})}"></a></li>
-                                <li class="bk-item joined" th:with="first = ${e.books[0]}">
-                                    <span class="bk bk-pair">
-                                        <a class="bk-name" th:href="@{/book/{c}(c=${first.code})}"
-                                           th:text="${first.name.substring(2)}">Samuel</a>
-                                        <span class="bk-nums"><a class="bk-chip" th:each="b : ${e.books}"
-                                            th:href="@{/book/{c}(c=${b.code})}" th:attr="aria-label=${b.name},title=${b.name}"
-                                            th:text="${b.name.substring(0, 1)}">1</a></span>
-                                    </span>
-                                </li>
-                            </th:block>
-                            <th:block th:if="${e.grid}">
-                                <li class="bk-label" th:text="${e.label}">The Twelve</li>
-                                <li class="bk-item" th:each="b : ${e.books}"><a th:replace="~{:: bk(${b})}"></a></li>
-                            </th:block>
-                        </th:block>
-                    </ol>
-                </div>
-                </div>
-            </section>
-        </th:block>
-
-        <!-- One book: everything the five options need; each shows only some of it -->
-        <a th:fragment="bk(b)" class="bk" th:href="@{/book/{c}(c=${b.code})}"
-           th:title="${b.name + ' · ' + chapters[b.code] + (chapters[b.code] == 1 ? ' chapter' : ' chapters')}">
-            <span class="bk-key" aria-hidden="true"><span class="bk-num" th:if="${b.name.matches('[0-9] .*')}"
-                th:text="${b.name.substring(0, 1)}">1</span><span class="bk-abbr" th:text="${shortNames[b.code]}">Gen</span></span>
-            <span class="bk-name" th:text="${b.name}">Genesis</span>
-            <span class="bk-lead" aria-hidden="true"></span>
-            <span class="bk-ch"><span th:text="${chapters[b.code]}">50</span><span class="bk-ch-word"
-                th:text="${chapters[b.code] == 1 ? ' chapter' : ' chapters'}"> chapters</span></span>
-        </a>
-    </th:block>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script>
-    // Picking an option: the margin's buttons set main[data-opt], kept in the address (#a to #e)
+    // Picking an option: the margin's buttons set main[data-o], kept in the address (#1 to #5)
     (function () {
         var main = document.querySelector('.sc-books'), buttons = document.querySelectorAll('.sc-opts button');
         function pick(opt, keep) {
-            if (!/^[a-e]$/.test(opt)) opt = 'a';
-            main.dataset.opt = opt;
+            if (!/^[1-5]$/.test(opt)) opt = '1';
+            main.dataset.o = opt;
             buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.opt === opt)); });
             if (keep) history.replaceState(null, '', '#' + opt);
         }
         buttons.forEach(function (b) { b.addEventListener('click', function () { pick(b.dataset.opt, true); }); });
-        pick(location.hash.slice(1), false);
         addEventListener('hashchange', function () { pick(location.hash.slice(1), false); });
+        pick(location.hash.slice(1), false);
     })();
 </script>
 </body>

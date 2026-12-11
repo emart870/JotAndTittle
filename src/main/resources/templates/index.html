@@ -39,15 +39,14 @@
                     <span class="group-note" th:if="${g.note}" th:text="'(' + ${g.note} + ')'">(Megilloth)</span></h4>
                 <ol class="book-list">
                     <li th:each="e : ${g.entries}" th:class="${e.single} ? null : 'own-line'">
-                        <a class="book-tile" th:if="${e.single}" th:with="b = ${e.books[0]}"
-                           th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">Genesis</a>
+                        <th:block th:if="${e.single}"><a th:replace="~{index :: tile(${e.books[0]})}"></a></th:block>
                         <ul class="line-books" th:if="${e.line}">
-                            <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">1 Corinthians</a></li>
+                            <li th:each="b : ${e.books}"><a th:replace="~{index :: tile(${b})}"></a></li>
                         </ul>
                         <div class="bundle grid" th:if="${e.grid}">
                             <span class="bundle-label" th:text="${e.label}">The Twelve</span>
                             <ul class="bundle-books">
-                                <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">Hosea</a></li>
+                                <li th:each="b : ${e.books}"><a th:replace="~{index :: tile(${b})}"></a></li>
                             </ul>
                         </div>
                     </li>
@@ -55,6 +54,16 @@
             </div>
             </div>
         </section>
+    </th:block>
+
+    <!-- One book's tile: its name (a numbered book's number joined to it by a no-break space, so it never splits),
+         and under it, at the right, its name in Hebrew or Greek (how to say it on hover; screen readers skip it). -->
+    <th:block th:if="${false}">
+        <a th:fragment="tile(b)" class="book-tile" th:with="t = ${titles[b.code]}" th:href="@{/book/{c}(c=${b.code})}">
+            <span class="bt-name" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">Genesis</span>
+            <span class="bt-own" aria-hidden="true" th:attr="lang=${t.lang},dir=${t.hebrew ? 'rtl' : 'ltr'},title=${t.translit}"
+                  th:text="${t.text}">בראשית</span>
+        </a>
     </th:block>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

@@ -3,6 +3,7 @@ package com.biblestudy.web;
 import com.biblestudy.model.Book;
 import com.biblestudy.model.Books;
 import com.biblestudy.model.BookGroups;
+import com.biblestudy.model.BookTitles;
 import com.biblestudy.repo.BibleRepository;
 import com.biblestudy.repo.NotesStore;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,7 @@ public class BibleController {
     public String home(Model model) {
         model.addAttribute("oldTestament", BookGroups.oldTestament());
         model.addAttribute("newTestament", BookGroups.newTestament());
+        model.addAttribute("titles", BookTitles.byCode());   // each book's name in Hebrew or Greek, on its tile
         return "index";
     }
 

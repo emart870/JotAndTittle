@@ -168,8 +168,10 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .division h3 { margin: 0; font-size: 22px; }
 .division-sub { display: block; font: italic 15px var(--serif); color: var(--ink3); }
 .division-body { display: grid; gap: 22px; min-width: 0; }
-.book-group h4 { margin: 4px 0 10px; font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3); }
-.group-note { margin-left: 4px; text-transform: none; letter-spacing: 0; font-style: italic; }
+/* A group's title ("Former Prophets"): a bar in its section's colour, then the title in plain bold type */
+.book-group h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 600 14px/1.3 var(--sans); color: var(--ink); }
+.book-group h4::before { content: ""; flex: none; width: 3px; height: 16px; border-radius: 2px; background: var(--dc); }
+.group-note { font-weight: 400; font-style: italic; color: var(--ink3); }
 /* Each section has a colour: the strip along the top of its tiles, and the square by its name */
 .canon-ot .division:nth-child(1) { --dc: var(--g-person); }   /* the Law */
 .canon-ot .division:nth-child(2) { --dc: var(--g-case); }     /* the Prophets */
@@ -184,29 +186,53 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 }
 /* The books are tiles of one size in five even columns, the same columns all down the page. Books shown together
    (1 and 2 Samuel; 1, 2 and 3 John) have a row of their own; the Three are a row of three, and the Twelve four across
-   in three rows. A numbered book's number stays with its name (a no-break space, index.html). */
-.home { --book-cols: 5; }
+   in three rows, each set in a frame (below). A numbered book's number stays with its name (a no-break space, index.html). */
+.home { --book-cols: 5; padding-bottom: 48px; }
+/* No extra space after the last section (Prophecy): just the page's own, then the footer */
+.home .body > section:last-child .canon { margin-bottom: 0; }
+.home .body > section:last-child .division:last-child { padding-bottom: 0; }
 .book-list, .line-books, .bundle-books {
     list-style: none; padding: 0; margin: 0;
     display: grid; grid-template-columns: repeat(var(--book-cols), minmax(0, 1fr)); gap: 10px;
 }
 .book-list > li.own-line { grid-column: 1 / -1; }
-.bundle { display: grid; gap: 8px; }
-.bundle-label { font: italic 15px var(--serif); color: var(--ink3); }
-.bundle.grid .bundle-books > li:nth-child(4n + 1) { grid-column-start: 1; }   /* four across */
+/* The Three and the Twelve: a thin frame in the section's colour around each set, its name set into the top edge.
+   The frame is only as wide as its tiles (--n columns: the Three 3, the Twelve 4) and reaches 12 px past them on
+   each side, so the tiles stay in the page's columns. */
+.bundle {
+    --n: 3; position: relative; display: grid; box-sizing: border-box;
+    width: calc((100% + 10px) * var(--n) / var(--book-cols) + 14px); max-width: calc(100% + 24px);
+    margin: 10px -12px 0; padding: 18px 11px 11px;
+    border: 1px solid color-mix(in srgb, var(--dc) 45%, transparent); border-radius: 12px;
+}
+.bundle:has(.bundle-books > li:nth-child(4)) { --n: 4; }
+.bundle-label {
+    position: absolute; top: -0.75em; left: 10px; padding: 0 8px; background: var(--bg);
+    font: 600 12.5px/1.5 var(--sans); color: var(--ink2);
+}
+.bundle.grid .bundle-books { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.book-list > li.own-line:has(> .bundle) + li.own-line:has(> .bundle) { margin-top: 18px; }
 .book-tile {
-    display: flex; align-items: center; height: 100%; min-height: 60px; padding: 9px 12px;
+    display: grid; align-content: center; gap: 5px; height: 100%; min-height: 74px; padding: 9px 12px;
     border: 1px solid var(--rule-2); border-top: 3px solid var(--dc); border-radius: 7px; background: var(--surface);
     font-size: 16.5px; line-height: 1.25; color: var(--ink); text-wrap: balance;
     transition: background-color 0.15s, border-color 0.15s;
 }
 .book-tile:hover { background: var(--surface-2); border-color: var(--dc); text-decoration: none; }
+/* The book's name in Hebrew or Greek, under its English name at the right */
+.bt-own { justify-self: end; max-width: 100%; color: var(--ink2); text-wrap: balance; text-align: right; }
+.bt-own:lang(he) { font: 20px/1.15 var(--hebrew-font); }
+.bt-own:lang(grc) { font: 14px/1.25 var(--greek-font); }   /* only the two Thessalonians wrap at 1280 px */
+.book-tile:hover .bt-own { color: var(--ink); }
 @media (max-width: 1100px) { .division { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
     .home { --book-cols: 3; }
-    .bundle.grid .bundle-books > li:nth-child(4n + 1) { grid-column-start: auto; }
+    .bundle, .bundle:has(.bundle-books > li:nth-child(4)) { --n: 3; }
 }
-@media (max-width: 460px) { .home { --book-cols: 2; } }
+@media (max-width: 460px) {
+    .home { --book-cols: 2; }
+    .bundle, .bundle:has(.bundle-books > li:nth-child(4)) { --n: 2; }
+}
 
 /* ---------- a book: its chapters ---------- */
 
