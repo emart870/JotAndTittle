@@ -38,10 +38,28 @@ if (-not $jpackage) {
     }
 }
 if (-not $jpackage) {
-    $jpackage = Get-ChildItem 'C:\Program Files\Eclipse Adoptium\jdk-*\bin\jpackage.exe' -ErrorAction SilentlyContinue |
+    # The "java" on the PATH is often a stand-in (Oracle's installer puts one in Common Files\Oracle\Java\javapath,
+    # with no jpackage beside it). Java itself knows where it is installed: ask it for java.home.
+    $props = cmd /c "java -XshowSettings:properties -version 2>&1"
+    $line = $props | Where-Object { $_ -match '^\s*java\.home = (.+)$' } | Select-Object -First 1
+    if ($line -and $line -match '^\s*java\.home = (.+)$') {
+        $candidate = Join-Path $Matches[1].Trim() 'bin\jpackage.exe'
+        if (Test-Path $candidate) { $jpackage = $candidate }
+    }
+}
+if (-not $jpackage) {
+    # The usual install folders of the common JDKs (Oracle, Eclipse Adoptium, Microsoft, Azul Zulu, Amazon Corretto)
+    $jpackage = Get-ChildItem 'C:\Program Files\Java\jdk*\bin\jpackage.exe',
+            'C:\Program Files\Eclipse Adoptium\jdk-*\bin\jpackage.exe',
+            'C:\Program Files\Microsoft\jdk-*\bin\jpackage.exe',
+            'C:\Program Files\Zulu\zulu-*\bin\jpackage.exe',
+            'C:\Program Files\Amazon Corretto\jdk*\bin\jpackage.exe' -ErrorAction SilentlyContinue |
         Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
-if (-not $jpackage) { throw 'jpackage was not found. It comes with the JDK (version 14 or later).' }
+if (-not $jpackage) {
+    throw ('jpackage was not found. It comes with the JDK (version 14 or later). If a JDK is installed, point ' +
+        'JAVA_HOME at its folder, e.g. $env:JAVA_HOME = ''C:\Program Files\Java\jdk-27'', and run this again.')
+}
 Write-Host "Using $jpackage"
 
 # ---- 1. build

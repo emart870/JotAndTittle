@@ -29,6 +29,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
   - The desktop app keeps its own data copy in `%LOCALAPPDATA%\Bible Study\data`, which `build-desktop.ps1` copies only the first time.
   - New raw files are downloaded on start by `SourceFiles.downloadMissing`, or you can copy them in by hand.
 - **A fresh copy from GitHub** has no `data` folder (it is never committed). `BibleImporter` now creates it before opening the database (SQLite makes the file but not its folder; a friend's first `.\mvnw.cmd spring-boot:run` failed with `SQLITE_CANTOPEN` on 2026-12-10). Read `bible.home` as a String: injected as a `Path`, Spring reads "." as the classpath (`target/classes`). Checked on a copy with no `data`: download, build in 43 s, pages served.
+- **`build-desktop.ps1` finds jpackage** on the PATH, in `JAVA_HOME`, beside `java`, through `java -XshowSettings:properties` (`java.home`; Oracle's installer puts a stand-in `java` in `Common Files\Oracle\Java\javapath` with no jpackage beside it, which stopped a friend's build on 2026-12-10), then in the usual folders of Oracle, Adoptium, Microsoft, Zulu and Corretto JDKs.
 - **Schema rebuilds:** bump `SCHEMA_VERSION` in `BibleImporter.java` (now **"14"**). On the next start, the database is rebuilt from `data/raw` (about 30 s or more).
 - **Editing gotchas:**
   - Python heredoc edits should assert `count == 1`.

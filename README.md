@@ -77,7 +77,7 @@ Things to try: search for `John 3:16`, `Gen 1:1`, `Psalm 23`, `1 Cor 13:4`, or a
 | `src/main/java/com/biblestudy/model/Books.java` | The 66 books and parsing of references like "1 cor 13:4" |
 | `src/main/java/com/biblestudy/model/BookGroups.java` | How the home page groups the books (Hebrew Bible order; New Testament sections) |
 | `src/main/java/com/biblestudy/DesktopMode.java` | The double-click app: tray icon, opening the browser, data folder |
-| `build-desktop.ps1`, `packaging/icon.ico` | Builds and installs the desktop app with `jpackage` |
+| `build-desktop.ps1`, `packaging/icon.ico` | Builds and installs the desktop app with `jpackage` (part of any JDK 14 or later; the script finds it through `JAVA_HOME`, the `java` command or the usual JDK folders) |
 | `src/main/resources/templates/` | HTML pages (Thymeleaf) |
 | `src/main/resources/static/style.css` | Styling: the "Vellum" look, every colour a variable at the top |
 | `src/main/resources/static/grammar.js` | The verse page: selecting a word, your notes, Colour coding, Search Multiple Words, the rings between grammar and meaning |
