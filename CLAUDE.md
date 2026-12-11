@@ -1,7 +1,7 @@
 # Jot & Tittle (Bible Study App)
 
 A private Java Bible study app modelled on BibleHub's interlinear: Spring Boot 4.2, **Java 17 (stay on 17)**,
-Thymeleaf, SQLite. It runs on 127.0.0.1 and as a Windows desktop app. Work happens on `main`.
+Thymeleaf, SQLite. It runs on 127.0.0.1 and as a Windows desktop app named "Jot & Tittle". Work happens on `main`.
 
 `HANDOFF.md` holds the detailed history, every file and every past decision; `README.md` lists the features and
 data sources. Read them before larger work. This file holds the rules that apply every time.
@@ -95,5 +95,6 @@ For every other change:
 2. Check in the browser preview (`bible-study-app-dev-8081`) at 1280 px and at phone width: no cut-off text, no
    sideways scrolling, no console errors. Restart the preview after CSS, JS or Java changes; the CSS is served at
    a content-hash URL.
-3. Reinstall the desktop app (stop "Bible Study", run `build-desktop.ps1`, start it, wait for http://127.0.0.1:8080).
+3. Reinstall the desktop app (stop "Jot & Tittle", run `build-desktop.ps1`, start it, wait for http://127.0.0.1:8080),
+   in the user's Terminal panel (`run_in_terminal`), so `%LOCALAPPDATA%` changes are the real ones.
 4. Update `HANDOFF.md` (and `README.md` if a feature changed), then report briefly what changed.

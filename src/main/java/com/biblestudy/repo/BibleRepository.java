@@ -447,22 +447,27 @@ public class BibleRepository {
                 strongs);
     }
 
-    /** A further lexicon entry: Brown-Driver-Briggs, or Strong's Hebrew or Greek Dictionary. */
+    /** A further lexicon entry: Brown-Driver-Briggs, Thayer's, or Strong's Hebrew or Greek Dictionary. */
     public record MoreLexicon(String source, String title, String html) {
     }
 
     /**
      * The lexicon entries shown below the main definition: Brown-Driver-Briggs and Strong's Hebrew Dictionary for a
-     * Hebrew number, Strong's Greek Dictionary for a Greek one.
+     * Hebrew number, Strong's Greek Dictionary and Thayer's Greek-English Lexicon for a Greek one.
      */
     public List<MoreLexicon> moreLexicons(String strongs) {
         boolean greek = strongs.startsWith("G");
         return jdbc.query("SELECT source, html FROM " + (greek ? "greek_lexicon" : "hebrew_lexicon")
                         + " WHERE strongs = ? ORDER BY sort",
-                (rs, i) -> new MoreLexicon(rs.getString(1), greek ? "Strong's Greek Dictionary"
-                        : "bdb".equals(rs.getString(1)) ? "Brown-Driver-Briggs Hebrew Lexicon" : "Strong's Hebrew Dictionary",
-                        rs.getString(2)),
+                (rs, i) -> new MoreLexicon(rs.getString(1), lexiconTitle(greek, rs.getString(1)), rs.getString(2)),
                 strongs);
+    }
+
+    private static String lexiconTitle(boolean greek, String source) {
+        if (greek) {
+            return "thayer".equals(source) ? "Thayer's Greek-English Lexicon" : "Strong's Greek Dictionary";
+        }
+        return "bdb".equals(source) ? "Brown-Driver-Briggs Hebrew Lexicon" : "Strong's Hebrew Dictionary";
     }
 
     public int occurrenceCount(String strongs) {

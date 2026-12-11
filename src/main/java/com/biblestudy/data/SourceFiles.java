@@ -32,6 +32,8 @@ import java.util.zip.ZipInputStream;
  *       modern American English wording (public domain), both from eBible.org.</li>
  *   <li>Brown-Driver-Briggs and Strong's Hebrew Dictionary, with the Lexical Index that links them to Strong's
  *       numbers, from the Open Scriptures Hebrew Bible project (CC BY 4.0).</li>
+ *   <li>Strong's Greek Dictionary (public domain), from the Open Scriptures Strong's project.</li>
+ *   <li>Thayer's Greek-English Lexicon of the New Testament (1889, public domain), Every-Promise edition (CC0).</li>
  * </ul>
  */
 public final class SourceFiles {
@@ -115,6 +117,22 @@ public final class SourceFiles {
             + "greek/StrongsGreekDictionaryXML_1.4/strongsgreek.xml";
     public static final String GREEK_STRONG_FILE = "greeklexicon/strongsgreek.xml";
 
+    /**
+     * Thayer's Greek-English Lexicon of the New Testament (1889, public domain), the Every-Promise edition (CC0):
+     * Markdown files keyed to Strong's numbers, from a fixed commit so the text never changes under the importer.
+     */
+    private static final String THAYER_URL = "https://raw.githubusercontent.com/imbennyhim/Every-Promise-Thayers/"
+            + "a31ff38c40a681ef1029dcc51eb7e7ee3f2ea409/book/";
+    public static final String THAYER_DIR = "greeklexicon/thayer";
+    public static final List<String> THAYER_FILES = List.of(
+            "01-G1-G224.md", "02-G225-G499.md", "03-G500-G745.md", "04-G746-G986.md", "05-G987-G1188.md",
+            "06-G1189-G1383.md", "07-G1384-G1514.md", "08-G1515-G1706.md", "09-G1707-G1908.md",
+            "10-G1909-G2097.md", "11-G2098-G2288.md", "12-G2289-G2482.md", "13-G2483-G2670.md",
+            "14-G2671-G2918.md", "15-G2919-G3096.md", "16-G3097-G3367.md", "17-G3368-G3597.md",
+            "18-G3598-G3766.md", "19-G3767-G3937.md", "20-G3938-G4121.md", "21-G4122-G4313.md",
+            "22-G4314-G4533.md", "23-G4534-G4782.md", "24-G4783-G5045.md", "25-G5046-G5277.md",
+            "26-G5278-G5524.md", "27-G5525-G5624.md");
+
     private SourceFiles() {
     }
 
@@ -148,6 +166,7 @@ public final class SourceFiles {
         }
         Files.createDirectories(dir.resolve(GREEK_STRONG_FILE).getParent());
         fetch(STRONGS_GREEK_URL, dir.resolve(GREEK_STRONG_FILE));
+        fetchThayer(THAYER_URL, dir.resolve(THAYER_DIR));
         Path brenton = dir.resolve(LXX_ENGLISH);
         if (!Files.exists(brenton)) {
             Files.createDirectories(brenton.getParent());
@@ -163,6 +182,26 @@ public final class SourceFiles {
             fetch(LXX2012_ZIP, zip);
             unzipOne(zip, modern.getFileName().toString(), modern);
             Files.delete(zip);
+        }
+    }
+
+    /**
+     * Downloads Thayer's files from {@code baseUrl} into {@code thayerDir}. Thayer's is an extra dictionary, so a
+     * failure (offline, or the repository gone) is only logged: the app then starts without it, and Strong's pages
+     * just don't show its card. Stops at the first failure rather than waiting on every file in turn.
+     *
+     * @return true if every file is there
+     */
+    static boolean fetchThayer(String baseUrl, Path thayerDir) {
+        try {
+            Files.createDirectories(thayerDir);
+            for (String name : THAYER_FILES) {
+                fetch(baseUrl + name, thayerDir.resolve(name));
+            }
+            return true;
+        } catch (IOException | RuntimeException e) {
+            log.warn("Couldn't download Thayer's Greek-English Lexicon ({}); the app will start without it", e.toString());
+            return false;
         }
     }
 

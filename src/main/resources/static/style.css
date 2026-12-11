@@ -584,8 +584,8 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .def-sense.more { margin-top: 4px; padding-top: 0; border-top: none; }
 .def-sense.more .sense-text { padding-left: 2.2em; }
 /* Verse references are many and small: keep them quiet so the meanings stand out */
-.greek-def a, .bdb-entry a { font: 0.8em var(--sans); color: var(--ink2); }
-.greek-def a:hover, .bdb-entry a:hover { color: var(--acc); }
+.greek-def a, .bdb-entry a, .thayer-entry a { font: 0.8em var(--sans); color: var(--ink2); }
+.greek-def a:hover, .bdb-entry a:hover, .thayer-entry a:hover { color: var(--acc); }
 .def-syn { margin-top: 20px; padding-left: 16px; border-left: 2px solid var(--rule-2); color: var(--ink2); }
 .def-syn b { color: var(--ink); }
 .def-source, .def-note { margin: 16px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
@@ -595,7 +595,8 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .pos { color: var(--ink2); font-style: italic; }
 .stem { color: var(--acc); font-weight: 600; }
 .stem-note { color: var(--ink3); font-size: 0.85em; }
-.strong-entry p { margin: 8px 0; }
+.strong-entry p, .thayer-entry p { margin: 8px 0; }
+.thayer-entry > p:first-child { margin-top: 0; }
 
 /* The other dictionaries, each opened or closed by its line */
 .more-lexicons { margin-top: 8px; }

@@ -38,7 +38,7 @@ public class BibleImporter implements InitializingBean {
     private static final Logger log = LoggerFactory.getLogger(BibleImporter.class);
 
     /** Bump this when the tables or the parsing change, to force a rebuild on the next start. */
-    static final String SCHEMA_VERSION = "14";
+    static final String SCHEMA_VERSION = "15";
 
     /**
      * "Gen.1.1#01=L" or "Gen.31.55(32.1)#01=L". Groups: 1 book, 2 chapter, 3 verse (English numbering),
@@ -130,6 +130,7 @@ public class BibleImporter implements InitializingBean {
             new LxxImporter(db, dataDir).run();
             new HebrewLexiconImporter(db, dataDir).run();
             new GreekLexiconImporter(db, dataDir).run();
+            new ThayerImporter(db, dataDir).run();
             countWords(db);
             try (Statement st = db.createStatement()) {
                 st.execute("CREATE INDEX idx_words_verse ON words(book_id, chapter, verse, position)");

@@ -1,14 +1,18 @@
-# Builds the double-click Windows app "Bible Study" and installs it for the current user.
+# Builds the double-click Windows app "Jot & Tittle" and installs it for the current user.
 #
 #   .\build-desktop.ps1
 #
 # What it does:
 #   1. builds the app (.\mvnw.cmd package, which also runs the tests)
-#   2. packages it with its own copy of Java using jpackage (part of the JDK) into target\desktop\Bible Study
-#   3. installs that folder to %LOCALAPPDATA%\Programs\Bible Study (replacing an older version)
-#   4. copies the Bible data from .\data to %LOCALAPPDATA%\Bible Study\data the first time, so the app
+#   2. packages it with its own copy of Java using jpackage (part of the JDK) into target\desktop\Jot & Tittle
+#   3. installs that folder to %LOCALAPPDATA%\Programs\Jot & Tittle (replacing an older version)
+#   4. copies the Bible data from .\data to %LOCALAPPDATA%\Jot & Tittle\data the first time, so the app
 #      works offline right away (otherwise it would download it on its first start)
-#   5. adds "Bible Study" shortcuts to the Desktop and the Start menu
+#   5. adds "Jot & Tittle" shortcuts to the Desktop and the Start menu
+#
+# The app was called "Bible Study" until 2026-12-11. The first run after that moves its data folder
+# (%LOCALAPPDATA%\Bible Study, with the database and the downloaded texts) to the new name, and removes the old
+# program folder and shortcuts.
 #
 # Run it again after changing the code to update the installed app. Quit the app first (tray icon > Quit).
 # The app and its data are for your own use only: the CCAT agreement does not allow sharing them.
@@ -16,12 +20,15 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$name = 'Bible Study'
+$name = 'Jot & Tittle'
 $installDir = Join-Path $env:LOCALAPPDATA "Programs\$name"
 $dataHome = Join-Path $env:LOCALAPPDATA $name
+$oldName = 'Bible Study'   # the app's name until 2026-12-11
 
-if (Get-Process -Name $name -ErrorAction SilentlyContinue) {
-    throw "$name is running. Quit it first (right-click its icon by the clock, then Quit $name)."
+foreach ($n in $name, $oldName) {
+    if (Get-Process -Name $n -ErrorAction SilentlyContinue) {
+        throw "$n is running. Quit it first (right-click its icon by the clock, then Quit $n)."
+    }
 }
 
 # ---- find jpackage (it comes with the JDK)
@@ -89,6 +96,11 @@ New-Item -ItemType Directory -Force (Split-Path $installDir) | Out-Null
 Copy-Item (Join-Path $output $name) $installDir -Recurse
 
 # ---- 4. data
+$oldDataHome = Join-Path $env:LOCALAPPDATA $oldName
+if ((Test-Path $oldDataHome) -and -not (Test-Path $dataHome)) {
+    Write-Host "Moving the app's data from $oldDataHome to $dataHome"
+    Move-Item $oldDataHome $dataHome
+}
 $targetData = Join-Path $dataHome 'data'
 if (-not (Test-Path (Join-Path $targetData 'raw')) -and (Test-Path 'data\raw')) {
     Write-Host "Copying the Bible data to $targetData (about 400 MB)..."
@@ -111,6 +123,14 @@ foreach ($place in $places) {
     $link.IconLocation = "$exe,0"
     $link.Description = 'Interlinear Bible'
     $link.Save()
+}
+
+# ---- the old name: its program folder and shortcuts
+$oldInstall = Join-Path $env:LOCALAPPDATA "Programs\$oldName"
+if (Test-Path $oldInstall) { Remove-Item $oldInstall -Recurse -Force }
+foreach ($place in $places) {
+    $oldLink = Join-Path $place "$oldName.lnk"
+    if (Test-Path $oldLink) { Remove-Item $oldLink -Force }
 }
 
 Write-Host ''

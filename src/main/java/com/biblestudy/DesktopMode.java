@@ -27,17 +27,18 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 
 /**
- * Runs the app as a double-click desktop program (the Windows "Bible Study" app built by
+ * Runs the app as a double-click desktop program (the Windows "Jot & Tittle" app built by
  * {@code build-desktop.ps1}): no console window; an icon in the notification area (by the clock) with
  * Open and Quit; the browser opens on the home page once the app is ready. Data lives in
- * {@code %LOCALAPPDATA%\Bible Study}, and the log in its {@code logs} folder.
+ * {@code %LOCALAPPDATA%\Jot & Tittle}, and the log in its {@code logs} folder. (Until 2026-12-11 the app was
+ * called "Bible Study"; {@code build-desktop.ps1} moves the old data folder over.)
  *
  * <p>Only one copy runs at a time. Double-clicking the program while it is starting or running just opens the
  * browser (once it is ready); a lock file in the data folder makes sure a second copy never starts.
  */
 final class DesktopMode {
 
-    static final String NAME = "Bible Study";
+    static final String NAME = "Jot & Tittle";
     private static final int PORT = 8080;
     private static final String URL = "http://localhost:" + PORT + "/";
 
@@ -63,7 +64,7 @@ final class DesktopMode {
 
     static void run(String[] args) {
         Path home = homeFolder();
-        Path log = home.resolve("logs").resolve("bible-study.log");
+        Path log = home.resolve("logs").resolve("jot-and-tittle.log");
         errorLog = home.resolve("logs").resolve("startup-errors.log");
         try {
             Files.createDirectories(home.resolve("data"));
@@ -120,12 +121,12 @@ final class DesktopMode {
         openBrowser();
     }
 
-    /** %LOCALAPPDATA%\Bible Study (or ~/.bible-study elsewhere). */
+    /** %LOCALAPPDATA%\Jot & Tittle (or ~/.jot-and-tittle elsewhere). */
     private static Path homeFolder() {
         String local = System.getenv("LOCALAPPDATA");
         return local != null && !local.isBlank()
                 ? Path.of(local, NAME)
-                : Path.of(System.getProperty("user.home"), ".bible-study");
+                : Path.of(System.getProperty("user.home"), ".jot-and-tittle");
     }
 
     /** Takes the single-instance lock (a lock on a file in the data folder). False if another copy holds it. */
@@ -163,7 +164,7 @@ final class DesktopMode {
             c.setReadTimeout(3000);
             try (InputStream in = c.getInputStream()) {
                 String page = new String(in.readNBytes(4000), StandardCharsets.UTF_8);
-                return page.contains("Bible Study");
+                return page.contains("Jot &amp; Tittle");
             } finally {
                 c.disconnect();
             }
