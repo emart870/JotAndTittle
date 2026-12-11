@@ -49,7 +49,13 @@ body {
 }
 button, input, textarea, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
-* { scrollbar-width: thin; scrollbar-color: #3b352c transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+/* A column that scrolls on its own shows its scrollbar only while it scrolls, then fades it out (user's request,
+   2026-12-11): scrollbars.js marks it .scrolling, and --sb, a registered colour, fades between the two */
+@property --sb { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.note-word, .notes, .side, .word-chart, .strongs-rail { scrollbar-color: var(--sb) transparent; transition: --sb 0.6s; }
+.scrolling { --sb: var(--ink3); transition-duration: 0.12s; }
+@media (prefers-reduced-motion: reduce) { .note-word, .notes, .side, .word-chart, .strongs-rail { transition: none; } }
 ::selection { background: rgba(224, 137, 90, 0.3); }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 2px; }
 
@@ -180,6 +186,11 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 /* ---------- home: the books ---------- */
 
 .canon { margin-bottom: 72px; }
+/* "Old Testament", "New Testament": the page's second level, in the display face, between the page title (56 px)
+   and the sections (22 px), with the hairline running on after it (made to stand out, user's request) */
+.testament-title { gap: 22px; margin-bottom: 34px; font: 400 36px/1.1 var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.testament-title::after { background: var(--rule-2); }
+.home #old-testament { margin-top: 34px; }
 /* Each division is a row: its name, then each group's title with its books running across beneath it */
 .division {
     display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px 36px;
@@ -281,7 +292,12 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 }
 
 /* A book or chapter page: the text, and to its right the "Most used words" chart (below it in a narrow window) */
-.reading-cols { display: grid; grid-template-columns: minmax(0, 820px) 260px; gap: 0 56px; align-items: start; }
+.reading-cols { display: grid; grid-template-columns: minmax(0, 860px) 260px; gap: 0 40px; align-items: start; }
+/* A thin grey line between the text and the chart, the full height of the longer one (user's pick from "Spread" on
+   /test-showcase, 2026-12-11) */
+.reading-cols > :first-child { align-self: stretch; padding-right: 40px; border-right: 1px solid var(--rule-2); }
+/* a chapter's verses are at most 760 px wide: the column ends with them, so the line stays 40 px from the text */
+.reading-cols:has(.verse-list) { grid-template-columns: minmax(0, 800px) 260px; }
 /* Sticky beside the text, and never taller than 90% of the window: the rows close up on short windows (below
    about 650 px tall the chart scrolls on its own) */
 .word-chart { position: sticky; top: 32px; max-height: 90vh; overflow-y: auto; }
@@ -300,6 +316,7 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .wc-bar span { transition: none; } }
 @media (max-width: 1100px) {
     .reading-cols { grid-template-columns: minmax(0, 1fr); }
+    .reading-cols > :first-child { padding-right: 0; border-right: 0; }
     .word-chart { position: static; max-height: none; overflow: visible; max-width: 420px; margin-top: 56px; }
     .word-chart li { padding: 6px 0 7px; }
 }
@@ -315,7 +332,8 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 /* A chapter: each verse on its own line, its number (big, easy to click) opens the verse word by word */
 .verse-list { list-style: none; max-width: 760px; margin: 0; padding: 0; }
 .verse-list li {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 14px; align-items: baseline;
+    --vn: 52px; --vgap: 10px;
+    position: relative; display: grid; grid-template-columns: var(--vn) minmax(0, 1fr); gap: 0 var(--vgap); align-items: baseline;
     padding: 3px 12px 3px 0; border-radius: 6px; font-size: 20px; line-height: 1.6; text-wrap: pretty;
     transition: background-color 0.15s;
 }
@@ -324,13 +342,24 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
     margin: 0; padding: 6px 8px; border-radius: 6px; text-align: right; vertical-align: baseline;
     font: 600 17px/1.6 var(--sans); color: var(--acc); font-variant-numeric: lining-nums tabular-nums;
 }
+/* The verse's link covers the whole strip left of its text, the full height of the verse (user's request): pointing
+   anywhere there lights the verse; pointing at the text does not */
+.verse-list .verse-num::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--vn) + var(--vgap) + 2px); border-radius: 6px 0 0 6px; }
 .verse-list .verse-num:hover { text-decoration: none; }
 .verse-list li:has(.verse-num:hover), .verse-list li:target { background: var(--acc-soft); }
-@media (max-width: 460px) { .verse-list li { grid-template-columns: 38px minmax(0, 1fr); gap: 0 8px; font-size: 18px; } }
+/* A bar down the side of each verse, from its first line to its last (accent when the verse is lit) */
+.verse-list .verse-text { padding-left: 14px; border-left: 2px solid var(--rule-2); transition: border-color 0.15s; }
+.verse-list li:has(.verse-num:hover) .verse-text, .verse-list li:has(.verse-num:focus-visible) .verse-text,
+.verse-list li:target .verse-text { border-left-color: var(--acc); }
+@media (prefers-reduced-motion: reduce) { .verse-list li, .verse-list .verse-text { transition: none; } }
+@media (max-width: 460px) { .verse-list li { --vn: 38px; --vgap: 6px; font-size: 18px; } }
 /* A verse page: the verses around it are quieter */
 .context .v { color: var(--ink3); }
 .context .v.cur { color: var(--ink); }
 .context .v.cur sup { color: var(--acc); }
+/* The other verses are links to their own page: pointing at one lights it (user's request, 2026-12-11) */
+.context a.v:hover, .context a.v:focus-visible { color: var(--ink); background: var(--acc-soft); text-decoration: none; }
+.context a.v:hover sup { color: var(--acc); }
 .source { margin: 12px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
 
 /* ---------- a verse, word by word ---------- */
@@ -344,6 +373,33 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
     grid-template-columns: var(--margin) var(--gutter) minmax(360px, 1fr) var(--gutter) var(--w-note) var(--gutter) var(--w-notes);
 }
 .verse-page > .margin { grid-column: 1; grid-row: 1; }
+/* The book's name bigger, "3:16" a little smaller (user's request, 2026-12-11); a long name is set smaller so its
+   longest word still fits the column (--len: letters in its longest word, verse.html), but never under 20 px (only
+   "Thessalonians" then reaches about 15 px into the gutter) */
+.verse-page .m-label { font-size: clamp(20px, calc(112px / (var(--len, 6) * 0.56)), 34px); }
+.verse-page .m-ref { font-size: min(80px, calc(98px / (var(--n) * 0.5 + 0.28))); }
+/* Hebrew or LXX: the two first letters, each named under it; the chosen one bright over an accent line */
+.text-letters { display: flex; gap: 14px; }
+.text-letters a { display: grid; justify-items: center; gap: 4px; width: 48px; padding: 6px 0 5px; border-bottom: 2px solid transparent; color: var(--ink3); }
+.text-letters a:hover { color: var(--ink2); text-decoration: none; }
+.text-letters a[aria-current] { color: var(--ink); border-bottom-color: var(--acc); }
+.text-letters b { font-weight: 400; font-size: 40px; line-height: 1; }
+.text-letters b:lang(he) { font-family: var(--hebrew-font); }
+.text-letters b:lang(grc) { font-family: var(--greek-font); }
+.text-letters span { font: 11px/1.2 var(--sans); }
+/* The previous and next verse in the window's bottom corners, each a folded-over corner of the page */
+.page-corners a {
+    position: fixed; bottom: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end;
+    width: 96px; height: 96px; padding: 0 0 14px; box-sizing: border-box; background: var(--surface-2);
+    font: 600 11.5px/1.3 var(--sans); color: var(--ink); white-space: nowrap; font-variant-numeric: lining-nums;
+    transition: background-color 0.15s;
+}
+.page-corners .pc-prev { left: 0; align-items: flex-start; padding-left: 12px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.page-corners .pc-next { right: 0; align-items: flex-end; padding-right: 12px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.page-corners .pc-prev::before { content: "← "; }
+.page-corners .pc-next::after { content: " →"; }
+.page-corners a:hover, .page-corners a:focus-visible { background: color-mix(in oklab, var(--acc) 22%, var(--surface-2)); text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .page-corners a { transition: none; } }
 .verse-page > .text { grid-column: 3; grid-row: 1; min-width: 0; }
 .verse-page .prose, .verse-page .hint { max-width: none; }
 
@@ -510,6 +566,10 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .wd-lxx a, .gd-lxx a { color: var(--lxx); }
 .wd-lxx [lang="grc"] { font: 16px var(--greek-font); color: var(--ink); }
 .wd-part { display: flex; flex-direction: column; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
+/* "Grammar", with the Color Coding switch at the right, over the grammar it colours (user's request, 2026-12-11) */
+.wd-gram-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.wd-gram-head .lbl { margin: 0; }
+.wd-gram-head + .wd-parts > .wd-part:first-child { margin-top: 12px; padding-top: 0; border-top: 0; }
 .wd-piece { order: -2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
 .wd-piece-o { font-size: 26px; line-height: 1.3; }
 .wd-piece-g { font-style: italic; color: var(--ink2); }

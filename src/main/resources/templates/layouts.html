@@ -64,6 +64,14 @@
             <span lang="grc" th:text="${g.original}" th:title="${g.title}">ἀρχῇ</span><th:block th:unless="${st.last}"> · </th:block></th:block>
         <th:block th:if="${#lists.isEmpty(w.main.lxx)}">no separate Greek word</th:block>
     </p>
+    <!-- The grammar, with the Color Coding switch at its head (user's request: by what it colours; remembered on this
+         computer; every note's switch moves together, grammar.js) -->
+    <div class="wd-gram-head" th:unless="${#lists.isEmpty(w.pieces) and #lists.isEmpty(w.grammarParts)}">
+        <span class="lbl">Grammar</span>
+        <button type="button" class="hl-toggle" role="switch" aria-checked="true" data-hl-toggle>
+            <span class="hl-switch" aria-hidden="true"></span> Color Coding
+        </button>
+    </div>
     <div class="wd-parts">
         <section class="wd-part" data-pair th:each="pc : ${w.pieces}">
             <div class="wd-piece"><span class="wd-piece-o" lang="he" dir="rtl" th:text="${pc.original}">הַ</span><span class="wd-piece-g" th:text="${pc.gloss}">the</span><span

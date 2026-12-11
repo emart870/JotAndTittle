@@ -10,11 +10,11 @@
     <p class="error" th:if="${error}" th:text="${error}"></p>
 
     <section id="old-testament">
-        <h2 class="rule">Old Testament</h2>
+        <h2 class="rule testament-title">Old Testament</h2>
         <div class="canon canon-ot" th:insert="~{:: divisions(${oldTestament})}"></div>
     </section>
     <section id="new-testament">
-        <h2 class="rule">New Testament</h2>
+        <h2 class="rule testament-title">New Testament</h2>
         <div class="canon canon-nt" th:insert="~{:: divisions(${newTestament})}"></div>
     </section>
     </div>

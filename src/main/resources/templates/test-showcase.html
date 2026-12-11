@@ -1,156 +1,247 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- The test showcase (/test-showcase): a page for trying out options side by side before one goes into the app.
-     Round of 2026-12-11: seven ways to show that the chapter chart comes from the picked book column (1 is the user's
-     funnel), with a sample word and book's real data, the page's own title line, spectrum and chapter columns. The
-     shapes between the charts (options 1-5) are drawn by the script at the end from where the picked column is.
+     Round of 2026-12-11, on the real verse page (verse :: page): seven ways to put the previous and next verse at the
+     window's edges (a=1..7) and seven Hebrew / LXX switches (t=1..7), on a verse (b, c, v, text). The page's own
+     arrows and Text links are hidden here; the switch designs are moved into place by the script at the end.
      Built by TestShowcaseController. Clear it between rounds; earlier rounds are in git history. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
-<body>
-<header th:replace="~{fragments :: header}"></header>
+<body th:class="'sc-page A' + ${a} + ' T' + ${t}"
+      th:with="pl=${prev == null} ? null : (${prev.book != book} ? ${prev.label} : ${prev.chapter} + ':' + ${prev.verse}),
+               nl=${next == null} ? null : (${next.book != book} ? ${next.label} : ${next.chapter} + ':' + ${next.verse})">
 <style>
-.sc .body { max-width: 1400px; }
-.sc-opts a[aria-current] { color: var(--ink); }
-.sc-opts a[aria-current]::before {
-    content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px -12px; border-radius: 50%; background: var(--acc);
-}
-.sc-about { max-width: 760px; margin: 0 0 56px; padding: 14px 18px; border-left: 2px solid var(--acc); background: var(--surface); }
-.sc-about h2 { margin: 0 0 6px; font: 500 19px/1.3 var(--display); }
-.sc-about p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
-.sc-about p + p { margin-top: 8px; font: 13px/1.5 var(--sans); }
-.sc-about b { color: var(--ink); font-weight: 600; }
+/* The bar of options (this page only) */
+.sc-bar { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 10px 36px; align-items: start; padding: 14px var(--edge); border-bottom: 1px solid var(--rule); font: 12.5px/1.5 var(--sans); }
+.sc-bar .lbl { margin: 0 0 4px; font-size: 10.5px; }
+.sc-bar nav { display: flex; flex-wrap: wrap; gap: 2px 12px; max-width: 360px; }
+.sc-bar a { color: var(--ink2); }
+.sc-bar a:hover { color: var(--acc); text-decoration: none; }
+.sc-bar a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--acc); text-underline-offset: 3px; }
+.sc-notes { grid-column: 1 / -1; display: grid; gap: 4px; max-width: 1100px; color: var(--ink2); }
+.sc-notes b { color: var(--ink); font-weight: 600; }
+.sc-page .verse-page .m-nav[aria-label="Previous and next verse"], .sc-page .verse-page .m-group:has(nav[aria-label="Which text to show"]) { display: none; }
+.sc-hidden { display: none !important; }
 
-/* The two charts and what joins them */
-.rel { position: relative; isolation: isolate; }
-.rel .book-chart .spectrum { margin-bottom: 0; }
-.rel-svg { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; }
-.rel-svg .fill { fill: color-mix(in oklab, var(--dc) 11%, transparent); }
-.rel-svg .edge { fill: none; stroke: color-mix(in oklab, var(--dc) 65%, transparent); stroke-width: 1; }
-.rel-svg .solid { fill: var(--dc); }
-.rel-svg .wire { fill: none; stroke: var(--dc); stroke-width: 1.5; stroke-linejoin: round; }
-.rel .chapter-chart { margin-top: 36px; }
+/* ===== The arrows: shared ===== */
+.sca { position: fixed; z-index: 20; color: var(--ink3); font: 11.5px/1.3 var(--sans); }
+.sca:hover, .sca:focus-visible { color: var(--acc); text-decoration: none; }
+.sca-prev { left: 0; }
+.sca-next { right: 0; }
+.sca-chev { width: 14px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sca-long { display: none; width: 52px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.sca-ref { white-space: nowrap; font-variant-numeric: lining-nums; }
+.sca-peek { display: none; }
 
-/* 1 · Funnel */
-.k1 .chapter-chart { margin-top: 64px; padding: 18px 22px 14px; }
-/* 2 · Zoom lines */
-.k2 .chapter-chart { margin-top: 64px; padding: 18px 22px 14px; border: 1px solid color-mix(in oklab, var(--dc) 55%, transparent); border-radius: 4px; }
-/* 3 · Folder tab */
-.k3 .chapter-chart { margin-top: 28px; padding: 18px 22px 14px; }
-.k3 .book-chart li.active > a { background: none; }
-/* 4 · Pointer */
-.k4 .chapter-chart { margin-top: 40px; padding-top: 18px; border-top: 2px solid var(--dc); }
-/* 5 · Connector */
-.k5 .chapter-chart { margin-top: 48px; }
-/* 6 · Markers */
-.k6 .book-chart li.active > a::after {
-    content: ""; align-self: center; width: 0; height: 0; margin-top: 3px;
-    border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--dc);
-}
-.o6-chip { display: inline-flex; align-items: baseline; gap: 6px; margin-right: 4px; padding: 2px 8px 3px; border: 1px solid color-mix(in oklab, var(--dc) 60%, transparent); border-radius: 4px; font: 600 12px/1.3 var(--sans); color: var(--ink); }
-.o6-chip i { align-self: flex-end; width: 5px; height: 13px; margin-bottom: 1px; border-radius: 1px 1px 0 0; background: var(--dc); }
-.o6-chip b { font: 400 15px/1 var(--display); }
-/* 7 · Path in the heading */
-.o7-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 6px 15px; font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
-.o7-path a { color: var(--ink2); }
-.o7-path a:hover { color: var(--ink); }
-.o7-path span[aria-hidden] { color: var(--ink3); }
+/* 1 · Edge chevrons */
+.A1 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 10px; }
+.A1 .sca-ref { opacity: 0; color: var(--ink2); transition: opacity 0.15s; }
+.A1 .sca:hover .sca-ref, .A1 .sca:focus-visible .sca-ref { opacity: 1; }
+
+/* 2 · Edge strips */
+.A2 .sca { top: 0; bottom: 0; width: 34px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; transition: background-color 0.15s; }
+.A2 .sca:hover, .A2 .sca:focus-visible { background: var(--surface); }
+.A2 .sca-chev { height: 28px; }
+.A2 .sca-ref { writing-mode: vertical-rl; opacity: 0; color: var(--ink2); transition: opacity 0.15s; }
+.A2 .sca-prev .sca-ref { transform: rotate(180deg); }
+.A2 .sca:hover .sca-ref, .A2 .sca:focus-visible .sca-ref { opacity: 1; }
+
+/* 3 · Round buttons */
+.A3 { --edge: 60px; }
+.A3 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 60px; }
+.A3 .sca-chev { box-sizing: border-box; width: 40px; height: 40px; padding: 11px; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--bg); transition: border-color 0.15s; }
+.A3 .sca:hover .sca-chev, .A3 .sca:focus-visible .sca-chev { border-color: var(--acc); }
+
+/* 4 · Bookmark tabs */
+.A4 { --edge: 56px; }
+.A4 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: 32px; padding: 16px 0; border: 1px solid var(--rule-2); background: var(--surface); transition: background-color 0.15s, border-color 0.15s; }
+.A4 .sca-prev { border-left: 0; border-radius: 0 8px 8px 0; }
+.A4 .sca-next { border-right: 0; border-radius: 8px 0 0 8px; }
+.A4 .sca:hover, .A4 .sca:focus-visible { background: var(--surface-2); border-color: color-mix(in oklab, var(--acc) 60%, transparent); }
+.A4 .sca-chev { height: 18px; }
+.A4 .sca-ref { writing-mode: vertical-rl; color: var(--ink2); }
+.A4 .sca-prev .sca-ref { transform: rotate(180deg); }
+
+/* 5 · Page corners */
+.A5 .sca { bottom: 0; display: flex; flex-direction: column; justify-content: flex-end; width: 96px; height: 96px; padding: 0 0 14px; background: var(--surface-2); transition: background-color 0.15s; }
+.A5 .sca-prev { clip-path: polygon(0 0, 0 100%, 100% 100%); align-items: flex-start; padding-left: 12px; }
+.A5 .sca-next { clip-path: polygon(100% 0, 100% 100%, 0 100%); align-items: flex-end; padding-right: 12px; }
+.A5 .sca:hover, .A5 .sca:focus-visible { background: color-mix(in oklab, var(--acc) 22%, var(--surface-2)); }
+.A5 .sca-chev { display: none; }
+.A5 .sca-ref { color: var(--ink); font-weight: 600; }
+.A5 .sca-prev .sca-ref::before { content: "← "; }
+.A5 .sca-next .sca-ref::after { content: " →"; }
+
+/* 6 · Peek */
+.A6 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; }
+.A6 .sca-peek { display: block; position: absolute; top: 50%; width: 230px; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface-2);
+    font: italic 15px/1.45 var(--serif); color: var(--ink); white-space: normal; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; }
+.A6 .sca-prev .sca-peek { left: 100%; transform: translate(-6px, -50%); }
+.A6 .sca-next .sca-peek { right: 100%; transform: translate(6px, -50%); }
+.A6 .sca:hover .sca-peek, .A6 .sca:focus-visible .sca-peek { opacity: 1; transform: translate(0, -50%); }
+
+/* 7 · Long arrows */
+.A7 { --edge: 72px; }
+.A7 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: 72px; padding: 18px 0; }
+.A7 .sca-chev { display: none; }
+.A7 .sca-long { display: block; }
+.A7 .sca-ref { font: 500 10.5px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+.A7 .sca:hover .sca-ref { color: var(--acc); }
+@media (prefers-reduced-motion: reduce) { .sca, .sca * { transition: none !important; } }
+
+/* ===== The Hebrew / LXX switch ===== */
+.sct { display: none; }
+.T1 .sct-1, .T2 .sct-2, .T3 .sct-3, .T4 .sct-4, .T5 .sct-5, .T6 .sct-6, .T7 .sct-7 { display: revert; }
+.sct-group { margin-top: 30px; }
+/* 1 · Title tabs, in the line over the interlinear */
+.T1 .sct-1 { display: inline-flex; gap: 22px; }
+.sct-1 a { position: relative; color: var(--ink3); }
+.sct-1 a:hover { color: var(--ink2); text-decoration: underline; text-underline-offset: 4px; }
+.sct-1 a[aria-current] { color: var(--ink); }
+.sct-1 a[aria-current]::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 24px; height: 2px; background: var(--acc); }
+/* 2 · Two boxes */
+.T2 .sct-2 { display: inline-flex; }
+.sct-2 a { padding: 5px 11px; border-radius: 6px; font: 12.5px/1.3 var(--sans); color: var(--ink2); }
+.sct-2 a:hover { color: var(--ink); text-decoration: none; }
+.sct-2 a[aria-current] { color: var(--ink); background: var(--surface-2); }
+/* 3 · Switch */
+.T3 .sct-3 { display: inline-flex; }
+.sct-3:hover { text-decoration: none; }
+.sct-3.on .hl-switch { background: var(--acc); }
+.sct-3.on .hl-switch::after { left: 12px; background: var(--acc-ink); }
+/* 4 · Letters */
+.T4 .sct-4 { display: flex; gap: 14px; }
+.sct-4 a { display: grid; justify-items: center; gap: 4px; width: 48px; padding: 6px 0 5px; border-bottom: 2px solid transparent; color: var(--ink3); }
+.sct-4 a:hover { color: var(--ink2); text-decoration: none; }
+.sct-4 a[aria-current] { color: var(--ink); border-bottom-color: var(--acc); }
+.sct-4 b { font-weight: 400; font-size: 40px; line-height: 1; }
+.sct-4 b:lang(he) { font-family: var(--hebrew-font); }
+.sct-4 b:lang(grc) { font-family: var(--greek-font); }
+.sct-4 span { font: 11px/1.2 var(--sans); }
+/* 5 · Sliding pill */
+.T5 .sct-5 { display: grid; }
+.sct-5 { position: relative; grid-template-columns: 1fr 1fr; width: 112px; padding: 3px; border: 1px solid var(--rule-2); border-radius: 999px; box-sizing: border-box; }
+.sct-5 .band { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--acc); transition: transform 0.2s; }
+.sct-5.lxx .band { transform: translateX(100%); }
+.sct-5 a { position: relative; padding: 4px 0; text-align: center; font: 600 12px/1.3 var(--sans); color: var(--ink2); }
+.sct-5 a:hover { color: var(--ink); text-decoration: none; }
+.sct-5 a[aria-current] { color: var(--acc-ink); }
+/* 6 · First-word cards */
+.T6 .sct-6 { display: grid; gap: 8px; }
+.sct-6 a { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 6px; color: var(--ink3); }
+.sct-6 a:hover { border-color: var(--ink3); text-decoration: none; }
+.sct-6 a[aria-current] { border-color: color-mix(in oklab, var(--acc) 70%, transparent); color: var(--ink); }
+.sct-6 b { font-weight: 400; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
+.sct-6 b:lang(he) { font-family: var(--hebrew-font); font-size: 23px; }
+.sct-6 b:lang(grc) { font-family: var(--greek-font); }
+.sct-6 span { font: 11px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+/* 7 · Sentence */
+.sct-7 { margin: 6px 0 0; font: 13.5px/1.5 var(--sans); color: var(--ink3); }
+.sct-7 a { color: var(--acc); font-weight: 600; }
 </style>
-<main class="sc" th:with="testament=${(hebrew or lxx) ? 'Old Testament' : 'New Testament'}, bk=${filterBook.name}, n=${#lists.size(chapterBars)}">
-    <div class="margin">
-        <div class="lbl" th:text="${hebrew} ? 'Hebrew lexicon' : 'Greek lexicon'">Greek lexicon</div>
-        <div class="m-num" th:text="${display}">G26</div>
-        <div class="m-group">
-            <div class="lbl">Book to chapters</div>
-            <nav class="m-nav sc-opts" aria-label="Options">
-                <a th:each="x : ${options}" th:href="@{/test-showcase(s=${si},o=${x.num})}"
-                   th:text="${x.num} + ' · ' + ${x.name}" th:attr="aria-current=${x.num == o} ? 'page' : null">1 · Funnel</a>
-            </nav>
-        </div>
-        <div class="m-group">
-            <div class="lbl">Try on</div>
-            <nav class="m-nav sc-opts" aria-label="Word and book to try on">
-                <a th:each="x, st : ${samples}" th:href="@{/test-showcase(s=${st.index},o=${o})}" th:text="${x.name}"
-                   th:attr="aria-current=${st.index == si} ? 'page' : null">G26 · John</a>
-            </nav>
-        </div>
+
+<!-- The options -->
+<div class="sc-bar">
+    <div>
+        <div class="lbl">Previous / next verse</div>
+        <nav aria-label="Arrow designs">
+            <a th:each="x : ${arrows}" th:href="@{/test-showcase(b=${book.code},c=${chapter},v=${verse},text=${lxxParam},a=${x.num},t=${t})}"
+               th:text="${x.num} + ' · ' + ${x.name}" th:attr="aria-current=${x.num == a} ? 'page' : null">1 · Edge chevrons</a>
+        </nav>
     </div>
-    <div class="body">
-        <div class="sc-about">
-            <h2 th:text="${option.num} + ' · ' + ${option.name}">1 · Funnel</h2>
-            <p th:text="${option.about}">About</p>
-            <p><b>Pros:</b> <span th:text="${option.pros}"></span>. <b>Cons:</b> <span th:text="${option.cons}"></span>.</p>
-        </div>
-
-        <section class="concordance">
-            <h2 class="title-line title-count"><span th:text="${lxx} ? 'LXX Usage' : (${hebrew} ? 'Old Testament Usage' : 'New Testament Usage')">New Testament Usage</span>
-                <a class="title-n" th:href="@{/strongs/{n}(n=${display})}" title="Show every book"><b th:text="${#numbers.formatInteger(total, 1, 'COMMA')}">116</b><th:block
-                        th:text="' ' + (${total == 1} ? 'occurrence' : 'occurrences') + ' · '"> occurrences · </th:block><b
-                        th:text="${bookCount}">24</b><th:block th:text="' of ' + ${testamentBooks} + ' books'"> of 27 books</th:block></a></h2>
-
-            <div class="rel" th:classappend="'k' + ${o}" th:attr="data-o=${o}" th:style="'--dc: var(' + ${bookColour} + ')'">
-                <div class="book-chart"><figure th:replace="~{strongs :: spectrum}"></figure></div>
-
-                <figure class="chapter-chart">
-                    <nav class="o7-path" th:if="${o == 7}" aria-label="Where this chart comes from">
-                        <a th:href="@{/strongs/{n}(n=${display})}" th:text="${testament}">New Testament</a><span aria-hidden="true">›</span>
-                        <span th:text="${section}">The Gospels</span><span aria-hidden="true">›</span></nav>
-                    <figcaption class="chap-head">
-                        <h3 class="chap-title"><span class="chap-link"><span class="o6-chip" th:if="${o == 6}"><i></i><th:block
-                                th:text="${column.code}">Jhn</th:block><b th:text="${column.count}">7</b></span><span
-                                th:text="${bk}">John</span><span class="chap-by">chapter by chapter</span></span></h3>
-                        <span class="chap-sum"><b th:text="${usedChapters}">4</b> of <th:block th:text="${n}">21</th:block> chapters</span>
-                    </figcaption>
-                    <div th:replace="~{strongs :: chapterColumns}"></div>
-                </figure>
-            </div>
-        </section>
+    <div>
+        <div class="lbl">Hebrew / LXX switch</div>
+        <nav aria-label="Switch designs">
+            <a th:each="x : ${toggles}" th:href="@{/test-showcase(b=${book.code},c=${chapter},v=${verse},text=${lxxParam},a=${a},t=${x.num})}"
+               th:text="${x.num} + ' · ' + ${x.name}" th:attr="aria-current=${x.num == t} ? 'page' : null">1 · Title tabs</a>
+        </nav>
     </div>
-</main>
+    <div>
+        <div class="lbl">Try on</div>
+        <nav aria-label="Verse to try on">
+            <a th:each="x : ${samples}" th:href="@{/test-showcase(b=${x.book},c=${x.chapter},v=${x.verse},a=${a},t=${t})}" th:text="${x.name}"
+               th:attr="aria-current=${x.book == book.code and x.chapter == chapter and x.verse == verse} ? 'page' : null">Genesis 1:1</a>
+        </nav>
+    </div>
+    <div class="sc-notes">
+        <div><b th:text="${arrow.num} + ' · ' + ${arrow.name} + '.'">1 · Edge chevrons.</b> <span th:text="${arrow.about}"></span>
+            <b>Pros:</b> <span th:text="${arrow.pros}"></span>. <b>Cons:</b> <span th:text="${arrow.cons}"></span>.</div>
+        <div th:if="${book.oldTestament}"><b th:text="${toggle.num} + ' · ' + ${toggle.name} + '.'">1 · Title tabs.</b> <span th:text="${toggle.about}"></span>
+            <b>Pros:</b> <span th:text="${toggle.pros}"></span>. <b>Cons:</b> <span th:text="${toggle.cons}"></span>.</div>
+        <div th:unless="${book.oldTestament}">The Hebrew / LXX switch is only on Old Testament verses: try Genesis, Psalms or Isaiah.</div>
+    </div>
+</div>
+
+<!-- The verse page itself -->
+<main th:replace="~{verse :: page}"></main>
+
+<!-- The arrows (one design shows at a time, by the body's class) -->
+<a class="sca sca-prev" th:if="${prev}" rel="prev" th:href="@{/test-showcase(b=${prev.book.code},c=${prev.chapter},v=${prev.verse},text=${lxxParam},a=${a},t=${t})}"
+   th:attr="aria-label='Previous verse, ' + ${prev.label}">
+    <svg class="sca-chev" viewBox="0 0 14 40" aria-hidden="true"><path d="M12 2 2 20l10 18"/></svg>
+    <svg class="sca-long" viewBox="0 0 52 12" aria-hidden="true"><path d="M51 6H1M7 1 1 6l6 5"/></svg>
+    <span class="sca-ref" th:text="${pl}">1:31</span>
+    <span class="sca-peek" th:text="${prevText}">…</span>
+</a>
+<a class="sca sca-next" th:if="${next}" rel="next" th:href="@{/test-showcase(b=${next.book.code},c=${next.chapter},v=${next.verse},text=${lxxParam},a=${a},t=${t})}"
+   th:attr="aria-label='Next verse, ' + ${next.label}">
+    <svg class="sca-chev" viewBox="0 0 14 40" aria-hidden="true"><path d="M2 2l10 18L2 38"/></svg>
+    <svg class="sca-long" viewBox="0 0 52 12" aria-hidden="true"><path d="M1 6h50M45 1l6 5-6 5"/></svg>
+    <span class="sca-ref" th:text="${nl}">1:2</span>
+    <span class="sca-peek" th:text="${nextText}">…</span>
+</a>
+
+<!-- The switch designs (Old Testament only); the script moves each to its place on the page -->
+<th:block th:if="${book.oldTestament}"
+          th:with="heb=@{/test-showcase(b=${book.code},c=${chapter},v=${verse},a=${a},t=${t})},
+                   gk=@{/test-showcase(b=${book.code},c=${chapter},v=${verse},text='lxx',a=${a},t=${t})}">
+    <nav class="sct sct-1" aria-label="Which text to show" data-sc-into=".grammar-head" data-sc-where="afterbegin" data-sc-hide=".grammar-head > span:first-child">
+        <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
+        <a th:href="${gk}" th:attr="aria-current=${lxx} ? 'page' : null">Greek (LXX)</a>
+    </nav>
+    <div class="sct-group" data-sc-into=".verse-page .margin" th:if="${t == 2 or t == 4 or t == 5 or t == 6}">
+        <div class="lbl">Text</div>
+        <nav class="sct sct-2 seg" aria-label="Which text to show">
+            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
+            <a th:href="${gk}" title="Greek (LXX)" th:attr="aria-current=${lxx} ? 'page' : null">LXX</a>
+        </nav>
+        <nav class="sct sct-4" aria-label="Which text to show">
+            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" aria-hidden="true">א</b><span>Hebrew</span></a>
+            <a th:href="${gk}" th:attr="aria-current=${lxx} ? 'page' : null"><b lang="grc" aria-hidden="true">Α</b><span>Greek</span></a>
+        </nav>
+        <nav class="sct sct-5" th:classappend="${lxx} ? 'lxx'" aria-label="Which text to show">
+            <span class="band" aria-hidden="true"></span>
+            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
+            <a th:href="${gk}" title="Greek (LXX)" th:attr="aria-current=${lxx} ? 'page' : null">Greek</a>
+        </nav>
+        <nav class="sct sct-6" aria-label="Which text to show">
+            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" dir="rtl" th:text="${hebrewFirst}">בְּרֵאשִׁית</b><span>Hebrew</span></a>
+            <a th:href="${gk}" th:attr="aria-current=${lxx} ? 'page' : null"><b lang="grc" th:text="${greekFirst}">Ἐν</b><span>Greek (LXX)</span></a>
+        </nav>
+    </div>
+    <a class="sct sct-3 hl-toggle" th:classappend="${lxx} ? 'on'" role="switch" th:attr="aria-checked=${lxx}"
+       th:href="${lxx} ? ${heb} : ${gk}" data-sc-into=".grammar-switches" data-sc-where="afterbegin">
+        <span class="hl-switch" aria-hidden="true"></span> Greek (LXX)
+    </a>
+    <p class="sct sct-7" data-sc-into=".verse-page .text .source" data-sc-where="afterend">
+        <th:block th:unless="${lxx}">Reading the Hebrew · <a th:href="${gk}">Read the Greek (LXX) instead →</a></th:block>
+        <th:block th:if="${lxx}">Reading the Greek (LXX) · <a th:href="${heb}">Read the Hebrew instead →</a></th:block>
+    </p>
+</th:block>
+
+<form th:replace="~{layouts :: wordPick(${lxx})}"></form>
 <footer th:replace="~{fragments :: footer}"></footer>
-<script th:src="@{/charts.js}"></script>
 <script>
-// Draws what joins the picked book column to the chapter chart (options 1-5), from where they are on the page.
-(function () {
-    var rel = document.querySelector('.rel');
-    if (!rel) return;
-    var o = +rel.dataset.o;
-    function draw() {
-        var old = rel.querySelector('svg.rel-svg');
-        if (old) old.remove();
-        if (o > 5) return;
-        var R = rel.getBoundingClientRect(),
-            A = rel.querySelector('.book-chart li.active > a').getBoundingClientRect(),
-            S = rel.querySelector('.book-chart').getBoundingClientRect(),
-            C = rel.querySelector('.chapter-chart').getBoundingClientRect(),
-            H = rel.querySelector('.chap-title').getBoundingClientRect();
-        function x(v) { return Math.round((v - R.left) * 10) / 10; }
-        function y(v) { return Math.round((v - R.top) * 10) / 10; }
-        var ax0 = x(A.left), ax1 = x(A.right), acx = (ax0 + ax1) / 2, ay0 = y(A.top), ay1 = y(A.bottom), sb = y(S.bottom),
-            cx0 = x(C.left), cx1 = x(C.right), cy0 = y(C.top), cy1 = y(C.bottom), hy = y(H.top);
-        var svg = '';
-        if (o === 1) {
-            svg = '<polygon class="fill edge" points="' + [ax0, ay1, ax1, ay1, cx1, cy0, cx1, cy1, cx0, cy1, cx0, cy0].join(' ') + '"/>';
-        } else if (o === 2) {
-            svg = '<line class="edge" x1="' + ax0 + '" y1="' + ay1 + '" x2="' + cx0 + '" y2="' + cy0 + '"/>'
-                + '<line class="edge" x1="' + ax1 + '" y1="' + ay1 + '" x2="' + cx1 + '" y2="' + cy0 + '"/>';
-        } else if (o === 3) {
-            svg = '<path class="fill" d="M' + ax0 + ' ' + (ay0 + 3) + ' q0 -3 3 -3 H' + (ax1 - 3) + ' q3 0 3 3 V' + cy0
-                + ' H' + (cx1 - 6) + ' q6 0 6 6 V' + (cy1 - 6) + ' q0 6 -6 6 H' + (cx0 + 6) + ' q-6 0 -6 -6 V' + (cy0 + 6)
-                + ' q0 -6 6 -6 H' + ax0 + ' Z"/>';
-        } else if (o === 4) {
-            svg = '<polygon class="solid" points="' + [acx - 9, cy0 + 1, acx, cy0 - 10, acx + 9, cy0 + 1].join(' ') + '"/>';
-        } else if (o === 5) {
-            var mid = Math.round((sb + cy0) / 2), lx = cx0 + 1.5;
-            svg = '<circle class="solid" cx="' + acx + '" cy="' + (sb + 5) + '" r="3"/>'
-                + '<path class="wire" d="M' + acx + ' ' + (sb + 5) + ' V' + (mid - 6) + ' q0 6 -6 6 H' + (lx + 6) + ' q-6 0 -6 6 V' + hy + '"/>';
-        }
-        rel.insertAdjacentHTML('afterbegin', '<svg class="rel-svg" width="' + R.width + '" height="' + R.height
-            + '" aria-hidden="true">' + svg + '</svg>');
+// Puts each switch design where it belongs on the verse page (and hides what it replaces)
+document.querySelectorAll('[data-sc-into]').forEach(function (el) {
+    var target = document.querySelector(el.dataset.scInto);
+    if (!target) return;
+    target.insertAdjacentElement(el.dataset.scWhere || 'beforeend', el);
+    if (el.dataset.scHide && getComputedStyle(el).display !== 'none') {
+        document.querySelectorAll(el.dataset.scHide).forEach(function (h) { h.classList.add('sc-hidden'); });
     }
-    draw();
-    window.addEventListener('resize', draw);
-    if (document.fonts) document.fonts.ready.then(draw);
-})();
+});
 </script>
+<script th:src="@{/grammar.js}" defer></script>
+<script th:src="@{/stepper.js}" defer></script>
 </body>
 </html>

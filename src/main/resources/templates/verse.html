@@ -2,29 +2,26 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${ref.label})}"></head>
 <body>
-<header th:replace="~{fragments :: header}"></header>
+<!-- No site bar on this page (user's request, 2026-12-11): the margin is how you move on. -->
 <!-- A verse, word by word, in three columns: the margin (the book, then chapter:verse, the verses before and after, and for
      the Old Testament the Hebrew or the LXX's Greek); the text (the English of the verses around it, then the verse
      word by word); and beside it the note on the selected word and your own notes on the verse. -->
-<main class="verse-page" th:attr="data-verse=${book.code + '.' + chapter + '.' + verse}">
+<main class="verse-page" th:fragment="page" th:attr="data-verse=${book.code + '.' + chapter + '.' + verse}">
     <div class="margin">
-        <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">John</a>
+        <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:style="'--len:' + ${nameLen}" th:text="${book.name}">John</a>
         <!-- "3:16" (user's request): the chapter number opens the whole chapter -->
         <div class="m-big m-ref" th:style="'--n:' + ${#strings.length('' + chapter + verse)}"><a
                 th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}"
                 th:title="${book.name} + ' ' + ${chapter} + ', the whole chapter'">3</a><span class="m-sep">:</span><span
                 th:text="${verse}">16</span></div>
-        <nav class="m-nav" aria-label="Previous and next verse">
-            <a th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev" th:title="${prev.label}"
-               th:text="'← ' + (${prev.book != book} ? ${prev.label} : (${prev.chapter != chapter} ? ${prev.chapter} + ':' + ${prev.verse} : 'Verse ' + ${prev.verse}))">← Verse 15</a>
-            <a th:if="${next}" th:href="${next.url} + ${textParam}" rel="next" th:title="${next.label}"
-               th:text="(${next.book != book} ? ${next.label} : (${next.chapter != chapter} ? ${next.chapter} + ':' + ${next.verse} : 'Verse ' + ${next.verse})) + ' →'">Verse 17 →</a>
-        </nav>
+        <!-- Hebrew or the LXX's Greek: their first letters, the chosen one bright over an accent line (the user's pick
+             "Letters" of seven on /test-showcase, 2026-12-11, with "LXX" under the Greek) -->
         <div class="m-group" th:if="${book.oldTestament}">
             <div class="lbl">Text</div>
-            <nav class="m-nav" aria-label="Which text to show">
-                <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
-                <a th:href="${ref.url} + '?text=lxx'" th:attr="aria-current=${lxx} ? 'page' : null">Greek (LXX)</a>
+            <nav class="text-letters" aria-label="Which text to show">
+                <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" aria-hidden="true">א</b><span>Hebrew</span></a>
+                <a th:href="${ref.url} + '?text=lxx'" title="The Greek Old Testament (LXX)" th:attr="aria-current=${lxx} ? 'page' : null"><b
+                        lang="grc" aria-hidden="true">Α</b><span>LXX</span></a>
             </nav>
         </div>
     </div>
@@ -32,13 +29,16 @@
     <div class="text">
         <!-- ============================================================ Hebrew or New Testament Greek -->
         <th:block th:unless="${lxx}">
-            <p class="prose context"><th:block th:each="v : ${chapterVerses}"><span class="v" th:classappend="${v.verse == verse} ? 'cur'"
-                    th:attr="aria-current=${v.verse == verse} ? 'true' : null"><sup th:text="${v.verse}">16</sup><th:block
-                    th:text="${v.text}">For God so loved the world…</th:block></span> </th:block></p>
+            <!-- The verses around it; point at one to light it, click it to open it word by word (user's request) -->
+            <p class="prose context"><th:block th:each="v : ${chapterVerses}"><span class="v cur" th:if="${v.verse == verse}"
+                    aria-current="true"><sup th:text="${v.verse}">16</sup><th:block th:text="${v.text}">For God so loved the world…</th:block></span><a
+                    class="v" th:unless="${v.verse == verse}" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"
+                    th:title="${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'"><sup th:text="${v.verse}">15</sup><th:block
+                    th:text="${v.text}">…</th:block></a> </th:block></p>
             <p class="hint" th:unless="${english}">No English text for this verse in the Berean Standard Bible.</p>
             <p class="source">Berean Standard Bible</p>
 
-            <div th:replace="~{:: interlinearHead('The ' + ${book.language} + ' of verse ' + ${verse})}"></div>
+            <div th:replace="~{verse :: interlinearHead('The ' + ${book.language} + ' of verse ' + ${verse})}"></div>
             <p th:if="${#lists.isEmpty(words)}" class="muted" th:text="'No ' + ${book.language} + ' words are recorded for this verse.'">No Greek words are recorded for this verse.</p>
             <th:block th:unless="${#lists.isEmpty(words)}">
                 <div th:replace="~{layouts :: readingLine(${words}, ${book}, false, 'word', true)}"></div>
@@ -57,7 +57,7 @@
                     <th:block th:unless="${v.englishSource == 'LXX2012'}">Brenton's English Septuagint (1851): LXX2012 has no text for this verse</th:block>
                     <th:block th:if="${v.hasPluralMark}"> · ⌃ marks a plural “you”</th:block>
                 </p>
-                <th:block th:if="${vs.first}"><div th:replace="~{:: interlinearHead('The Greek of ' + ${v.label})}"></div></th:block>
+                <th:block th:if="${vs.first}"><div th:replace="~{verse :: interlinearHead('The Greek of ' + ${v.label})}"></div></th:block>
                 <div th:unless="${vs.first}" class="rule" th:text="'The Greek of ' + ${v.label}">The Greek of Psalm 22:2 (LXX)</div>
                 <p th:if="${#lists.isEmpty(v.words)}" class="muted">No Greek words are recorded for this verse.</p>
                 <th:block th:unless="${#lists.isEmpty(v.words)}">
@@ -69,13 +69,7 @@
 
     <div class="side">
         <aside class="note-word" aria-label="On this word">
-            <!-- The Color Coding switch (user's request: here, by the grammar it colours), remembered on this computer -->
-            <div class="note-head">
-                <div class="lbl">On this word</div>
-                <button type="button" class="hl-toggle" role="switch" aria-checked="true" data-hl-toggle>
-                    <span class="hl-switch" aria-hidden="true"></span> Color Coding
-                </button>
-            </div>
+            <div class="note-head"><div class="lbl">On this word</div></div>
             <th:block th:unless="${lxx}" th:each="w, ws : ${words}">
                 <article th:replace="~{layouts :: wordNote(${w}, ${book}, false, 'word', ${ws.first})}"></article>
             </th:block>
@@ -106,6 +100,16 @@
     <div class="col-handle" data-col-handle="note" role="separator" aria-orientation="vertical" tabindex="0"
          aria-label="Width of the note on the word and your notes" title="Drag to change the widths · double-click to put them back"></div>
 </main>
+<!-- The previous and next verse in the window's bottom corners, folded over like a page about to turn (the user's pick
+     "Page corners" of seven on /test-showcase, 2026-12-11). Another book's verse shows its code ("Gen 50:26"). -->
+<nav class="page-corners" aria-label="Previous and next verse">
+    <a class="pc-prev" th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev" th:title="${prev.label}"
+       th:attr="aria-label='Previous verse, ' + ${prev.label}"
+       th:text="(${prev.book != book} ? ${prev.book.code} + ' ' : '') + ${prev.chapter} + ':' + ${prev.verse}">3:15</a>
+    <a class="pc-next" th:if="${next}" th:href="${next.url} + ${textParam}" rel="next" th:title="${next.label}"
+       th:attr="aria-label='Next verse, ' + ${next.label}"
+       th:text="(${next.book != book} ? ${next.book.code} + ' ' : '') + ${next.chapter} + ':' + ${next.verse}">3:17</a>
+</nav>
 <form th:replace="~{layouts :: wordPick(${lxx})}"></form>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script th:src="@{/grammar.js}" defer></script>

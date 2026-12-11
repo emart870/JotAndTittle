@@ -119,6 +119,8 @@ public class BibleController {
         model.addAttribute("chapter", chapter);
         model.addAttribute("verse", verse);
         model.addAttribute("ref", new BibleRepository.VerseRef(b, chapter, verse));
+        // Letters in the longest word of the book's name: the margin sets a long name smaller, so it fits its column
+        model.addAttribute("nameLen", java.util.Arrays.stream(b.name().split(" ")).mapToInt(String::length).max().orElse(1));
         model.addAttribute("english", repo.verseText(b, chapter, verse).orElse(null));
         model.addAttribute("lxx", lxx);
         model.addAttribute("textParam", lxx ? "?text=lxx" : "");
