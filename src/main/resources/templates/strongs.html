@@ -35,7 +35,8 @@
                  word is in both the New Testament and the LXX, the two titles side by side as the switch (in place).
                  The switch only where both texts have the word: the New Testament data files some words under another
                  number than the LXX does (G2257 "our" is under G3165 there), so a page can have LXX verses only.
-                 The count always is a link: back to every book when one is picked, otherwise it does nothing (data-noop). -->
+                 The title and the count always are links: back to every book when one is picked, otherwise they do
+                 nothing (data-noop); underlined on hover either way (user's request). -->
             <h2 class="title-line title-count" th:with="both=${!hebrew and lxxTotal > 0 and ntTotal > 0},
                     tn=${#numbers.formatInteger(total, 1, 'COMMA')}, tw=${total == 1} ? 'occurrence' : 'occurrences'"
                 th:classappend="${both} ? 'title-tabs'">
@@ -43,7 +44,9 @@
                     <a th:href="@{/strongs/{n}(n=${display})}" data-chart-link th:attr="aria-current=${lxx} ? null : 'true', data-noop=${!lxx and filterBook == null} ? 'true' : null">New Testament Usage</a>
                     <a th:href="@{/strongs/{n}(n=${display},text='lxx')}" data-chart-link th:attr="aria-current=${lxx} ? 'true' : null, data-noop=${lxx and filterBook == null} ? 'true' : null">LXX Usage</a>
                 </nav>
-                <span th:unless="${both}" th:text="${lxx} ? 'LXX Usage' : (${hebrew} ? 'Old Testament Usage' : 'New Testament Usage')">Old Testament Usage</span>
+                <a class="usage-title" th:unless="${both}" data-chart-link th:href="${lxx} ? @{/strongs/{n}(n=${display},text='lxx')} : @{/strongs/{n}(n=${display})}"
+                   th:attr="data-noop=${filterBook == null} ? 'true' : null, title=${filterBook != null} ? 'Show every book' : null"
+                   th:text="${lxx} ? 'LXX Usage' : (${hebrew} ? 'Old Testament Usage' : 'New Testament Usage')">Old Testament Usage</a>
                 <a class="title-n" data-chart-link th:href="${lxx} ? @{/strongs/{n}(n=${display},text='lxx')} : @{/strongs/{n}(n=${display})}"
                    th:attr="data-noop=${filterBook == null} ? 'true' : null, title=${filterBook != null} ? 'Show every book' : null"><b
                         th:text="${tn}">116</b><th:block th:text="' ' + ${tw} + ' · '"> occurrences · </th:block><b

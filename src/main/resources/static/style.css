@@ -582,8 +582,12 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .title-tabs::after { display: none; }
 .usage-tabs { display: flex; flex-wrap: wrap; gap: 4px 30px; }
 .usage-tabs a { position: relative; color: var(--ink3); }
-.usage-tabs a:hover { color: var(--ink2); text-decoration: none; }
+.usage-tabs a:hover { color: var(--ink2); }
 .usage-tabs a[aria-current] { color: var(--ink); }
+/* The title (one text, or each tab) is underlined on hover always, also when a click changes nothing (user's request) */
+.usage-title { color: inherit; }
+.usage-title:hover, .usage-tabs a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.usage-title:hover, .usage-tabs a[aria-current]:hover { color: var(--ink); }
 .usage-tabs a[aria-current]::after { content: ""; position: absolute; left: 0; bottom: -13px; width: 32px; height: 2px; background: var(--acc); }
 /* A title with its count on its own line (user's pick "Title line", 2026-12-11): "116 times · 24 of 27 books" */
 .title-count { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
@@ -628,7 +632,7 @@ a.title-n:hover b { text-decoration: underline; text-decoration-thickness: 1px; 
 .spec-code { display: block; padding: 5px 0 2px; text-align: center; white-space: nowrap; font: 10.5px/1.2 var(--sans); color: var(--ink3); }
 .spec-section .none .spec-code { opacity: 0.6; }
 .spec-section .active .spec-code { color: var(--ink); font-weight: 600; }
-.spec-name { margin-top: 8px; padding-top: 7px; border-top: 3px solid var(--dc); font: 500 10.5px/1.35 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+.spec-name { margin-top: 8px; padding: 7px 0 0 8px; border-top: 3px solid var(--dc); font: 500 10.5px/1.35 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
 /* The hover box: centred over its column, all at one height, just above the column's highlighted box (so it
    never covers a count) */
 .spectrum .bar-tip { left: 50%; right: auto; bottom: calc(100% + 6px); transform: translateX(-50%); }
