@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** A Strong's number: its lexicon entry and every verse in the Bible where the word appears. */
 @Controller
@@ -36,6 +38,12 @@ public class StrongsController {
                           @RequestParam(name = "text", defaultValue = "") String text,
                           @RequestParam(name = "chapter", required = false) Integer chapterParam,
                           Model model) {
+        fill(number, bookCode, page, text, chapterParam, model);
+        return "strongs";
+    }
+
+    /** Puts everything a Strong's page shows into the model (also used by the test showcase). */
+    void fill(String number, String bookCode, int page, String text, Integer chapterParam, Model model) {
         String strongs = BibleRepository.normalizeStrongs(number).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not a Strong's number: " + number));
         Book book = bookCode == null || bookCode.isBlank() ? null : Books.find(bookCode).orElse(null);
@@ -62,7 +70,6 @@ public class StrongsController {
         model.addAttribute("hebrew", !greek);
         model.addAttribute("main", lexicon.isEmpty() ? null : lexicon.get(0));
         model.addAttribute("otherSenses", lexicon.size() > 1 ? lexicon.subList(1, lexicon.size()) : List.of());
-        model.addAttribute("moreLexicons", repo.moreLexicons(strongs));
         model.addAttribute("lxx", lxx);
         model.addAttribute("textValue", lxx ? "lxx" : null);
         model.addAttribute("ntTotal", ntTotal);
@@ -70,12 +77,23 @@ public class StrongsController {
         String display = BibleRepository.displayStrongs(strongs);
         String language = lxx || greek ? "Greek" : "Hebrew";
         List<BibleRepository.BookCount> byBook = lxx ? repo.lxxCountsByBook(strongs) : repo.countsByBook(strongs);
-        model.addAttribute("bookBars", ChartBar.books(byBook, repo.wordsPerBook(lxx), book, display, lxx, language));
+        List<ChartBar> bookBars = ChartBar.books(byBook, repo.wordsPerBook(lxx), book, display, lxx, language);
+        List<Spectrum.Section> spectrum = Spectrum.of(bookBars, !greek || lxx);
+        model.addAttribute("spectrum", spectrum);
+        model.addAttribute("bookCount", bookBars.size());
+        model.addAttribute("testamentBooks", Spectrum.books(spectrum));
         if (book != null) {
             List<BibleRepository.ChapterCount> byChapter =
                     lxx ? repo.lxxCountsByChapter(strongs, book) : repo.countsByChapter(strongs, book);
-            model.addAttribute("chapterBars", ChartBar.chapters(byChapter, repo.wordsPerChapter(lxx, book), book,
-                    chapter, display, lxx, language));
+            List<ChartBar> chapterBars = ChartBar.chapters(byChapter, repo.wordsPerChapter(lxx, book), book,
+                    chapter, display, lxx, language);
+            model.addAttribute("chapterBars", chapterBars);
+            model.addAttribute("chapterRows", Spectrum.rows(chapterBars, Spectrum.ROW_CHAPTERS));
+            model.addAttribute("usedChapters", chapterBars.stream().filter(c -> c.count() > 0).count());
+            // The chapter chart takes the colour of the book's section in the book chart
+            model.addAttribute("bookColour", spectrum.stream()
+                    .filter(s -> s.books().stream().anyMatch(b -> b.code().equals(book.code())))
+                    .map(Spectrum.Section::colour).findFirst().orElse("--acc"));
         }
         model.addAttribute("filterBook", book);
         model.addAttribute("filterChapter", chapter);
@@ -85,9 +103,81 @@ public class StrongsController {
                 : repo.occurrences(strongs, book, chapter, PAGE_SIZE, offset));
         model.addAttribute("page", page);
         model.addAttribute("pages", pages);
+        model.addAttribute("shownFrom", String.format(Locale.US, "%,d", offset + 1));
+        model.addAttribute("shownTo", String.format(Locale.US, "%,d", Math.min(offset + PAGE_SIZE, verses)));
         model.addAttribute("lxxTotal", lxxTotal);
         model.addAttribute("apocryphaTotal", lxxAll - lxxTotal);
-        model.addAttribute("lxxTranslations", greek ? repo.lxxSources(strongs) : repo.lxxTranslations(strongs));
-        return "strongs";
+        List<BibleRepository.Translation> translations = greek ? repo.lxxSources(strongs) : repo.lxxTranslations(strongs);
+        model.addAttribute("lxxTranslations", translations);
+        model.addAttribute("lxxMax", Math.max(1, translations.stream().mapToInt(BibleRepository.Translation::count).max().orElse(1)));
+        List<BibleRepository.MoreLexicon> more = repo.moreLexicons(strongs);
+        String entry = more.stream().filter(x -> x.title().startsWith("Strong's"))
+                .map(BibleRepository.MoreLexicon::html).findFirst().orElse(null);
+        model.addAttribute("phonetic", phonetic(entry));
+        model.addAttribute("strongsEntry", withoutHead(entry));
+        model.addAttribute("dictionaries", dictionaries(greek, !lexicon.isEmpty(), more));
+    }
+
+    /**
+     * One tab of the dictionaries: {@code kind} "html" (a dictionary's entry), "main" (the first lexicon's entry,
+     * with its other entries) or "lxx" (how the LXX translates a Hebrew word).
+     */
+    public record Dictionary(String name, String title, String kind, String html) {
+    }
+
+    /**
+     * The dictionaries in the user's order (2026-12-11): Greek Abbott-Smith, Thayer's, then "From the Hebrew" (the
+     * Hebrew words it translates in the LXX); Hebrew Brown-Driver-Briggs, then "LXX Usage" in place of the short
+     * STEP entry. Strong's is not among them: it is the "Strong's Entry" at
+     * the top of the page.
+     */
+    static List<Dictionary> dictionaries(boolean greek, boolean hasMain, List<BibleRepository.MoreLexicon> more) {
+        List<Dictionary> out = new ArrayList<>();
+        List<BibleRepository.MoreLexicon> rest = new ArrayList<>(more);
+        rest.removeIf(x -> x.title().startsWith("Strong's")); // shown at the top of the page, as "Strong's Entry"
+        if (greek) {
+            if (hasMain) out.add(new Dictionary("Abbott-Smith", "Abbott-Smith's Manual Greek Lexicon", "main", null));
+            take(rest, "Thayer's", "Thayer's", out);
+        } else {
+            take(rest, "Brown-Driver-Briggs", "Brown-Driver-Briggs", out);
+        }
+        rest.forEach(x -> out.add(new Dictionary(x.title(), x.title(), "html", x.html())));
+        out.add(greek ? new Dictionary("From the Hebrew", "The Hebrew words it translates in the LXX", "lxx", null)
+                : new Dictionary("LXX Usage", "How the LXX translates it", "lxx", null));
+        return out;
+    }
+
+    private static final java.util.regex.Pattern HEAD = java.util.regex.Pattern.compile("<p class=\"def-head\">(.*?)</p>");
+    private static final java.util.regex.Pattern PRON =
+            java.util.regex.Pattern.compile("<span class=\"pron\"[^>]*>\\(?\\s*([^<]*?)\\s*\\)?</span>");
+    private static final java.util.regex.Pattern POS = java.util.regex.Pattern.compile("<span class=\"pos\">[^<]*</span>");
+
+    /** How Strong's says the word ("ag-ah'-pay"), from its entry's first line; null if it has none. */
+    static String phonetic(String entry) {
+        if (entry == null) return null;
+        java.util.regex.Matcher head = HEAD.matcher(entry);
+        if (!head.find()) return null;
+        java.util.regex.Matcher pron = PRON.matcher(head.group(1));
+        return pron.find() && !pron.group(1).isBlank() ? pron.group(1) : null;
+    }
+
+    /**
+     * Strong's entry without its first line's word, transliteration and pronunciation (the top of the page shows
+     * them); a Hebrew entry keeps its part of speech ("noun, masculine") on that line.
+     */
+    static String withoutHead(String entry) {
+        if (entry == null) return null;
+        java.util.regex.Matcher head = HEAD.matcher(entry);
+        if (!head.find()) return entry;
+        java.util.regex.Matcher pos = POS.matcher(head.group(1));
+        String keep = pos.find() ? "<p class=\"def-head\">" + pos.group() + "</p>" : "";
+        return entry.substring(0, head.start()) + keep + entry.substring(head.end());
+    }
+
+    private static void take(List<BibleRepository.MoreLexicon> rest, String prefix, String name, List<Dictionary> out) {
+        rest.stream().filter(x -> x.title().startsWith(prefix)).findFirst().ifPresent(x -> {
+            out.add(new Dictionary(name, x.title(), "html", x.html()));
+            rest.remove(x);
+        });
     }
 }

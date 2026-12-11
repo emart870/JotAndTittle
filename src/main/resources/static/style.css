@@ -3,6 +3,12 @@
    narrow margin column (where you are, and how to move on), then the text, then (on a verse page) the notes.
    Every colour is a variable here, so the whole look can be changed in one place. Only fonts that come with
    Windows are used, so nothing has to be downloaded. */
+/* The numbers in the display face (titles, counts, the margin's big numbers, "1 John"): Palatino Linotype's
+   figures, which the user prefers to Sitka Banner's (their choice of seven, 2026-12-11). The face covers only digits
+   and the marks between them, so words stay in Sitka; any new number in the display face gets them too. */
+@font-face { font-family: "Numerals"; src: local("Palatino Linotype"), local("PalatinoLinotype-Roman"), local("Book Antiqua"); font-weight: 100 500; unicode-range: U+0030-0039, U+002C, U+002E, U+003A; }
+@font-face { font-family: "Numerals"; src: local("Palatino Linotype Bold"), local("PalatinoLinotype-Bold"), local("Book Antiqua Bold"); font-weight: 600 900; unicode-range: U+0030-0039, U+002C, U+002E, U+003A; }
+
 :root {
     color-scheme: dark;
     --bg: #14120f;            /* the page */
@@ -23,7 +29,8 @@
     --g-pos: #8fa9cc; --g-tense: #79b3ac; --g-voice: #9cbc84; --g-mood: #bb9bcb; --g-person: #d9a35f;
     --g-case: #d97c6b; --g-number: #b8b96c; --g-gender: #d78fa8; --g-extra: #a89e8a;
     --serif: "Sitka Text", "Iowan Old Style", Georgia, serif;
-    --display: "Sitka Banner", "Sitka Display", "Sitka Heading", Georgia, serif;
+    --palatino: "Palatino Linotype", "Book Antiqua", Palatino, serif; /* the user's face for numbers */
+    --display: "Numerals", "Sitka Banner", "Sitka Display", "Sitka Heading", Georgia, serif; /* digits from Palatino */
     --sans: "Segoe UI Variable Small", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     --hebrew-font: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif;
     --greek-font: "Sitka Text", "Palatino Linotype", serif;
@@ -92,7 +99,7 @@ h3 { font: 400 20px/1.3 var(--display); margin: 0 0 10px; }
 }
 .search:focus-within { border-bottom-color: var(--acc); }
 .search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
-.search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font: italic 15px var(--serif); color: var(--ink); }
+.search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font: italic 15.5px var(--palatino); color: var(--ink); } /* Palatino: user's request */
 .search input::placeholder { color: var(--ink3); }
 .search input::-webkit-search-cancel-button { filter: grayscale(1) brightness(0.7); }
 .search kbd {
@@ -382,7 +389,6 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .rl-gloss { font-size: 15px; font-style: italic; color: var(--ink2); }
 .rl-word:hover .rl-original, .rl-word.on .rl-original { color: var(--acc); }
 .rl-word.on::after { background: var(--acc); }
-.reading-hint { margin-top: 34px; }
 
 /* Picking words for the word search ("Search Multiple Words" on): the boxes stay hidden; a click on a word ticks
    its box (grammar.js). Every word gets a faint bar under it, and a picked word a filled one with a tick. */
@@ -553,20 +559,117 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 
 /* ---------- a Strong's number ---------- */
 
-/* Wide: the word and its dictionaries, and beside them, where it is used */
-.strongs-body { display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 0 72px; align-items: start; max-width: none; }
-@media (max-width: 1399px) { .strongs-body { grid-template-columns: minmax(0, 760px); } .strongs-body .concordance { margin-top: 72px; } }
-.lex-head h1 { margin: 0; }
-.lexicon .lemma { display: block; font-size: 56px; font-weight: normal; line-height: 1.15; }
-.lexicon .lemma:lang(grc) { font-family: var(--greek-font); }
-.lexicon .lemma:lang(he) { font-family: var(--hebrew-font); text-align: left; }
+/* The "Spectrum" layout (the user's pick, 2026-12-11): the word and Strong's short entry; where it is used, led by
+   every book as a column; the verses, with the dictionaries and the LXX in a rail beside them. The verses keep a
+   reading width, and the rail takes the rest (user's request). */
+.strongs-page { max-width: 1400px; }
+.strongs-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 56px; align-items: end; margin-bottom: 56px; }
+.lex-word h1 { margin: 0; }
+.lex-word .lemma { display: block; font: 400 64px/1.1 var(--greek-font); }
+.lex-word .lemma:lang(he) { font-family: var(--hebrew-font); font-size: 72px; text-align: left; }
+.lex-word .lex-line { margin: 8px 0 0; }
+/* Strong's entry beside the word, under its own title (user's request), without its first line's word,
+   transliteration and pronunciation (StrongsController.withoutHead) */
+.lex-short { max-width: 660px; padding-left: 28px; border-left: 1px solid var(--rule-2); color: var(--ink2); font-size: 17px; line-height: 1.6; }
+.lex-short .title-line { margin-bottom: 14px; }
+.lex-short .strong-entry > p:first-child { margin-top: 0; }
+.lex-line .phonetic { color: var(--ink2); }
+/* A section title that stands out (the Ledger heading of the "Most used words" chart), and the line under it */
+.title-line { position: relative; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--rule-2); font: 400 24px/1.2 var(--display); color: var(--ink); text-wrap: balance; }
+.title-line::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 32px; height: 2px; background: var(--acc); }
+/* Where the word is in both texts, the two titles are the switch (user's pick "Title tabs", 2026-12-11): the chosen
+   one bright, with the accent mark under it on the hairline */
+.title-tabs::after { display: none; }
+.usage-tabs { display: flex; flex-wrap: wrap; gap: 4px 30px; }
+.usage-tabs a { position: relative; color: var(--ink3); }
+.usage-tabs a:hover { color: var(--ink2); text-decoration: none; }
+.usage-tabs a[aria-current] { color: var(--ink); }
+.usage-tabs a[aria-current]::after { content: ""; position: absolute; left: 0; bottom: -13px; width: 32px; height: 2px; background: var(--acc); }
+/* A title with its count on its own line (user's pick "Title line", 2026-12-11): "116 times · 24 of 27 books" */
+.title-count { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
+.title-n { font: 13.5px var(--sans); color: var(--ink2); }
+/* Underlined on hover always, also when a click would change nothing (data-noop; user's request) */
+a.title-n:hover { color: var(--ink); text-decoration: none; }
+a.title-n:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.title-n b { font: 400 26px/1 var(--display); color: var(--ink); font-variant-numeric: lining-nums; }
+/* The verses' title, "54 Verses", with "Showing 1–100" beside it at the left (user's request) */
+.title-verses { justify-content: flex-start; font-size: 20px; }
+.strongs-cols { display: grid; grid-template-columns: minmax(0, 540px) minmax(380px, 1fr); gap: 0 56px; align-items: start; margin-top: 16px; }
+.strongs-rail { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 0 4px 0 28px; border-left: 1px solid var(--rule); }
+.strongs-rail .definition { font-size: 16.5px; }
+
+/* Tabs (the dictionaries): names in the sans, the chosen one underlined in the accent */
+.tab-row { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 24px; border-bottom: 1px solid var(--rule); }
+.tab-row button {
+    padding: 10px 0 9px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none;
+    font: 500 13.5px/1.4 var(--sans); color: var(--ink2); cursor: pointer;
+}
+.tab-row button:hover { color: var(--ink); }
+.tab-row button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--acc); }
+
+/* Every book of the Testament a column; sections in their home-page colour, named under a 3 px strip */
+.lxx-only { margin: -8px 0 26px; }
+/* Room above the columns for the hover box, so it covers nothing (user's request) */
+.spectrum { margin: 0 0 40px; padding-top: 24px; }
+/* Every column the same width (user's request): Spectrum.widths sets --cols and --fixed on the row */
+.spec-row { display: flex; justify-content: space-between; gap: 14px; container-type: inline-size; }
+.spec-section { flex: 0 0 auto; min-width: 76px; }
+.spec-section ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), calc((100cqw - var(--fixed)) / var(--cols))); justify-content: center; gap: 2px; }
+.spec-section li { position: relative; min-width: 0; }
+.spec-section a, .spec-nolink { display: flex; flex-direction: column; align-items: stretch; border-radius: 3px; color: var(--ink3); }
+.spec-section a:hover, .spec-section a:focus-visible { text-decoration: none; background: var(--surface); }
+.spec-track { height: 168px; padding-top: 20px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--rule-2); }
+.spec-col { position: relative; display: block; width: 100%; max-width: 18px; height: var(--h); min-height: 2px; background: color-mix(in oklab, var(--dc) 78%, var(--bg)); border-radius: 2px 2px 0 0; }
+.spec-section a:hover .spec-col, .spec-section .active .spec-col { background: var(--dc); }
+.spec-section .filtered li:not(.active) .spec-col { opacity: 0.35; }
+.spec-val { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; font: 10.5px/1 var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.spec-section a:hover .spec-val, .spec-section .active .spec-val { color: var(--ink); font-weight: 600; }
+.spec-dot { width: 4px; height: 4px; margin-bottom: 4px; border-radius: 50%; background: var(--rule-2); }
+.spec-code { display: block; padding: 5px 0 2px; text-align: center; white-space: nowrap; font: 10.5px/1.2 var(--sans); color: var(--ink3); }
+.spec-section .none .spec-code { opacity: 0.6; }
+.spec-section .active .spec-code { color: var(--ink); font-weight: 600; }
+.spec-name { margin-top: 8px; padding-top: 7px; border-top: 3px solid var(--dc); font: 500 10.5px/1.35 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+/* The hover box: centred over its column, all at one height, just above the column's highlighted box (so it
+   never covers a count) */
+.spectrum .bar-tip { left: 50%; right: auto; bottom: calc(100% + 6px); transform: translateX(-50%); }
+.spectrum a:hover .bar-tip, .spectrum a:focus-visible .bar-tip { display: block; }
+
+/* The chapter chart (the user's pick "Columns", 2026-12-11): the spectrum's columns, one section for the book, under
+   a heading that stands out (the book's name in the display face, a mark in its section colour) */
+.chapter-chart { margin: 0 0 40px; }
+/* The "Folder tab" (the user's pick of seven on /test-showcase, 2026-12-11): the picked book's column and its chapter
+   chart share one tinted shape, like a folder and its tab, drawn by charts.js (folderTab) behind both */
+.concordance { position: relative; isolation: isolate; }
+.spectrum:has(+ .chapter-chart) { margin-bottom: 28px; }
+.spectrum + .chapter-chart { padding: 18px 22px 14px; }
+.folder-tab { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; }
+.folder-tab path { fill: color-mix(in oklab, var(--dc) 11%, transparent); }
+html.hl-off .folder-tab path { fill: color-mix(in oklab, var(--ink) 7%, transparent); }
+.chap-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
+.chap-title { margin: 0; padding-left: 12px; border-left: 3px solid var(--dc); font: 400 22px/1.2 var(--display); color: var(--ink); }
+.chap-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; color: inherit; }
+a.chap-link:hover, a.chap-sum:hover { text-decoration: none; color: var(--ink); }
+a.chap-link:hover > span:first-child, a.chap-sum:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.chap-by { font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
+.chap-sum { font: 13.5px var(--sans); color: var(--ink2); }
+.chap-sum b { font: 400 22px/1 var(--display); color: var(--ink); font-variant-numeric: lining-nums; }
+/* Room above the columns (and between rows) for the hover box, so it covers neither the heading nor the row above */
+.chapter-chart .spectrum { margin: 0; padding-top: 44px; }
+.chapter-chart .spec-row + .spec-row { margin-top: 40px; }
+.chapter-chart .spec-track { height: 130px; }
+/* a chapter's hover box ends where its column does (most chapters have no number under them) */
+.chapter-chart .spec-section a:hover, .chapter-chart .spec-section a:focus-visible { background: none; }
+.chapter-chart .spec-section a:hover .spec-track, .chapter-chart .spec-section a:focus-visible .spec-track {
+    background: var(--surface); background-clip: padding-box; border-radius: 3px 3px 0 0; }
+.chapter-chart .rows .spec-track { height: 104px; }
+.chapter-chart .spec-row.long ol { gap: 1px; }
+.spec-code:empty::before { content: "\00a0"; }
 .lex-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 6px 0 32px; font-size: 19px; }
 .lex-line .translit { font-style: italic; color: var(--ink2); }
 .lex-gloss { font-style: italic; }
 .lex-gloss::before { content: "‘"; }
 .lex-gloss::after { content: "’"; }
-.lex-morph { font: 12.5px var(--sans); color: var(--ink3); }
-.other-senses summary, .lex-card > summary { cursor: pointer; }
+.other-senses summary { cursor: pointer; }
 .other-senses { margin-top: 20px; }
 .other-senses > summary { font: 13.5px var(--sans); color: var(--acc); }
 .sense { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
@@ -611,28 +714,15 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .strong-entry p, .thayer-entry p { margin: 8px 0; }
 .thayer-entry > p:first-child { margin-top: 0; }
 
-/* The other dictionaries, each opened or closed by its line */
-.more-lexicons { margin-top: 8px; }
-.lex-card { margin-top: 48px; }
-.lex-card > summary { list-style: none; margin: 0 0 22px; }
-.lex-card > summary::-webkit-details-marker { display: none; }
-.lex-card > summary h2 { display: contents; font: inherit; }
-.lex-card > summary.rule::before {
-    content: "›"; order: 3; font: 400 16px/1 var(--sans); color: var(--ink3); transition: transform 0.15s;
-}
-.lex-card[open] > summary.rule::before { transform: rotate(90deg); }
-.lex-card > summary:hover { color: var(--ink); }
-.lex-card:not([open]) > summary { margin-bottom: 0; }
-
-/* How the LXX translates it */
-.lxx-summary { margin-top: 56px; }
-.translations { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
-.translations li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
-.translations li:last-child { border-bottom: 1px solid var(--rule); }
-.translations a { font: 600 13px var(--sans); }
-.translations [lang] { font-size: 19px; }
-.translations .muted { font-style: italic; }
-.translations .count { margin-left: auto; font: 12.5px var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums; }
+/* How the LXX and the Hebrew meet: a word a line with its count, a hairline track beneath (the Ledger look) */
+.lxx-list { list-style: none; margin: 0; padding: 0; }
+.lxx-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 8px 0 9px; }
+.lxx-list .wc-bar { grid-column: 1 / -1; }
+.lxx-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.lxx-word [lang] { font-size: 20px; line-height: 1.3; }
+.lxx-gloss { font-style: italic; color: var(--ink2); text-transform: capitalize; }
+.lxx-word a { font: 600 12.5px var(--sans); }
+.lxx-n { text-align: right; font: 12.5px/1.3 var(--sans); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
 
 /* ---------- where a word is used: charts per book and per chapter ---------- */
 
@@ -655,12 +745,7 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .seg button[aria-pressed="true"] { color: var(--ink); background: var(--surface-2); }
 .chart-reset { font: 12.5px var(--sans); }
 
-/* Which measure the bars show: each chart has its own switch, which sets .metric-pct on that chart */
-.bar, .col { --w: var(--w-count); }
-.metric-pct .bar, .metric-pct .col { --w: var(--w-pct); }
-.v-pct { display: none; }
-.metric-pct .v-pct { display: inline; }
-.metric-pct .v-count { display: none; }
+.bar { --w: var(--w-count); }
 
 /* Books: bars across */
 .bars { list-style: none; margin: 0; padding: 0; }
@@ -683,42 +768,13 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .bar-value { white-space: nowrap; font: 12.5px var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .bars .active .bar-value { color: var(--ink); font-weight: 600; }
 
-/* Chapters: one column each, growing up from a baseline, with its number above it. A long book (Psalms) scrolls
-   sideways instead of squeezing them. */
-.columns-scroll { overflow-x: auto; overflow-y: hidden; padding-top: 30px; margin-top: -20px; }
-.columns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--chapters), minmax(30px, 1fr)); gap: 2px; }
-.columns li { position: relative; min-width: 0; }
-.columns a { display: flex; flex-direction: column; align-items: stretch; border-radius: 3px; color: var(--ink3); }
-.columns a[href]:hover, .columns a[href]:focus-visible { text-decoration: none; background: var(--surface); }
-.col-track { height: 130px; padding-top: 18px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--rule-2); }
-.col {
-    position: relative; display: block; width: 100%; max-width: 16px; height: var(--w); min-height: 2px;
-    background: var(--bar); border-radius: 2px 2px 0 0; transition: height 0.25s ease, filter 0.15s, opacity 0.15s;
-}
-.columns .empty .col { min-height: 0; height: 0; }
-.columns a[href]:hover .col, .columns .active .col { background: var(--acc); }
-.col-value {
-    position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
-    white-space: nowrap; font: 11px/1 var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums;
-}
-.columns .empty .col-value { opacity: 0.5; }
-.columns .active .col-value, .columns a[href]:hover .col-value { color: var(--ink); font-weight: 600; }
-.columns.filtered li:not(.active) .col { opacity: 0.35; }
-.columns.filtered li:not(.active) a[href]:hover .col { opacity: 0.7; }
-.col-label { display: block; height: 22px; padding-top: 4px; text-align: center; white-space: nowrap; font: 11.5px var(--sans); font-variant-numeric: tabular-nums; }
-.columns .active .col-label { color: var(--ink); font-weight: 600; }
-
 .bar-tip {
     display: none; position: absolute; z-index: 5; left: 136px; bottom: calc(100% + 2px);
     padding: 5px 10px; border-radius: 6px; white-space: nowrap; pointer-events: none;
     font: 12.5px/1.4 var(--sans); color: var(--ink);
     background: var(--surface-2); border: 1px solid var(--rule-2); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
 }
-.columns .tip-left .bar-tip { left: 0; right: auto; }
-.columns .tip-right .bar-tip { right: 0; left: auto; }
-.columns .bar-tip { bottom: calc(100% + 4px); }
-.bars a:hover .bar-tip, .bars a:focus-visible .bar-tip,
-.columns a:hover .bar-tip, .columns a:focus-visible .bar-tip { display: block; }
+.bars a:hover .bar-tip, .bars a:focus-visible .bar-tip { display: block; }
 @media (max-width: 640px) {
     .bars a { grid-template-columns: 84px minmax(0, 1fr) 50px; gap: 8px; }
     .bar-tip { left: 92px; }
@@ -728,6 +784,8 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 
 .occurrences, .ws-results { list-style: none; padding: 0; margin: 0; }
 .occurrences li, .ws-passage { padding: 16px 0 18px; border-top: 1px solid var(--rule); }
+/* Under the verses' title its own line is the first verse's top line (user's request) */
+.title-verses + .occurrences > li:first-child { border-top: 0; padding-top: 4px; }
 .occurrences .ref, .ws-passage .ref { margin-right: 12px; font: 600 13px/1.4 var(--sans); letter-spacing: 0.02em; }
 .occurrences .forms { margin-right: 10px; font-size: 20px; }
 .occurrences .glosses { font-style: italic; color: var(--ink2); }
@@ -738,7 +796,6 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 }
 .occ-greek { font-family: var(--greek-font); }
 .occ-note { font-size: 0.9em; font-style: italic; color: var(--ink3); }
-.list-count { margin: 0 0 6px; font: 13px var(--sans); color: var(--ink2); }
 
 /* ---------- word search ---------- */
 

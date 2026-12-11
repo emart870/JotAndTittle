@@ -97,5 +97,21 @@
         </li>
     </ol>
 </aside>
+<!-- On a Strong's page: how the LXX and the Hebrew meet: a word a line, with its count, and a hairline track filled to its share -->
+<div th:fragment="lxxBars" class="lxx-bars">
+    <ol class="lxx-list" th:unless="${#lists.isEmpty(lxxTranslations)}">
+        <li th:each="t : ${lxxTranslations}">
+            <span class="lxx-word">
+                <span th:lang="${hebrew} ? 'grc' : 'he'" th:text="${t.strongs} ? ${t.lemma} : ${t.display}">ἀρχή</span>
+                <span class="lxx-gloss" th:if="${t.gloss}" th:text="${t.gloss}">beginning</span>
+                <a th:if="${t.strongs}" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">G746</a>
+            </span>
+            <span class="lxx-n" th:text="${t.count}">200</span>
+            <span class="wc-bar" aria-hidden="true"><span th:style="'width:' + ${t.count * 100.0 / lxxMax} + '%'"></span></span>
+        </li>
+    </ol>
+    <p class="hint" th:if="${#lists.isEmpty(lxxTranslations)}"
+       th:text="${hebrew} ? 'No Greek word is linked to it in the LXX.' : 'No Hebrew word is linked to it in the LXX.'"></p>
+</div>
 </body>
 </html>

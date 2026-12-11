@@ -511,7 +511,7 @@ public class BibleRepository {
                     String glosses = rs.getString(7);
                     return new Occurrence(ref, ref.label(), ref.url(), text,
                             EnglishHighlight.html(text, rs.getString(5), strongs, glosses), rs.getString(6),
-                            glosses, rs.getInt(8));
+                            cleanGlosses(glosses), rs.getInt(8));
                 },
                 strongs, bookId(bookFilter), bookId(bookFilter), chapter, chapter, limit, offset);
     }
@@ -611,10 +611,23 @@ public class BibleRepository {
                     String glosses = rs.getString(9);
                     String html = text != null ? EnglishHighlight.html(text, null, strongs, glosses)
                             : greekOnly(rs.getString(11), strongs);
-                    return new Occurrence(ref, label, ref.url() + "?text=lxx", text, html, rs.getString(8), glosses,
-                            rs.getInt(10));
+                    return new Occurrence(ref, label, ref.url() + "?text=lxx", text, html, rs.getString(8),
+                            cleanGlosses(glosses), rs.getInt(10));
                 },
                 strongs, bookId(bookFilter), bookId(bookFilter), chapter, chapter, limit, offset);
+    }
+
+    /**
+     * The English glosses of a verse's forms ("love, | love."), as the list of verses shows them: without the
+     * punctuation the glosses carry from the sentence ("love"), each different one once, joined by " | ".
+     */
+    public static String cleanGlosses(String glosses) {
+        if (glosses == null) return null;
+        return java.util.Arrays.stream(glosses.split("\\s*\\|\\s*"))
+                .map(g -> g.replaceAll("^[\\s,.;:!?“”\"]+|[\\s,.;:!?“”\"]+$", ""))
+                .filter(g -> !g.isEmpty())
+                .distinct()
+                .collect(java.util.stream.Collectors.joining(" | "));
     }
 
     /**

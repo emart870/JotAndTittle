@@ -39,7 +39,7 @@ Use what is already there before adding anything new.
 - **Colours:** only the variables in `:root` of `static/style.css` (`--bg`, `--surface`, `--ink`, `--ink2`, `--ink3`,
   `--rule`, `--rule-2`, `--acc`, the grammar colours `--g-*`, …). No new hex values in rules. To tint, use
   `color-mix()` with a variable. Book sections take their colour from `--dc`.
-- **Fonts:** `--serif` (Sitka Text) for reading, `--display` (Sitka Banner) for big titles and numbers, `--sans`
+- **Fonts:** `--serif` (Sitka Text) for reading, `--display` (Sitka Banner) for big titles and numbers, its digits in **Palatino Linotype** (the user's choice, 2026-12-11: Sitka's figures look bad; the `"Numerals"` face at the top of `style.css` does it, so any number in `--display` gets them, and new number styles should use `--display` or Palatino too), `--sans`
   (Segoe UI Variable) for labels and controls, `--hebrew-font` and `--greek-font` for the original languages. Only
   fonts that ship with Windows, so the app works without internet. Keep sizes consistent with similar text
   elsewhere.
@@ -54,8 +54,8 @@ Use what is already there before adding anything new.
 - **Keyboard and screen readers:** every control is a real `button` or `a`, reachable with Tab, with the visible
   `:focus-visible` ring. Toggles carry `aria-pressed` or `aria-expanded`. Decorative text (like the Hebrew or Greek
   name on a book tile) is `aria-hidden` when the English already says it.
-- **Responsive:** design for 1280 px first, and it must also work on a phone (375 px): no sideways scrolling,
-  nothing cut off, tap targets about 40 px. Use the existing breakpoints (900, 720, 460 px) where they fit.
+- **Laptops only** (the user's decision, 2026-12-11): design for a 1280 px window; when a layout changes with the
+  width, also look at 1920 px. No phone checks and no new phone layouts. No sideways scrolling, nothing cut off.
 - **Text:** never cut off or clipped. Prefer wrapping (`text-wrap: balance`) to ellipses. Keep numbered names
   together ("1&nbsp;Thessalonians", using a no-break space).
 - **Motion:** none needed; if added, keep it short and respect `prefers-reduced-motion`.
@@ -66,7 +66,7 @@ chapter lists and ranked-word charts). Skip it for other work.
 ## Checks after every change
 
 **Showcase rounds are light.** When a change only puts trial options on /test-showcase, check it in the preview
-(1280 px and phone width, no cut-off text, no console errors), then reinstall the desktop app so the user sees the
+(1280 px, no cut-off text, no console errors), then reinstall the desktop app so the user sees the
 round at http://127.0.0.1:8080/test-showcase (the address they use; the reinstall is one command and runs the tests).
 Add one line to `HANDOFF.md`; don't rewrite the docs or take extra screenshots. Do the full checks below once, when the
 chosen option goes into the app.
@@ -74,7 +74,7 @@ chosen option goes into the app.
 For every other change:
 
 1. Run the tests (`.\mvnw.cmd -q test`, or `build-desktop.ps1`, which runs them too). All must pass.
-2. Check in the browser preview (`bible-study-app-dev-8081`) at 1280 px and at phone width: no cut-off text, no
+2. Check in the browser preview (`bible-study-app-dev-8081`) at 1280 px: no cut-off text, no
    sideways scrolling, no console errors. Restart the preview after CSS, JS or Java changes; the CSS is served at
    a content-hash URL.
 3. Reinstall the desktop app (stop "Jot & Tittle", run `build-desktop.ps1`, start it, wait for http://127.0.0.1:8080),
