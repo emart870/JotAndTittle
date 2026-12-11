@@ -4,6 +4,8 @@ import com.biblestudy.model.Book;
 import com.biblestudy.model.Books;
 import com.biblestudy.model.BookGroups;
 import com.biblestudy.model.BookTitles;
+import com.biblestudy.model.ChapterSummary;
+import com.biblestudy.model.WordCounts;
 import com.biblestudy.repo.BibleRepository;
 import com.biblestudy.repo.NotesStore;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,9 @@ import java.util.Optional;
 /** Home page, search box, book and chapter lists, and the interlinear verse page. */
 @Controller
 public class BibleController {
+
+    /** How many words the "Most used words" chart shows on a book page and on a chapter page. */
+    static final int BOOK_WORDS = 20, CHAPTER_WORDS = 15;
 
     private final BibleRepository repo;
     private final NotesStore notes;
@@ -72,8 +77,11 @@ public class BibleController {
     @GetMapping("/book/{book}")
     public String book(@PathVariable String book, Model model) {
         Book b = findBook(book);
+        List<ChapterSummary> chapters = repo.chapterSummaries(b);
         model.addAttribute("book", b);
-        model.addAttribute("chapters", java.util.stream.IntStream.rangeClosed(1, repo.chapterCount(b)).boxed().toList());
+        model.addAttribute("chapterCount", chapters.size());
+        model.addAttribute("groups", ChapterSummary.inTens(chapters));
+        model.addAttribute("topWords", WordCounts.top(repo.bookText(b), BOOK_WORDS));
         return "book";
     }
 
@@ -88,6 +96,8 @@ public class BibleController {
         model.addAttribute("book", b);
         model.addAttribute("chapter", chapter);
         model.addAttribute("verses", verses);
+        model.addAttribute("topWords", WordCounts.top(verses.stream().map(BibleRepository.VerseText::text).toList(),
+                CHAPTER_WORDS));
         model.addAttribute("prevChapter", chapter > 1 ? chapter - 1 : null);
         model.addAttribute("nextChapter", chapter < chapters ? chapter + 1 : null);
         return "chapter";

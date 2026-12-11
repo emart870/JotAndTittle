@@ -16,7 +16,6 @@
                th:text="'← ' + (${prev.book != book} ? ${prev.label} : (${prev.chapter != chapter} ? ${prev.chapter} + ':' + ${prev.verse} : 'Verse ' + ${prev.verse}))">← Verse 15</a>
             <a th:if="${next}" th:href="${next.url} + ${textParam}" rel="next" th:title="${next.label}"
                th:text="(${next.book != book} ? ${next.label} : (${next.chapter != chapter} ? ${next.chapter} + ':' + ${next.verse} : 'Verse ' + ${next.verse})) + ' →'">Verse 17 →</a>
-            <a th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}">Whole chapter</a>
         </nav>
         <div class="m-group" th:if="${book.oldTestament}">
             <div class="lbl">Text</div>

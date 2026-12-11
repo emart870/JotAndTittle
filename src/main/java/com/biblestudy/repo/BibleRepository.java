@@ -3,6 +3,7 @@ package com.biblestudy.repo;
 import com.biblestudy.data.BibleImporter;
 import com.biblestudy.model.Book;
 import com.biblestudy.model.Books;
+import com.biblestudy.model.ChapterSummary;
 import com.biblestudy.model.GrammarCode;
 import com.biblestudy.model.LxxBooks;
 import com.biblestudy.model.LxxGrammar;
@@ -155,6 +156,22 @@ public class BibleRepository {
     public int chapterCount(Book book) {
         Integer n = jdbc.queryForObject("SELECT MAX(chapter) FROM verses WHERE book_id = ?", Integer.class, book.id());
         return n == null ? 0 : n;
+    }
+
+    /** Every chapter of a book with its number of verses and its first verse, for the book page. */
+    public List<ChapterSummary> chapterSummaries(Book book) {
+        return jdbc.query("""
+                SELECT chapter, COUNT(*),
+                       (SELECT text FROM verses f WHERE f.book_id = v.book_id AND f.chapter = v.chapter
+                        ORDER BY verse LIMIT 1)
+                FROM verses v WHERE book_id = ? GROUP BY chapter ORDER BY chapter""",
+                (rs, i) -> ChapterSummary.of(rs.getInt(1), rs.getInt(2), rs.getString(3)), book.id());
+    }
+
+    /** The English text of every verse in a book, in order (for its most used words). */
+    public List<String> bookText(Book book) {
+        return jdbc.queryForList("SELECT text FROM verses WHERE book_id = ? ORDER BY chapter, verse", String.class,
+                book.id());
     }
 
     public List<VerseText> chapter(Book book, int chapter) {

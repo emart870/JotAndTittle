@@ -1,19 +1,342 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!-- The test showcase (/test-showcase): a page for trying out options side by side before one goes into the app.
-     Empty between rounds; earlier rounds are in git history. Built by TestShowcaseController. -->
+<!-- The test showcase (/test-showcase), round 2 of the book page: five more ways to show a book's chapters, picked
+     in the margin (kept in the address as #1 to #5); ?book= picks the book. Uses style.css plus this page's additions
+     below, so nothing here changes the rest of the app. Built by TestShowcaseController. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main>
+<style>
+/* ---------- the showcase's controls and notes ---------- */
+.sc-opts button { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--ink2); cursor: pointer; }
+.sc-opts button:hover { color: var(--acc); }
+.sc-opts button[aria-pressed="true"] { color: var(--ink); }
+.sc-opts button[aria-pressed="true"]::before, .sc-books a[aria-current]::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px -12px; border-radius: 50%; background: var(--acc); }
+.sc-about { max-width: 660px; margin: 0 0 40px; padding: 14px 18px; border-left: 2px solid var(--acc); background: var(--surface); }
+.sc-about h2 { margin: 0 0 6px; font: 500 19px/1.3 var(--display); }
+.sc-about p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+.sc-about p + p { margin-top: 8px; font: 13px/1.5 var(--sans); }
+.sc-about b { color: var(--ink); font-weight: 600; }
+.sc:not([data-o="1"]) [data-for="1"], .sc:not([data-o="2"]) [data-for="2"], .sc:not([data-o="3"]) [data-for="3"],
+.sc:not([data-o="4"]) [data-for="4"], .sc:not([data-o="5"]) [data-for="5"] { display: none; }
+.ch a { color: var(--ink); text-decoration: none; }
+.ch ol, .ch ul { list-style: none; margin: 0; padding: 0; }
+.ch h3 { margin: 0; }
+
+/* ---------- the row they share: like a tracklist (number · how it begins · verses), the whole row a link ---------- */
+.tr {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 18px; align-items: baseline;
+    padding: 12px 14px 12px 0; border-bottom: 1px solid var(--rule); border-radius: 6px;
+    transition: background-color 0.15s; scroll-margin-top: 56px;
+}
+.tr:hover { background: var(--surface); }
+.tr:focus { background: var(--acc-soft); }   /* the row an index link jumped to */
+.tr .tn { text-align: right; font: 300 23px/1 var(--display); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
+.tr:hover .tn { color: var(--acc); }
+.tr .to { font: 17.5px/1.45 var(--serif); color: var(--ink); text-wrap: pretty; }
+.tr .tv { font: 12.5px/1.3 var(--sans); color: var(--ink3); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.th {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 18px; padding: 0 14px 10px 0;
+    border-bottom: 1px solid var(--rule-2); font: 600 11px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3);
+}
+.th span:first-child { text-align: right; }
+@media (max-width: 460px) {
+    .tr, .th { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding-right: 8px; }
+    .tr .tn { font-size: 20px; }
+    .tr .to { font-size: 16.5px; }
+}
+
+/* ---------- 1 · Tracklist: one column, with column titles ---------- */
+.ch-track { max-width: 820px; }
+
+/* ---------- 2 · Grouped, with a jump index: the rows in tens under titles that stay in view, an index at the side ---------- */
+.ch-groups { display: grid; grid-template-columns: minmax(0, 820px) 44px; gap: 0 36px; align-items: start; }
+.ch-groups section + section { margin-top: 28px; }
+.ch-groups h3 {
+    position: sticky; top: 0; z-index: 1; padding: 12px 0 8px; border-bottom: 1px solid var(--rule-2); background: var(--bg);
+    font: 600 11.5px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2);
+}
+.ch-groups section { scroll-margin-top: 8px; }
+.jump { position: sticky; top: 24px; display: grid; gap: 2px; }
+.jump a {
+    display: block; padding: 5px 0; border-radius: 5px; text-align: center;
+    font: 12.5px/1.2 var(--sans); color: var(--ink3); font-variant-numeric: lining-nums tabular-nums;
+}
+.jump a:hover { background: var(--surface); color: var(--ink); }
+.jump a[aria-current] { background: var(--acc-soft); color: var(--acc); }
+@media (max-width: 720px) {
+    .ch-groups { grid-template-columns: minmax(0, 1fr); }
+    .jump { display: none; }
+}
+
+/* ---------- 3 · Number index and list: a sticky grid of numbers beside the list, marking where you are ---------- */
+.ch-index { display: grid; grid-template-columns: 236px minmax(0, 820px); gap: 0 40px; align-items: start; }
+.ch-index aside { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 2px; }
+.ch-index aside ol { display: grid; grid-template-columns: repeat(5, 40px); gap: 6px; }
+.ch-index aside a {
+    display: grid; place-items: center; height: 40px; border: 1px solid var(--rule-2); border-radius: 7px;
+    font: 15px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.ch-index aside a:hover { border-color: var(--acc); color: var(--acc); }
+.ch-index aside a[aria-current] { border-color: var(--acc); background: var(--acc); color: var(--acc-ink); }
+.ch-index .lbl { margin: 0 0 10px; }
+@media (max-width: 900px) {
+    .ch-index { grid-template-columns: minmax(0, 1fr); }
+    .ch-index aside { display: none; }
+}
+
+/* ---------- 4 · Tens with a preview: round numbers in rows of ten; a bar above shows how the chapter begins ---------- */
+.ch-peek { max-width: 820px; }
+.peek {
+    position: sticky; top: 0; z-index: 1; min-height: 58px; margin-bottom: 8px; padding: 12px 0;
+    border-bottom: 1px solid var(--rule-2); background: var(--bg); display: grid; align-content: center; gap: 3px;
+}
+.peek .pk-head { font: 600 11.5px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc); }
+.peek .pk-text { font: 17.5px/1.45 var(--serif); color: var(--ink); }
+.peek.empty .pk-text { font: italic 15px/1.45 var(--serif); color: var(--ink3); }
+.ch-peek li.row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rule); }
+.ch-peek li.row:first-child { border-top: 0; }
+.ch-peek .row > .lbl { font: 600 11.5px/1 var(--sans); letter-spacing: 0.12em; color: var(--ink3); font-variant-numeric: lining-nums; }
+.ch-peek ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-peek ul a {
+    display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--rule-2);
+    font: 18px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.ch-peek ul a:hover, .ch-peek ul a:focus-visible { border-color: var(--acc); background: var(--acc); color: var(--acc-ink); }
+@media (max-width: 560px) {
+    .ch-peek li.row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .ch-peek ul a { width: 42px; height: 42px; }
+    .peek { display: none; }
+}
+
+/* ---------- 5 · Reading progress: continue where you left off, and a mark on each chapter read ---------- */
+.ch-progress { max-width: 820px; }
+.resume {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; margin-bottom: 28px;
+    padding: 16px 20px; border: 1px solid var(--rule-2); border-left: 3px solid var(--acc); border-radius: 8px; background: var(--surface);
+}
+.resume .rs-k { font: 600 11px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc); }
+.resume .rs-t { grid-column: 1; font: 18px/1.4 var(--serif); }
+.resume .rs-go {
+    grid-column: 2; grid-row: 1 / span 2; padding: 10px 18px; border-radius: 999px; background: var(--acc);
+    font: 600 14px/1 var(--sans); color: var(--acc-ink);
+}
+.resume .rs-go:hover { filter: brightness(1.08); }
+.meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 0 0 14px; font: 12.5px/1.3 var(--sans); color: var(--ink2); }
+.meter .track { height: 4px; border-radius: 2px; background: var(--rule-2); overflow: hidden; }
+.meter .fill { height: 100%; border-radius: 2px; background: var(--acc); }
+.ch-progress .tr { grid-template-columns: 22px 44px minmax(0, 1fr) auto; gap: 14px; }
+.mark { align-self: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--rule-2); box-sizing: border-box; }
+.mark.done { position: relative; border: 0; background: var(--g-voice); }
+.mark.done::after { content: ""; position: absolute; left: 5px; top: 2.5px; width: 4px; height: 8px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.mark.next { border-color: var(--acc); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 8px var(--acc); }
+.ch-progress .tr.read .to { color: var(--ink2); }
+@media (max-width: 460px) {
+    .ch-progress .tr { grid-template-columns: 18px 30px minmax(0, 1fr) auto; gap: 10px; }
+    .resume { grid-template-columns: minmax(0, 1fr); }
+    .resume .rs-go { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; }
+}
+</style>
+<main class="sc" data-o="1">
     <div class="margin">
-        <div class="m-label">Test showcase</div>
+        <div class="lbl">Chapters, round 2</div>
+        <nav class="m-nav sc-opts" aria-label="Options">
+            <button type="button" data-opt="1" aria-pressed="true">1 · Tracklist</button>
+            <button type="button" data-opt="2" aria-pressed="false">2 · Grouped + index</button>
+            <button type="button" data-opt="3" aria-pressed="false">3 · Number index</button>
+            <button type="button" data-opt="4" aria-pressed="false">4 · Tens + preview</button>
+            <button type="button" data-opt="5" aria-pressed="false">5 · Reading progress</button>
+        </nav>
+        <div class="m-group">
+            <div class="lbl">Try on</div>
+            <nav class="m-nav sc-books" aria-label="Book to try on">
+                <a th:each="s : ${samples}" th:href="@{/test-showcase(book=${s.code})}" th:text="${s.name}"
+                   th:attr="aria-current=${s == book} ? 'page' : null">Genesis</a>
+            </nav>
+        </div>
     </div>
     <div class="body">
-        <h1>Test showcase</h1>
-        <p class="canon-note">Nothing to try out right now. Options to compare side by side show up here.</p>
+        <p class="kicker" th:text="${#lists.size(chapters)} + (${#lists.size(chapters) == 1} ? ' chapter' : ' chapters')">50 chapters</p>
+        <h1 th:text="${book.name}">Genesis</h1>
+
+        <div class="sc-about" data-for="1">
+            <h2>1 · Tracklist</h2>
+            <p>The contents list in one column, set like an album's tracklist: the number, how the chapter begins, and
+                its length, under column titles. The whole row is the link.</p>
+            <p><b>Pros:</b> the calmest and easiest to read; big targets. <b>Cons:</b> Psalms is a long scroll with
+                no way to jump.</p>
+        </div>
+        <div class="sc-about" data-for="2">
+            <h2>2 · Grouped + index</h2>
+            <p>The same rows in groups of ten under titles that stay at the top as you scroll, and an index at the
+                side (1, 11, 21 …) that jumps to a group and marks where you are.</p>
+            <p><b>Pros:</b> your two favourites together; Psalm 119 is two clicks away. <b>Cons:</b> the index is
+                hidden on a phone.</p>
+        </div>
+        <div class="sc-about" data-for="3">
+            <h2>3 · Number index</h2>
+            <p>A grid of all the numbers stays beside the list. Click one to jump to its row; as you scroll, the
+                chapter you're looking at lights up.</p>
+            <p><b>Pros:</b> go straight to a number or browse by how chapters begin. <b>Cons:</b> two ways to do one
+                thing; on a phone only the list shows.</p>
+        </div>
+        <div class="sc-about" data-for="4">
+            <h2>4 · Tens + preview</h2>
+            <p>The rows of ten with round numbers. Point at (or tab to) a number and the bar above shows how that
+                chapter begins and how long it is.</p>
+            <p><b>Pros:</b> compact like the numbers, with the words when you want them. <b>Cons:</b> phones have no
+                pointing, so they get the numbers only.</p>
+        </div>
+        <div class="sc-about" data-for="5">
+            <h2>5 · Reading progress</h2>
+            <p>The tracklist with a "Continue reading" card at the top, a progress bar, and a tick on each chapter
+                you've read, like a course.</p>
+            <p><b>Pros:</b> one click to pick up where you stopped; encouraging. <b>Cons:</b> needs the app to remember
+                what you read (made up here).</p>
+        </div>
+
+        <h2 class="rule">Chapters</h2>
+
+        <!-- 1 · Tracklist -->
+        <div class="ch ch-track" data-for="1">
+            <div class="th" aria-hidden="true"><span>#</span><span>Begins</span><span>Length</span></div>
+            <ol><li th:each="c : ${chapters}"><a th:replace="~{test-showcase :: row(${c}, null)}"></a></li></ol>
+        </div>
+
+        <!-- 2 · Grouped + index -->
+        <div class="ch ch-groups" data-for="2">
+            <div>
+                <section th:each="t : ${tens}" th:id="'g-' + ${t.first}">
+                    <h3 th:text="'Chapters ' + ${t.label}">Chapters 1–10</h3>
+                    <ol><li th:each="c : ${t.chapters}"><a th:replace="~{test-showcase :: row(${c}, null)}"></a></li></ol>
+                </section>
+            </div>
+            <nav class="jump" aria-label="Jump to chapters" th:if="${#lists.size(tens) > 1}">
+                <a th:each="t : ${tens}" th:href="'#g-' + ${t.first}" th:text="${t.first}" data-jump
+                   th:title="'Chapters ' + ${t.label}">1</a>
+            </nav>
+        </div>
+
+        <!-- 3 · Number index -->
+        <div class="ch ch-index" data-for="3">
+            <aside>
+                <p class="lbl">Go to chapter</p>
+                <ol><li th:each="c : ${chapters}"><a th:href="'#n-' + ${c.number}" th:text="${c.number}" data-jump
+                        th:title="${book.name} + ' ' + ${c.number}">1</a></li></ol>
+            </aside>
+            <ol><li th:each="c : ${chapters}"><a th:replace="~{test-showcase :: row(${c}, 'n-' + ${c.number})}"></a></li></ol>
+        </div>
+
+        <!-- 4 · Tens + preview -->
+        <div class="ch ch-peek" data-for="4">
+            <div class="peek empty" aria-hidden="true">
+                <span class="pk-head"></span>
+                <span class="pk-text">Point at a chapter to see how it begins.</span>
+            </div>
+            <ol>
+                <li class="row" th:each="t : ${tens}">
+                    <span class="lbl" th:text="${t.label}">1–10</span>
+                    <ul><li th:each="c : ${t.chapters}"><a th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}"
+                            th:text="${c.number}" th:attr="data-v=${c.verses},data-text=${c.opening}"
+                            th:title="${book.name} + ' ' + ${c.number}">1</a></li></ul>
+                </li>
+            </ol>
+        </div>
+
+        <!-- 5 · Reading progress (made up) -->
+        <div class="ch ch-progress" data-for="5" th:with="next = ${chapters[continueAt - 1]}, done = ${continueAt - 1}">
+            <a class="resume" th:href="@{/chapter/{b}/{n}(b=${book.code},n=${next.number})}">
+                <span class="rs-k" th:text="'Continue reading · Chapter ' + ${next.number}">Continue reading · Chapter 13</span>
+                <span class="rs-t" th:text="${next.opening}">So Abram went up out of Egypt…</span>
+                <span class="rs-go">Continue</span>
+            </a>
+            <div class="meter">
+                <div class="track"><div class="fill" th:style="'width:' + ${done * 100 / #lists.size(chapters)} + '%'"></div></div>
+                <span th:text="${done} + ' of ' + ${#lists.size(chapters)} + ' read'">12 of 50 read</span>
+            </div>
+            <ol><li th:each="c : ${chapters}">
+                <a class="tr" th:classappend="${c.number < continueAt} ? 'read'"
+                   th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}">
+                    <span class="mark" th:classappend="${c.number < continueAt} ? 'done' : (${c.number == continueAt} ? 'next')"
+                          th:attr="aria-label=${c.number < continueAt} ? 'Read' : (${c.number == continueAt} ? 'Up next' : null)"></span>
+                    <span class="tn" th:text="${c.number}">1</span>
+                    <span class="to" th:text="${c.opening}">In the beginning…</span>
+                    <span class="tv" th:text="${c.verses} + (${c.verses == 1} ? ' verse' : ' verses')">31 verses</span>
+                </a>
+            </li></ol>
+        </div>
     </div>
 </main>
+<th:block th:if="${false}">
+    <a th:fragment="row(c, id)" class="tr" th:id="${id}" th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}">
+        <span class="tn" th:text="${c.number}">1</span>
+        <span class="to" th:text="${c.opening}">In the beginning God created the heavens and the earth.</span>
+        <span class="tv" th:text="${c.verses} + (${c.verses == 1} ? ' verse' : ' verses')">31 verses</span>
+    </a>
+</th:block>
 <footer th:replace="~{fragments :: footer}"></footer>
+<script>
+    (function () {
+        var main = document.querySelector('.sc'), buttons = document.querySelectorAll('.sc-opts button'),
+            books = document.querySelectorAll('.sc-books a');
+        // Picking an option: the margin's buttons set main[data-o], kept in the address (#1 to #5); the book links keep it
+        function pick(opt, keep) {
+            if (!/^[1-5]$/.test(opt)) opt = '1';
+            main.dataset.o = opt;
+            buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.opt === opt)); });
+            books.forEach(function (a) { a.hash = opt; });
+            if (keep) history.replaceState(null, '', '#' + opt);
+        }
+        buttons.forEach(function (b) { b.addEventListener('click', function () { pick(b.dataset.opt, true); }); });
+        addEventListener('hashchange', function () { if (/^#[1-5]$/.test(location.hash)) pick(location.hash.slice(1), false); });
+        pick(location.hash.slice(1), false);
+
+        // Options 2 and 3: index links scroll to their place without touching the address (it holds the option)
+        document.querySelectorAll('[data-jump]').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = document.getElementById(a.getAttribute('href').slice(1));
+                target.scrollIntoView();   // straight there: a long smooth scroll through Psalms is slow
+                var link = target.matches('a') ? target : target.querySelector('a');
+                if (link) link.focus({ preventScroll: true });
+            });
+        });
+
+        // ...and mark where you are: the topmost group (2) or row (3) on screen
+        function spy(targets, links) {
+            if (!targets.length || !links.length) return;
+            var seen = new Map();
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) { seen.set(en.target, en.isIntersecting); });
+                var first = Array.prototype.find.call(targets, function (t) { return seen.get(t); });
+                if (!first) return;
+                links.forEach(function (l) {
+                    if (l.getAttribute('href') === '#' + first.id) l.setAttribute('aria-current', 'true');
+                    else l.removeAttribute('aria-current');
+                });
+                var box = links[0].closest('aside'), current = box && box.querySelector('a[aria-current]');
+                if (current) {   // keep the marked number in view inside the index
+                    var c = current.getBoundingClientRect(), b = box.getBoundingClientRect();
+                    if (c.top < b.top || c.bottom > b.bottom) box.scrollTop += c.top - b.top - box.clientHeight / 2;
+                }
+            }, { rootMargin: '-60px 0px -55% 0px' });
+            targets.forEach(function (t) { io.observe(t); });
+        }
+        spy(document.querySelectorAll('.ch-groups section'), document.querySelectorAll('.ch-groups .jump a'));
+        spy(document.querySelectorAll('.ch-index .tr'), document.querySelectorAll('.ch-index aside a'));
+
+        // Option 4: the preview bar shows the chapter pointed at or focused
+        var peek = document.querySelector('.peek'), head = peek.querySelector('.pk-head'), text = peek.querySelector('.pk-text');
+        function show(a) {
+            peek.classList.remove('empty');
+            head.textContent = 'Chapter ' + a.textContent + ' · ' + a.dataset.v + (a.dataset.v === '1' ? ' verse' : ' verses');
+            text.textContent = a.dataset.text;
+        }
+        document.querySelectorAll('.ch-peek ul a').forEach(function (a) {
+            a.addEventListener('mouseenter', function () { show(a); });
+            a.addEventListener('focus', function () { show(a); });
+        });
+    })();
+</script>
 </body>
 </html>

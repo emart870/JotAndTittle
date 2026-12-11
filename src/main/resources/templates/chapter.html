@@ -12,17 +12,24 @@
                th:text="'← Chapter ' + ${prevChapter}">← Chapter 1</a>
             <a th:if="${nextChapter}" rel="next" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${nextChapter})}"
                th:text="'Chapter ' + ${nextChapter} + ' →'">Chapter 3 →</a>
-            <a th:href="@{/book/{b}(b=${book.code})}">All chapters</a>
         </nav>
     </div>
     <div class="body">
         <h1 class="visually-hidden" th:text="${book.name} + ' ' + ${chapter}">Genesis 1</h1>
-        <p class="hint">Click a verse number to read that verse word by word.</p>
-        <p class="prose chapter-text"><th:block th:each="v : ${verses}"><span class="v"><a class="verse-num"
-                th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}" th:text="${v.verse}"
-                th:title="${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'">1</a><th:block
-                th:text="${v.text}">In the beginning...</th:block></span> </th:block></p>
+        <div class="reading-cols">
+        <div>
+        <!-- Each verse on its own line; its number (big, easy to click) opens the verse word by word -->
+        <ol class="verse-list">
+            <li th:each="v : ${verses}" th:id="'v' + ${v.verse}">
+                <a class="verse-num" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"
+                   th:text="${v.verse}" th:title="${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'">1</a>
+                <span class="verse-text" th:text="${v.text}">In the beginning...</span>
+            </li>
+        </ol>
         <p class="source">Berean Standard Bible</p>
+        </div>
+        <aside th:replace="~{fragments :: wordChart(${topWords}, 'chapter')}"></aside>
+        </div>
     </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

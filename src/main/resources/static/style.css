@@ -135,6 +135,7 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 @media (max-width: 900px) {
     main { grid-template-columns: minmax(0, 1fr); padding-top: 32px; }
     .margin { position: static; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin-bottom: 36px; }
+    .margin:empty { display: none; }
     .m-big { margin: 0; font-size: 56px; }
     .m-num { margin: 0; }
     .m-nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
@@ -236,16 +237,45 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 
 /* ---------- a book: its chapters ---------- */
 
-.chapter-grid {
-    list-style: none; padding: 0; margin: 0; max-width: 720px;
-    display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0 10px;
+/* The chapters in groups of ten under titles that stay in view as you scroll; a row per chapter, like a tracklist:
+   the number (quiet), how it begins (the main text), its length (muted). The whole row is the link. */
+.chapter-groups section + section { margin-top: 28px; }
+.chapter-groups h2 {
+    position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 0 8px; border-bottom: 1px solid var(--rule-2);
+    background: var(--bg); font: 600 11.5px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2);
 }
-.chapter-grid a {
-    display: block; padding: 9px 0 12px; border-top: 1px solid var(--rule);
-    font-size: 20px; color: var(--ink); font-variant-numeric: lining-nums tabular-nums;
+.chapter-groups ol { list-style: none; margin: 0; padding: 0; }
+.chapter-row {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 18px; align-items: baseline;
+    padding: 12px 14px 12px 0; border-bottom: 1px solid var(--rule); border-radius: 6px; color: var(--ink);
+    transition: background-color 0.15s;
 }
-.chapter-grid a:hover { color: var(--acc); border-top-color: var(--acc); text-decoration: none; }
-@media (max-width: 560px) { .chapter-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.chapter-row:hover { background: var(--surface); text-decoration: none; }
+.cr-num { text-align: right; font: 300 23px/1 var(--display); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
+.chapter-row:hover .cr-num { color: var(--acc); }
+.cr-text { font: 17.5px/1.45 var(--serif); text-wrap: pretty; }
+.cr-len { font: 12.5px/1.3 var(--sans); color: var(--ink3); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+@media (max-width: 460px) {
+    .chapter-row { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding-right: 8px; }
+    .cr-num { font-size: 20px; }
+    .cr-text { font-size: 16.5px; }
+}
+
+/* A book or chapter page: the text, and to its right the "Most used words" chart (below it in a narrow window) */
+.reading-cols { display: grid; grid-template-columns: minmax(0, 820px) 260px; gap: 0 56px; align-items: start; }
+.word-chart { position: sticky; top: 32px; }
+.word-chart .lbl { margin: 0 0 6px; }
+.wc-note { margin: 0 0 14px; font: 12.5px/1.45 var(--sans); color: var(--ink3); }
+.word-chart ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.word-chart li { display: grid; grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 34px; gap: 10px; align-items: center; }
+.wc-word { overflow-wrap: anywhere; font: 14px/1.25 var(--sans); color: var(--ink); }
+.wc-bar { height: 8px; }
+.wc-bar span { display: block; height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--bar); }
+.wc-n { text-align: right; font: 12.5px/1 var(--sans); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
+@media (max-width: 1100px) {
+    .reading-cols { grid-template-columns: minmax(0, 1fr); }
+    .word-chart { position: static; max-width: 420px; margin-top: 56px; }
+}
 
 /* ---------- reading: a chapter, and the verses around a verse ---------- */
 
@@ -255,10 +285,21 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
     font: 600 11px/1 var(--sans); vertical-align: 0.7em; margin: 0 4px 0 2px; color: var(--ink3);
     font-variant-numeric: lining-nums;
 }
-/* A chapter: each verse number opens the verse word by word */
-.chapter-text .verse-num { display: inline-block; padding: 3px 3px; margin: 0 2px 0 0; color: var(--acc); vertical-align: 0.55em; }
-.chapter-text .verse-num:hover { text-decoration: none; }
-.chapter-text .v:has(.verse-num:hover) { background: var(--acc-soft); }
+/* A chapter: each verse on its own line, its number (big, easy to click) opens the verse word by word */
+.verse-list { list-style: none; max-width: 760px; margin: 0; padding: 0; }
+.verse-list li {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 14px; align-items: baseline;
+    padding: 3px 12px 3px 0; border-radius: 6px; font-size: 20px; line-height: 1.6; text-wrap: pretty;
+    transition: background-color 0.15s;
+}
+.verse-list li + li { margin-top: 6px; }
+.verse-list .verse-num {
+    margin: 0; padding: 6px 8px; border-radius: 6px; text-align: right; vertical-align: baseline;
+    font: 600 17px/1.6 var(--sans); color: var(--acc); font-variant-numeric: lining-nums tabular-nums;
+}
+.verse-list .verse-num:hover { text-decoration: none; }
+.verse-list li:has(.verse-num:hover), .verse-list li:target { background: var(--acc-soft); }
+@media (max-width: 460px) { .verse-list li { grid-template-columns: 38px minmax(0, 1fr); gap: 0 8px; font-size: 18px; } }
 /* A verse page: the verses around it are quieter */
 .context .v { color: var(--ink3); }
 .context .v.cur { color: var(--ink); }

@@ -46,12 +46,31 @@ Use what is already there before adding anything new.
   together ("1&nbsp;Thessalonians", using a no-break space).
 - **Motion:** none needed; if added, keep it short and respect `prefers-reduced-motion`.
 
+### Lists and pickers (from research, 2026-12-10)
+
+How modern sites show collections like chapters, episodes, tracks and lessons:
+
+- **List or grid?** Lists for items you read and compare (text, details); grids for items you recognise by sight
+  (pictures) or by a short label alone (numbers). Lists also scan faster and use less space (NN/g, Microsoft).
+- **The tracklist row** (Spotify, Apple Music): number on the left (quiet, tabular), the main text in the middle
+  (most prominent), a short fact on the right (muted, right-aligned). The whole row is the target.
+- **Tables of contents** give a scannable overview and direct access. Split long ones into labelled chunks; a
+  sticky one should highlight where you are; a short page may not need one (NN/g).
+- **Long lists need a way to jump:** a section index at the side (Apple's A–Z index) or labelled groups. Bible
+  books run from 1 to 150 chapters, so every design must work for both.
+- **Courses** (LearnDash, LearnUpon): grouped sections, a clear "you are here" state, done marks and a progress
+  bar, and "continue where you left off".
+- **Big targets:** Bible-app users praise large boxes and dislike small pop-up pickers on touch screens.
+- **Detail on demand:** show the essentials and reveal more on hover or focus, but never hide what a phone user
+  needs, since phones have no hover.
+
 ## Checks after every change
 
 **Showcase rounds are light.** When a change only puts trial options on /test-showcase, check it in the preview
-(1280 px and phone width, no cut-off text, no console errors) and add one line to `HANDOFF.md`. Don't run the tests,
-reinstall the desktop app or rewrite the docs. Do the full checks below once, when the chosen option goes into the
-app.
+(1280 px and phone width, no cut-off text, no console errors), then reinstall the desktop app so the user sees the
+round at http://127.0.0.1:8080/test-showcase (the address they use; the reinstall is one command and runs the tests).
+Add one line to `HANDOFF.md`; don't rewrite the docs or take extra screenshots. Do the full checks below once, when the
+chosen option goes into the app.
 
 For every other change:
 
