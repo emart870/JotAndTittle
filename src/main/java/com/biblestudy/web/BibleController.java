@@ -26,7 +26,7 @@ import java.util.Optional;
 public class BibleController {
 
     /** How many words the "Most used words" chart shows on a book page and on a chapter page. */
-    static final int BOOK_WORDS = 20, CHAPTER_WORDS = 15;
+    static final int BOOK_WORDS = 20, CHAPTER_WORDS = 20;
 
     private final BibleRepository repo;
     private final NotesStore notes;

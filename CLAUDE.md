@@ -64,6 +64,23 @@ How modern sites show collections like chapters, episodes, tracks and lessons:
 - **Detail on demand:** show the essentials and reveal more on hover or focus, but never hide what a phone user
   needs, since phones have no hover.
 
+### Bar charts (from research, 2026-12-10)
+
+- **Horizontal bars for ranked words** (long labels read left to right), sorted most first. Lollipops (a thin stem
+  and a dot) or dot plots are lighter alternatives when there are many rows; word clouds are not precise.
+- **Maximise data, minimise ink** (Tufte): no backgrounds, borders, shadows, gradients or 3-D. Value labels at the
+  bar ends replace gridlines; if a grid is needed it is a 1 px solid hairline in a quiet grey.
+- **One colour for one series**, no legend; use a second colour only to highlight the one thing the chart is about
+  (the Economist/FT way: one accent, the rest grey).
+- **Marks:** bars at most 24 px thick with air between them; 4 px rounded ends, square at the baseline; lines 2 px;
+  dots at least 8 px with a 2 px ring in the background colour.
+- **Text in text colours**, never in the bar colour; numbers in a column use tabular figures, one big standalone
+  number uses normal ones. A label that doesn't fit inside a bar goes outside it, never clipped.
+- **Restraint** (Stripe, Linear, Vercel): dark, quiet chrome, few charts, one hero number at most per view, the rest
+  as plain numbers.
+- **Hover and focus** highlight a mark and give its details, but every value is also visible or in the text.
+- Title a chart with what it shows ("Most used words"), not a conclusion.
+
 ## Checks after every change
 
 **Showcase rounds are light.** When a change only puts trial options on /test-showcase, check it in the preview

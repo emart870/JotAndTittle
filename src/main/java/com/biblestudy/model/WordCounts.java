@@ -51,6 +51,16 @@ public final class WordCounts {
     private WordCounts() {
     }
 
+    /** How many words these texts have in all, small words included (for "per 1,000 words"). */
+    public static int totalWords(List<String> texts) {
+        int n = 0;
+        for (String text : texts) {
+            Matcher m = WORD.matcher(text);
+            while (m.find()) n++;
+        }
+        return n;
+    }
+
     /** The {@code limit} most used words in these texts, most used first (ties in alphabetical order). */
     public static List<WordCount> top(List<String> texts, int limit) {
         Map<String, Integer> counts = new HashMap<>();

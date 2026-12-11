@@ -35,5 +35,6 @@ class WordCountsTest {
     void keepsToTheLimit() {
         assertThat(WordCounts.top(List.of("one two three four five"), 2)).hasSize(2);
         assertThat(WordCounts.top(List.of(), 5)).isEmpty();
+        assertThat(WordCounts.totalWords(List.of("And God saw the light.", "His mother-in-law’s house"))).isEqualTo(8);
     }
 }

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!-- The test showcase (/test-showcase), round 2 of the book page: five more ways to show a book's chapters, picked
-     in the margin (kept in the address as #1 to #5); ?book= picks the book. Uses style.css plus this page's additions
-     below, so nothing here changes the rest of the app. Built by TestShowcaseController. -->
+<!-- The test showcase (/test-showcase): seven ways to draw the "Most used words" chart, picked in the margin (kept in
+     the address as #1 to #7), shown where it sits in the app: beside a book's chapters (?on=Gen) or a chapter's verses
+     (?on=Jhn.3). Uses style.css plus this page's additions below. Built by TestShowcaseController. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
@@ -11,331 +11,314 @@
 .sc-opts button { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--ink2); cursor: pointer; }
 .sc-opts button:hover { color: var(--acc); }
 .sc-opts button[aria-pressed="true"] { color: var(--ink); }
-.sc-opts button[aria-pressed="true"]::before, .sc-books a[aria-current]::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px -12px; border-radius: 50%; background: var(--acc); }
-.sc-about { max-width: 660px; margin: 0 0 40px; padding: 14px 18px; border-left: 2px solid var(--acc); background: var(--surface); }
+.sc-opts button[aria-pressed="true"]::before, .sc-on a[aria-current]::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px -12px; border-radius: 50%; background: var(--acc); }
+.sc-about { max-width: 660px; margin: 0 0 36px; padding: 14px 18px; border-left: 2px solid var(--acc); background: var(--surface); }
 .sc-about h2 { margin: 0 0 6px; font: 500 19px/1.3 var(--display); }
 .sc-about p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
 .sc-about p + p { margin-top: 8px; font: 13px/1.5 var(--sans); }
 .sc-about b { color: var(--ink); font-weight: 600; }
 .sc:not([data-o="1"]) [data-for="1"], .sc:not([data-o="2"]) [data-for="2"], .sc:not([data-o="3"]) [data-for="3"],
-.sc:not([data-o="4"]) [data-for="4"], .sc:not([data-o="5"]) [data-for="5"] { display: none; }
-.ch a { color: var(--ink); text-decoration: none; }
-.ch ol, .ch ul { list-style: none; margin: 0; padding: 0; }
-.ch h3 { margin: 0; }
+.sc:not([data-o="4"]) [data-for="4"], .sc:not([data-o="5"]) [data-for="5"], .sc:not([data-o="6"]) [data-for="6"],
+.sc:not([data-o="7"]) [data-for="7"] { display: none; }
 
-/* ---------- the row they share: like a tracklist (number · how it begins · verses), the whole row a link ---------- */
-.tr {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 18px; align-items: baseline;
-    padding: 12px 14px 12px 0; border-bottom: 1px solid var(--rule); border-radius: 6px;
-    transition: background-color 0.15s; scroll-margin-top: 56px;
-}
-.tr:hover { background: var(--surface); }
-.tr:focus { background: var(--acc-soft); }   /* the row an index link jumped to */
-.tr .tn { text-align: right; font: 300 23px/1 var(--display); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
-.tr:hover .tn { color: var(--acc); }
-.tr .to { font: 17.5px/1.45 var(--serif); color: var(--ink); text-wrap: pretty; }
-.tr .tv { font: 12.5px/1.3 var(--sans); color: var(--ink3); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
-.th {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 18px; padding: 0 14px 10px 0;
-    border-bottom: 1px solid var(--rule-2); font: 600 11px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3);
-}
-.th span:first-child { text-align: right; }
-@media (max-width: 460px) {
-    .tr, .th { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding-right: 8px; }
-    .tr .tn { font-size: 20px; }
-    .tr .to { font-size: 16.5px; }
-}
+/* ---------- what the charts share ---------- */
+.wc { position: sticky; top: 32px; }
+.wc ol { list-style: none; margin: 0; padding: 0; }
+.wc .lbl { margin: 0 0 6px; }
+.wc .wc-note { margin: 0 0 18px; }
+.wc .w { min-width: 0; overflow-wrap: anywhere; font: 14px/1.3 var(--sans); color: var(--ink); }
+.wc .n { font: 12.5px/1.3 var(--sans); color: var(--ink2); text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.wc .fill, .wc .rbar, .wc .stem, .wc .dot, .wc .sq, .wc .mini span { transition: background-color 0.15s; }
+@media (max-width: 1100px) { .wc { position: static; max-width: 420px; margin-top: 56px; } }
 
-/* ---------- 1 · Tracklist: one column, with column titles ---------- */
-.ch-track { max-width: 820px; }
+/* ---------- 1 · Ledger: the word and its count on a line, a hairline track beneath with its share filled ---------- */
+.wc-1 ol { display: grid; gap: 2px; }
+.wc-1 li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; padding: 6px 0 7px; }
+.wc-1 .track { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--rule); }
+.wc-1 .fill { display: block; width: calc(var(--p) * 1%); min-width: 3px; height: 100%; border-radius: 2px; background: var(--bar); }
+.wc-1 li:hover .fill { background: var(--acc); }
+.wc-1 li:hover .n { color: var(--ink); }
 
-/* ---------- 2 · Grouped, with a jump index: the rows in tens under titles that stay in view, an index at the side ---------- */
-.ch-groups { display: grid; grid-template-columns: minmax(0, 820px) 44px; gap: 0 36px; align-items: start; }
-.ch-groups section + section { margin-top: 28px; }
-.ch-groups h3 {
-    position: sticky; top: 0; z-index: 1; padding: 12px 0 8px; border-bottom: 1px solid var(--rule-2); background: var(--bg);
-    font: 600 11.5px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2);
+/* ---------- 2 · Data bars: a soft bar behind each row, as long as its count ---------- */
+.wc-2 ol { display: grid; gap: 3px; }
+.wc-2 li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 30px; padding: 0 10px; isolation: isolate; }
+.wc-2 .fill {
+    position: absolute; inset: 0 auto 0 0; z-index: -1; width: calc(var(--p) * 1%); min-width: 4px;
+    border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--bar) 24%, transparent);
 }
-.ch-groups section { scroll-margin-top: 8px; }
-.jump { position: sticky; top: 24px; display: grid; gap: 2px; }
-.jump a {
-    display: block; padding: 5px 0; border-radius: 5px; text-align: center;
-    font: 12.5px/1.2 var(--sans); color: var(--ink3); font-variant-numeric: lining-nums tabular-nums;
-}
-.jump a:hover { background: var(--surface); color: var(--ink); }
-.jump a[aria-current] { background: var(--acc-soft); color: var(--acc); }
-@media (max-width: 720px) {
-    .ch-groups { grid-template-columns: minmax(0, 1fr); }
-    .jump { display: none; }
-}
+.wc-2 li:hover .fill { background: color-mix(in srgb, var(--acc) 38%, transparent); }
+.wc-2 .n { color: var(--ink); }
 
-/* ---------- 3 · Number index and list: a sticky grid of numbers beside the list, marking where you are ---------- */
-.ch-index { display: grid; grid-template-columns: 236px minmax(0, 820px); gap: 0 40px; align-items: start; }
-.ch-index aside { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 2px; }
-.ch-index aside ol { display: grid; grid-template-columns: repeat(5, 40px); gap: 6px; }
-.ch-index aside a {
-    display: grid; place-items: center; height: 40px; border: 1px solid var(--rule-2); border-radius: 7px;
-    font: 15px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
-}
-.ch-index aside a:hover { border-color: var(--acc); color: var(--acc); }
-.ch-index aside a[aria-current] { border-color: var(--acc); background: var(--acc); color: var(--acc-ink); }
-.ch-index .lbl { margin: 0 0 10px; }
-@media (max-width: 900px) {
-    .ch-index { grid-template-columns: minmax(0, 1fr); }
-    .ch-index aside { display: none; }
-}
+/* ---------- 3 · Lollipop: a fine stem and a dot, the count just past the dot ---------- */
+.wc-3 ol { display: grid; gap: 4px; }
+.wc-3 li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 26px; }
+.wc-3 .w { text-align: right; }
+.wc-3 .plot { position: relative; height: 26px; }
+.wc-3 .plot::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 1px; background: var(--rule-2); }   /* the baseline */
+.wc-3 .stem { position: absolute; left: 0; top: 12px; width: calc((100% - 40px) * var(--p) / 100); height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--bar) 70%, transparent); }
+.wc-3 .dot { position: absolute; top: 8px; left: calc((100% - 40px) * var(--p) / 100 - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--bar); box-shadow: 0 0 0 2px var(--bg); }
+.wc-3 .n { position: absolute; top: 5px; left: calc((100% - 40px) * var(--p) / 100 + 10px); }
+.wc-3 li:hover .dot, .wc-3 li:hover .stem { background: var(--acc); }
+.wc-3 li:hover .n { color: var(--ink); }
 
-/* ---------- 4 · Tens with a preview: round numbers in rows of ten; a bar above shows how the chapter begins ---------- */
-.ch-peek { max-width: 820px; }
-.peek {
-    position: sticky; top: 0; z-index: 1; min-height: 58px; margin-bottom: 8px; padding: 12px 0;
-    border-bottom: 1px solid var(--rule-2); background: var(--bg); display: grid; align-content: center; gap: 3px;
-}
-.peek .pk-head { font: 600 11.5px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc); }
-.peek .pk-text { font: 17.5px/1.45 var(--serif); color: var(--ink); }
-.peek.empty .pk-text { font: italic 15px/1.45 var(--serif); color: var(--ink3); }
-.ch-peek li.row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rule); }
-.ch-peek li.row:first-child { border-top: 0; }
-.ch-peek .row > .lbl { font: 600 11.5px/1 var(--sans); letter-spacing: 0.12em; color: var(--ink3); font-variant-numeric: lining-nums; }
-.ch-peek ul { display: flex; flex-wrap: wrap; gap: 8px; }
-.ch-peek ul a {
-    display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--rule-2);
-    font: 18px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
-}
-.ch-peek ul a:hover, .ch-peek ul a:focus-visible { border-color: var(--acc); background: var(--acc); color: var(--acc-ink); }
-@media (max-width: 560px) {
-    .ch-peek li.row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .ch-peek ul a { width: 42px; height: 42px; }
-    .peek { display: none; }
-}
+/* ---------- 4 · Ranked: numbered like a league table, the top word in the accent and the rest in grey ---------- */
+.wc-4 .hl { margin: 0 0 20px; font: 17px/1.45 var(--serif); color: var(--ink2); text-wrap: pretty; }
+.wc-4 .hl b { font-weight: 600; color: var(--ink); }
+.wc-4 ol { display: grid; gap: 10px; }
+.wc-4 li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 5px 10px; align-items: baseline; }
+.wc-4 .r { font: 600 10.5px/1 var(--sans); color: var(--ink3); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.04em; }
+.wc-4 .w { font: 15.5px/1.25 var(--serif); }
+.wc-4 .rbar { grid-column: 2 / -1; height: 6px; width: calc(var(--p) * 1%); min-width: 4px; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--ink3) 55%, transparent); }
+.wc-4 li:first-child .rbar { background: var(--acc); }
+.wc-4 li:first-child .r { color: var(--acc); }
+.wc-4 li:hover .rbar { background: var(--bar); }
+.wc-4 li:first-child:hover .rbar { background: var(--acc); }
 
-/* ---------- 5 · Reading progress: continue where you left off, and a mark on each chapter read ---------- */
-.ch-progress { max-width: 820px; }
-.resume {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; margin-bottom: 28px;
-    padding: 16px 20px; border: 1px solid var(--rule-2); border-left: 3px solid var(--acc); border-radius: 8px; background: var(--surface);
-}
-.resume .rs-k { font: 600 11px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc); }
-.resume .rs-t { grid-column: 1; font: 18px/1.4 var(--serif); }
-.resume .rs-go {
-    grid-column: 2; grid-row: 1 / span 2; padding: 10px 18px; border-radius: 999px; background: var(--acc);
-    font: 600 14px/1 var(--sans); color: var(--acc-ink);
-}
-.resume .rs-go:hover { filter: brightness(1.08); }
-.meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 0 0 14px; font: 12.5px/1.3 var(--sans); color: var(--ink2); }
-.meter .track { height: 4px; border-radius: 2px; background: var(--rule-2); overflow: hidden; }
-.meter .fill { height: 100%; border-radius: 2px; background: var(--acc); }
-.ch-progress .tr { grid-template-columns: 22px 44px minmax(0, 1fr) auto; gap: 14px; }
-.mark { align-self: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--rule-2); box-sizing: border-box; }
-.mark.done { position: relative; border: 0; background: var(--g-voice); }
-.mark.done::after { content: ""; position: absolute; left: 5px; top: 2.5px; width: 4px; height: 8px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.mark.next { border-color: var(--acc); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 8px var(--acc); }
-.ch-progress .tr.read .to { color: var(--ink2); }
-@media (max-width: 460px) {
-    .ch-progress .tr { grid-template-columns: 18px 30px minmax(0, 1fr) auto; gap: 10px; }
-    .resume { grid-template-columns: minmax(0, 1fr); }
-    .resume .rs-go { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; }
-}
+/* ---------- 5 · Hero and table: the top word as one big number, the rest as a quiet table ---------- */
+.wc-5 .hero { margin: 0 0 22px; padding: 0 0 20px; border-bottom: 1px solid var(--rule-2); }
+.wc-5 .hero-k { display: block; margin-bottom: 8px; font: 12.5px/1.3 var(--sans); color: var(--ink2); }
+.wc-5 .hero-k q { color: var(--ink); quotes: "“" "”"; }
+.wc-5 .hero-v { display: block; font: 600 52px/1 var(--sans); letter-spacing: -0.02em; color: var(--ink); }
+.wc-5 .hero-s { display: block; margin-top: 8px; font: 12.5px/1.3 var(--sans); color: var(--ink3); }
+.wc-5 table { width: 100%; border-collapse: collapse; }
+.wc-5 th { padding: 0 0 8px; font: 600 10.5px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); text-align: right; }
+.wc-5 th:first-child { text-align: left; }
+.wc-5 td { padding: 7px 0; border-top: 1px solid var(--rule); font: 13.5px/1.3 var(--sans); color: var(--ink2); text-align: right; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.wc-5 td:first-child { text-align: left; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+.wc-5 .mini { display: inline-block; width: 36px; height: 4px; margin-right: 8px; vertical-align: middle; border-radius: 2px; background: var(--rule-2); }
+.wc-5 .mini span { display: block; height: 100%; width: calc(var(--p) * 1%); min-width: 2px; border-radius: 2px; background: var(--bar); }
+.wc-5 .cnt { display: inline-block; min-width: 3ch; }
+.wc-5 tr:hover td { color: var(--ink); }
+.wc-5 tr:hover .mini span { background: var(--acc); }
+
+/* ---------- 6 · Columns: upright bars, the count on top, the word beneath reading upward ---------- */
+.wc-6 .cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 4px; align-items: start; }
+.wc-6 .vcol { display: grid; grid-template-rows: 150px auto; justify-items: center; }
+.wc-6 .stack { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; height: 100%; width: 100%; border-bottom: 1px solid var(--rule-2); }
+.wc-6 .n { font-size: 10.5px; }
+.wc-6 .rbar { width: min(16px, 100%); height: calc(var(--p) * 1.2px); min-height: 3px; border-radius: 4px 4px 0 0; background: var(--bar); }
+.wc-6 .w { margin-top: 8px; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; white-space: nowrap; }
+.wc-6 .vcol:hover .rbar { background: var(--acc); }
+.wc-6 .vcol:hover .n { color: var(--ink); }
+
+/* ---------- 7 · Squares: each square stands for a number of uses, like a picture chart ---------- */
+.wc-7 .key { display: flex; align-items: center; gap: 8px; margin: -8px 0 16px; font: 12.5px/1.3 var(--sans); color: var(--ink2); }
+.wc-7 .key .sq { flex: none; }
+.wc-7 ol { display: grid; gap: 7px; }
+.wc-7 li { display: grid; grid-template-columns: 86px minmax(0, 1fr) 30px; gap: 10px; align-items: center; }
+.wc-7 .w { text-align: right; }
+.wc-7 .sqs { display: flex; flex-wrap: wrap; gap: 2px; }
+.wc-7 .sq { width: 6px; height: 6px; border-radius: 1.5px; background: var(--bar); }
+.wc-7 li:hover .sq { background: var(--acc); }
+.wc-7 li:hover .n { color: var(--ink); }
 </style>
 <main class="sc" data-o="1">
     <div class="margin">
-        <div class="lbl">Chapters, round 2</div>
+        <div class="lbl">Word chart</div>
         <nav class="m-nav sc-opts" aria-label="Options">
-            <button type="button" data-opt="1" aria-pressed="true">1 · Tracklist</button>
-            <button type="button" data-opt="2" aria-pressed="false">2 · Grouped + index</button>
-            <button type="button" data-opt="3" aria-pressed="false">3 · Number index</button>
-            <button type="button" data-opt="4" aria-pressed="false">4 · Tens + preview</button>
-            <button type="button" data-opt="5" aria-pressed="false">5 · Reading progress</button>
+            <button type="button" data-opt="1" aria-pressed="true">1 · Ledger</button>
+            <button type="button" data-opt="2" aria-pressed="false">2 · Data bars</button>
+            <button type="button" data-opt="3" aria-pressed="false">3 · Lollipop</button>
+            <button type="button" data-opt="4" aria-pressed="false">4 · Ranked</button>
+            <button type="button" data-opt="5" aria-pressed="false">5 · Hero + table</button>
+            <button type="button" data-opt="6" aria-pressed="false">6 · Columns</button>
+            <button type="button" data-opt="7" aria-pressed="false">7 · Squares</button>
         </nav>
         <div class="m-group">
             <div class="lbl">Try on</div>
-            <nav class="m-nav sc-books" aria-label="Book to try on">
-                <a th:each="s : ${samples}" th:href="@{/test-showcase(book=${s.code})}" th:text="${s.name}"
-                   th:attr="aria-current=${s == book} ? 'page' : null">Genesis</a>
+            <nav class="m-nav sc-on" aria-label="Page to try on">
+                <a th:each="s : ${samples}" th:href="@{/test-showcase(on=${s.key})}" th:text="${s.label}"
+                   th:attr="aria-current=${s.key == key} ? 'page' : null">Genesis</a>
             </nav>
         </div>
     </div>
     <div class="body">
-        <p class="kicker" th:text="${#lists.size(chapters)} + (${#lists.size(chapters) == 1} ? ' chapter' : ' chapters')">50 chapters</p>
-        <h1 th:text="${book.name}">Genesis</h1>
-
         <div class="sc-about" data-for="1">
-            <h2>1 · Tracklist</h2>
-            <p>The contents list in one column, set like an album's tracklist: the number, how the chapter begins, and
-                its length, under column titles. The whole row is the link.</p>
-            <p><b>Pros:</b> the calmest and easiest to read; big targets. <b>Cons:</b> Psalms is a long scroll with
-                no way to jump.</p>
+            <h2>1 · Ledger</h2>
+            <p>Each word and its count on one line, with a hairline track underneath filled to its share. Close to the
+                chart there now, made finer.</p>
+            <p><b>Pros:</b> the calmest; the words get the full width. <b>Cons:</b> thin bars speak softly.</p>
         </div>
         <div class="sc-about" data-for="2">
-            <h2>2 · Grouped + index</h2>
-            <p>The same rows in groups of ten under titles that stay at the top as you scroll, and an index at the
-                side (1, 11, 21 …) that jumps to a group and marks where you are.</p>
-            <p><b>Pros:</b> your two favourites together; Psalm 119 is two clicks away. <b>Cons:</b> the index is
-                hidden on a phone.</p>
+            <h2>2 · Data bars</h2>
+            <p>A soft tinted bar behind each row, as long as its count, with the word and number on top, like the bars
+                inside a spreadsheet's cells.</p>
+            <p><b>Pros:</b> compact; easy to read across. <b>Cons:</b> the tint has to stay soft so the text reads.</p>
         </div>
         <div class="sc-about" data-for="3">
-            <h2>3 · Number index</h2>
-            <p>A grid of all the numbers stays beside the list. Click one to jump to its row; as you scroll, the
-                chapter you're looking at lights up.</p>
-            <p><b>Pros:</b> go straight to a number or browse by how chapters begin. <b>Cons:</b> two ways to do one
-                thing; on a phone only the list shows.</p>
+            <h2>3 · Lollipop</h2>
+            <p>A fine stem from a baseline to a dot, with the count just past the dot. The lightest way to draw many
+                bars.</p>
+            <p><b>Pros:</b> airy and precise. <b>Cons:</b> long words get less room on the left.</p>
         </div>
         <div class="sc-about" data-for="4">
-            <h2>4 · Tens + preview</h2>
-            <p>The rows of ten with round numbers. Point at (or tab to) a number and the bar above shows how that
-                chapter begins and how long it is.</p>
-            <p><b>Pros:</b> compact like the numbers, with the words when you want them. <b>Cons:</b> phones have no
-                pointing, so they get the numbers only.</p>
+            <h2>4 · Ranked</h2>
+            <p>Numbered like a league table, with a one-line summary on top. The top word is in the accent colour and
+                the rest in grey, the way newspapers point at one thing.</p>
+            <p><b>Pros:</b> reads like a story; the top word stands out. <b>Cons:</b> grey bars are quieter to
+                compare.</p>
         </div>
         <div class="sc-about" data-for="5">
-            <h2>5 · Reading progress</h2>
-            <p>The tracklist with a "Continue reading" card at the top, a progress bar, and a tick on each chapter
-                you've read, like a course.</p>
-            <p><b>Pros:</b> one click to pick up where you stopped; encouraging. <b>Cons:</b> needs the app to remember
-                what you read (made up here).</p>
+            <h2>5 · Hero + table</h2>
+            <p>The top word's count as one big number, then the rest as a quiet table: uses (with a tiny bar) and how
+                often in every 1,000 words.</p>
+            <p><b>Pros:</b> the most information; "per 1,000" compares books of any length. <b>Cons:</b> more
+                numbers than picture.</p>
+        </div>
+        <div class="sc-about" data-for="6">
+            <h2>6 · Columns</h2>
+            <p>Upright bars side by side (a true vertical bar chart), the count on top and the word beneath, reading
+                upward. The top 12, because the column is narrow.</p>
+            <p><b>Pros:</b> the shape of the list at a glance. <b>Cons:</b> sideways words are slower to read.</p>
+        </div>
+        <div class="sc-about" data-for="7">
+            <h2>7 · Squares</h2>
+            <p>Each square stands for a number of uses (shown in a key), like the picture charts in old atlases.</p>
+            <p><b>Pros:</b> distinctive and easy to count. <b>Cons:</b> rounded to whole squares, so the exact count
+                sits beside them.</p>
         </div>
 
-        <h2 class="rule">Chapters</h2>
+        <p class="kicker" th:if="${groups}" th:text="${chapterCount} + ' chapters'">50 chapters</p>
+        <h1 th:text="${place}">Genesis</h1>
 
-        <!-- 1 · Tracklist -->
-        <div class="ch ch-track" data-for="1">
-            <div class="th" aria-hidden="true"><span>#</span><span>Begins</span><span>Length</span></div>
-            <ol><li th:each="c : ${chapters}"><a th:replace="~{test-showcase :: row(${c}, null)}"></a></li></ol>
-        </div>
-
-        <!-- 2 · Grouped + index -->
-        <div class="ch ch-groups" data-for="2">
+        <div class="reading-cols">
+            <!-- The page as it is in the app: a book's chapters, or a chapter's verses -->
             <div>
-                <section th:each="t : ${tens}" th:id="'g-' + ${t.first}">
-                    <h3 th:text="'Chapters ' + ${t.label}">Chapters 1–10</h3>
-                    <ol><li th:each="c : ${t.chapters}"><a th:replace="~{test-showcase :: row(${c}, null)}"></a></li></ol>
-                </section>
+                <div class="chapter-groups" th:if="${groups}">
+                    <section th:each="g : ${groups}">
+                        <h2 th:text="'Chapters ' + ${g.label}">Chapters 1–10</h2>
+                        <ol><li th:each="c : ${g.chapters}"><a class="chapter-row" th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}">
+                            <span class="cr-num" th:text="${c.number}">1</span>
+                            <span class="cr-text" th:text="${c.opening}">In the beginning…</span>
+                            <span class="cr-len" th:text="${c.verses} + ' verses'">31 verses</span>
+                        </a></li></ol>
+                    </section>
+                </div>
+                <ol class="verse-list" th:if="${verses}">
+                    <li th:each="v : ${verses}">
+                        <a class="verse-num" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}" th:text="${v.verse}">1</a>
+                        <span class="verse-text" th:text="${v.text}">In the beginning...</span>
+                    </li>
+                </ol>
             </div>
-            <nav class="jump" aria-label="Jump to chapters" th:if="${#lists.size(tens) > 1}">
-                <a th:each="t : ${tens}" th:href="'#g-' + ${t.first}" th:text="${t.first}" data-jump
-                   th:title="'Chapters ' + ${t.label}">1</a>
-            </nav>
-        </div>
 
-        <!-- 3 · Number index -->
-        <div class="ch ch-index" data-for="3">
-            <aside>
-                <p class="lbl">Go to chapter</p>
-                <ol><li th:each="c : ${chapters}"><a th:href="'#n-' + ${c.number}" th:text="${c.number}" data-jump
-                        th:title="${book.name} + ' ' + ${c.number}">1</a></li></ol>
-            </aside>
-            <ol><li th:each="c : ${chapters}"><a th:replace="~{test-showcase :: row(${c}, 'n-' + ${c.number})}"></a></li></ol>
-        </div>
+            <div>
+                <!-- 1 · Ledger -->
+                <aside class="wc wc-1" data-for="1" aria-label="Most used words">
+                    <h2 class="lbl">Most used words</h2>
+                    <p class="wc-note" th:text="'In this ' + ${scope} + ', leaving out small words like “and” and “the”.'">…</p>
+                    <ol><li th:each="w : ${words}" th:style="'--p:' + ${w.count * 100 / max}"
+                            th:title="${w.word} + ': ' + ${w.count} + ' times, ' + ${#numbers.formatDecimal(w.count * 1000.0 / totalWords, 1, 1)} + ' in every 1,000 words'">
+                        <span class="w" th:text="${w.word}">father</span>
+                        <span class="n" th:text="${w.count}">245</span>
+                        <span class="track" aria-hidden="true"><span class="fill"></span></span>
+                    </li></ol>
+                </aside>
 
-        <!-- 4 · Tens + preview -->
-        <div class="ch ch-peek" data-for="4">
-            <div class="peek empty" aria-hidden="true">
-                <span class="pk-head"></span>
-                <span class="pk-text">Point at a chapter to see how it begins.</span>
+                <!-- 2 · Data bars -->
+                <aside class="wc wc-2" data-for="2" aria-label="Most used words">
+                    <h2 class="lbl">Most used words</h2>
+                    <p class="wc-note" th:text="'In this ' + ${scope} + ', leaving out small words like “and” and “the”.'">…</p>
+                    <ol><li th:each="w : ${words}" th:style="'--p:' + ${w.count * 100 / max}"
+                            th:title="${w.word} + ': ' + ${w.count} + ' times, ' + ${#numbers.formatDecimal(w.count * 1000.0 / totalWords, 1, 1)} + ' in every 1,000 words'">
+                        <span class="fill" aria-hidden="true"></span>
+                        <span class="w" th:text="${w.word}">father</span>
+                        <span class="n" th:text="${w.count}">245</span>
+                    </li></ol>
+                </aside>
+
+                <!-- 3 · Lollipop -->
+                <aside class="wc wc-3" data-for="3" aria-label="Most used words">
+                    <h2 class="lbl">Most used words</h2>
+                    <p class="wc-note" th:text="'In this ' + ${scope} + ', leaving out small words like “and” and “the”.'">…</p>
+                    <ol><li th:each="w : ${words}" th:style="'--p:' + ${w.count * 100 / max}"
+                            th:title="${w.word} + ': ' + ${w.count} + ' times, ' + ${#numbers.formatDecimal(w.count * 1000.0 / totalWords, 1, 1)} + ' in every 1,000 words'">
+                        <span class="w" th:text="${w.word}">father</span>
+                        <span class="plot"><span class="stem" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="n" th:text="${w.count}">245</span></span>
+                    </li></ol>
+                </aside>
+
+                <!-- 4 · Ranked -->
+                <aside class="wc wc-4" data-for="4" aria-label="Most used words" th:if="${!#lists.isEmpty(words)}">
+                    <h2 class="lbl">Most used words</h2>
+                    <p class="hl">“<b th:text="${words[0].word}">father</b>” is used most:
+                        <b th:text="${words[0].count}">245</b> times, about
+                        <th:block th:text="${#numbers.formatDecimal(words[0].count * 1000.0 / totalWords, 1, 1)}">6.3</th:block>
+                        in every 1,000 words.</p>
+                    <ol><li th:each="w, s : ${words}" th:style="'--p:' + ${w.count * 100 / max}"
+                            th:title="${w.word} + ': ' + ${w.count} + ' times'">
+                        <span class="r" th:text="${s.count < 10 ? '0' + s.count : s.count}">01</span>
+                        <span class="w" th:text="${w.word}">father</span>
+                        <span class="n" th:text="${w.count}">245</span>
+                        <span class="rbar" aria-hidden="true"></span>
+                    </li></ol>
+                </aside>
+
+                <!-- 5 · Hero + table -->
+                <aside class="wc wc-5" data-for="5" aria-label="Most used words" th:if="${!#lists.isEmpty(words)}">
+                    <h2 class="lbl">Most used words</h2>
+                    <div class="hero">
+                        <span class="hero-k">Most used: <q th:text="${words[0].word}">father</q></span>
+                        <span class="hero-v" th:text="${#numbers.formatInteger(words[0].count, 1, 'COMMA')}">245</span>
+                        <span class="hero-s" th:text="'times in ' + ${place} + ' · ' + ${#numbers.formatDecimal(words[0].count * 1000.0 / totalWords, 1, 1)} + ' per 1,000 words'">times</span>
+                    </div>
+                    <table>
+                        <thead><tr><th scope="col">Word</th><th scope="col">Uses</th><th scope="col">Per 1,000</th></tr></thead>
+                        <tbody>
+                        <tr th:each="w, s : ${words}" th:unless="${s.first}" th:style="'--p:' + ${w.count * 100 / max}">
+                            <td th:text="${w.word}">God</td>
+                            <td><span class="mini" aria-hidden="true"><span></span></span><span class="cnt" th:text="${w.count}">227</span></td>
+                            <td th:text="${#numbers.formatDecimal(w.count * 1000.0 / totalWords, 1, 1)}">5.8</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </aside>
+
+                <!-- 6 · Columns -->
+                <aside class="wc wc-6" data-for="6" aria-label="Most used words">
+                    <h2 class="lbl">Most used words</h2>
+                    <p class="wc-note" th:text="'In this ' + ${scope} + ', leaving out small words like “and” and “the”. The top 12.'">…</p>
+                    <ol class="cols">
+                        <li class="vcol" th:each="w, s : ${words}" th:if="${s.count <= 12}" th:style="'--p:' + ${w.count * 100 / max}"
+                            th:title="${w.word} + ': ' + ${w.count} + ' times'">
+                            <span class="stack"><span class="n" th:text="${w.count}">245</span><span class="rbar" aria-hidden="true"></span></span>
+                            <span class="w" th:text="${w.word}">father</span>
+                        </li>
+                    </ol>
+                </aside>
+
+                <!-- 7 · Squares -->
+                <aside class="wc wc-7" data-for="7" aria-label="Most used words">
+                    <h2 class="lbl">Most used words</h2>
+                    <p class="wc-note" th:text="'In this ' + ${scope} + ', leaving out small words like “and” and “the”.'">…</p>
+                    <p class="key"><span class="sq" aria-hidden="true"></span>
+                        <span th:text="'= ' + ${unit} + (${unit == 1} ? ' use' : ' uses') + ', rounded'">= 20 uses</span></p>
+                    <ol><li th:each="r : ${unitRows}" th:title="${r.word} + ': ' + ${r.count} + ' times'">
+                        <span class="w" th:text="${r.word}">father</span>
+                        <span class="sqs" aria-hidden="true"><span class="sq" th:each="i : ${#numbers.sequence(1, r.squares)}"></span></span>
+                        <span class="n" th:text="${r.count}">245</span>
+                    </li></ol>
+                </aside>
             </div>
-            <ol>
-                <li class="row" th:each="t : ${tens}">
-                    <span class="lbl" th:text="${t.label}">1–10</span>
-                    <ul><li th:each="c : ${t.chapters}"><a th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}"
-                            th:text="${c.number}" th:attr="data-v=${c.verses},data-text=${c.opening}"
-                            th:title="${book.name} + ' ' + ${c.number}">1</a></li></ul>
-                </li>
-            </ol>
-        </div>
-
-        <!-- 5 · Reading progress (made up) -->
-        <div class="ch ch-progress" data-for="5" th:with="next = ${chapters[continueAt - 1]}, done = ${continueAt - 1}">
-            <a class="resume" th:href="@{/chapter/{b}/{n}(b=${book.code},n=${next.number})}">
-                <span class="rs-k" th:text="'Continue reading · Chapter ' + ${next.number}">Continue reading · Chapter 13</span>
-                <span class="rs-t" th:text="${next.opening}">So Abram went up out of Egypt…</span>
-                <span class="rs-go">Continue</span>
-            </a>
-            <div class="meter">
-                <div class="track"><div class="fill" th:style="'width:' + ${done * 100 / #lists.size(chapters)} + '%'"></div></div>
-                <span th:text="${done} + ' of ' + ${#lists.size(chapters)} + ' read'">12 of 50 read</span>
-            </div>
-            <ol><li th:each="c : ${chapters}">
-                <a class="tr" th:classappend="${c.number < continueAt} ? 'read'"
-                   th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}">
-                    <span class="mark" th:classappend="${c.number < continueAt} ? 'done' : (${c.number == continueAt} ? 'next')"
-                          th:attr="aria-label=${c.number < continueAt} ? 'Read' : (${c.number == continueAt} ? 'Up next' : null)"></span>
-                    <span class="tn" th:text="${c.number}">1</span>
-                    <span class="to" th:text="${c.opening}">In the beginning…</span>
-                    <span class="tv" th:text="${c.verses} + (${c.verses == 1} ? ' verse' : ' verses')">31 verses</span>
-                </a>
-            </li></ol>
         </div>
     </div>
 </main>
-<th:block th:if="${false}">
-    <a th:fragment="row(c, id)" class="tr" th:id="${id}" th:href="@{/chapter/{b}/{n}(b=${book.code},n=${c.number})}">
-        <span class="tn" th:text="${c.number}">1</span>
-        <span class="to" th:text="${c.opening}">In the beginning God created the heavens and the earth.</span>
-        <span class="tv" th:text="${c.verses} + (${c.verses == 1} ? ' verse' : ' verses')">31 verses</span>
-    </a>
-</th:block>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script>
+    // Picking an option: the margin's buttons set main[data-o], kept in the address (#1 to #7); the page links keep it
     (function () {
         var main = document.querySelector('.sc'), buttons = document.querySelectorAll('.sc-opts button'),
-            books = document.querySelectorAll('.sc-books a');
-        // Picking an option: the margin's buttons set main[data-o], kept in the address (#1 to #5); the book links keep it
+            pages = document.querySelectorAll('.sc-on a');
         function pick(opt, keep) {
-            if (!/^[1-5]$/.test(opt)) opt = '1';
+            if (!/^[1-7]$/.test(opt)) opt = '1';
             main.dataset.o = opt;
             buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.opt === opt)); });
-            books.forEach(function (a) { a.hash = opt; });
+            pages.forEach(function (a) { a.hash = opt; });
             if (keep) history.replaceState(null, '', '#' + opt);
         }
         buttons.forEach(function (b) { b.addEventListener('click', function () { pick(b.dataset.opt, true); }); });
-        addEventListener('hashchange', function () { if (/^#[1-5]$/.test(location.hash)) pick(location.hash.slice(1), false); });
+        addEventListener('hashchange', function () { if (/^#[1-7]$/.test(location.hash)) pick(location.hash.slice(1), false); });
         pick(location.hash.slice(1), false);
-
-        // Options 2 and 3: index links scroll to their place without touching the address (it holds the option)
-        document.querySelectorAll('[data-jump]').forEach(function (a) {
-            a.addEventListener('click', function (e) {
-                e.preventDefault();
-                var target = document.getElementById(a.getAttribute('href').slice(1));
-                target.scrollIntoView();   // straight there: a long smooth scroll through Psalms is slow
-                var link = target.matches('a') ? target : target.querySelector('a');
-                if (link) link.focus({ preventScroll: true });
-            });
-        });
-
-        // ...and mark where you are: the topmost group (2) or row (3) on screen
-        function spy(targets, links) {
-            if (!targets.length || !links.length) return;
-            var seen = new Map();
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (en) { seen.set(en.target, en.isIntersecting); });
-                var first = Array.prototype.find.call(targets, function (t) { return seen.get(t); });
-                if (!first) return;
-                links.forEach(function (l) {
-                    if (l.getAttribute('href') === '#' + first.id) l.setAttribute('aria-current', 'true');
-                    else l.removeAttribute('aria-current');
-                });
-                var box = links[0].closest('aside'), current = box && box.querySelector('a[aria-current]');
-                if (current) {   // keep the marked number in view inside the index
-                    var c = current.getBoundingClientRect(), b = box.getBoundingClientRect();
-                    if (c.top < b.top || c.bottom > b.bottom) box.scrollTop += c.top - b.top - box.clientHeight / 2;
-                }
-            }, { rootMargin: '-60px 0px -55% 0px' });
-            targets.forEach(function (t) { io.observe(t); });
-        }
-        spy(document.querySelectorAll('.ch-groups section'), document.querySelectorAll('.ch-groups .jump a'));
-        spy(document.querySelectorAll('.ch-index .tr'), document.querySelectorAll('.ch-index aside a'));
-
-        // Option 4: the preview bar shows the chapter pointed at or focused
-        var peek = document.querySelector('.peek'), head = peek.querySelector('.pk-head'), text = peek.querySelector('.pk-text');
-        function show(a) {
-            peek.classList.remove('empty');
-            head.textContent = 'Chapter ' + a.textContent + ' · ' + a.dataset.v + (a.dataset.v === '1' ? ' verse' : ' verses');
-            text.textContent = a.dataset.text;
-        }
-        document.querySelectorAll('.ch-peek ul a').forEach(function (a) {
-            a.addEventListener('mouseenter', function () { show(a); });
-            a.addEventListener('focus', function () { show(a); });
-        });
     })();
 </script>
 </body>

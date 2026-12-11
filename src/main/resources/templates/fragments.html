@@ -82,16 +82,16 @@
 <!-- "Most used words" (book and chapter pages): the words used most in the book or chapter, most used first, each with
      a bar as long as its count; small words like "and" and "the" are left out (model/WordCounts). Sits in the column
      to the right of the text (.reading-cols). -->
-<aside th:fragment="wordChart(words, scope)" class="word-chart" aria-labelledby="word-chart-title"
+<aside th:fragment="wordChart(words, title)" class="word-chart" aria-labelledby="word-chart-title"
        th:if="${!#lists.isEmpty(words)}">
-    <h2 class="lbl" id="word-chart-title">Most used words</h2>
-    <p class="wc-note" th:text="'In this ' + ${scope} + ', leaving out small words like “and” and “the”.'">In this
-        book, leaving out small words like “and” and “the”.</p>
+    <h2 id="word-chart-title" th:text="${title}">Most Used Words In The Book</h2>
     <ol th:with="max = ${words[0].count}">
-        <li th:each="w : ${words}" th:title="${w.word} + ': ' + ${w.count} + (${w.count == 1} ? ' time' : ' times')">
-            <span class="wc-word" th:text="${w.word}">God</span>
-            <span class="wc-bar" aria-hidden="true"><span th:style="'width:' + ${w.count * 100 / max} + '%'"></span></span>
+        <li th:each="w, s : ${words}" th:with="word = ${#strings.capitalize(w.word)}"
+            th:title="${word} + ': ' + ${w.count} + (${w.count == 1} ? ' time' : ' times')">
+            <span class="wc-rank" th:text="${s.count}">1</span>
+            <span class="wc-word" th:text="${word}">God</span>
             <span class="wc-n" th:text="${w.count}">32</span>
+            <span class="wc-bar" aria-hidden="true"><span th:style="'width:' + ${w.count * 100 / max} + '%'"></span></span>
         </li>
     </ol>
 </aside>

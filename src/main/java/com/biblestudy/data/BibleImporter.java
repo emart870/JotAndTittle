@@ -57,14 +57,22 @@ public class BibleImporter implements InitializingBean {
 
     private final DataSource dataSource;
     private final Path dataDir;
+    private final Path dbDir;
 
-    public BibleImporter(DataSource dataSource, @Value("${bible.data-dir}") Path dataDir) {
+    public BibleImporter(DataSource dataSource, @Value("${bible.data-dir}") Path dataDir,
+                         @Value("${bible.home:.}") String home) {
         this.dataSource = dataSource;
         this.dataDir = dataDir;
+        // A String, not a Path: Spring would read "." as a place on the classpath (target/classes), not the
+        // working folder that the database address in application.properties means.
+        this.dbDir = Path.of(home, "data").toAbsolutePath().normalize();
     }
 
     @Override
     public void afterPropertiesSet() throws Exception {
+        // SQLite creates the database file but not its folder, and "data" is not in the repository: a fresh
+        // copy started with mvnw has no such folder ("SQLITE_CANTOPEN: unable to open database file").
+        Files.createDirectories(dbDir);
         try (Connection db = dataSource.getConnection()) {
             if (SCHEMA_VERSION.equals(readVersion(db))) {
                 return;

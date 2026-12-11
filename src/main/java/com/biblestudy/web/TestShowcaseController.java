@@ -2,9 +2,11 @@ package com.biblestudy.web;
 
 import com.biblestudy.model.Book;
 import com.biblestudy.model.Books;
+import com.biblestudy.model.ChapterSummary;
+import com.biblestudy.model.WordCounts;
+import com.biblestudy.model.WordCounts.WordCount;
+import com.biblestudy.repo.BibleRepository;
 import java.util.List;
-import java.util.stream.IntStream;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,65 +15,80 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * The test showcase (/test-showcase), a page for trying out options side by side before one goes into the app.
  *
- * <p>Now (round 2): five more ways to show a book's chapters (the book page), built on the user's two favourites of
- * round 1 (the contents list and the rows of ten) and on the research in CLAUDE.md. Picked in the margin and kept in
- * the address ({@code #1} to {@code #5}); {@code ?book=Psa} picks the book. Each chapter comes with its number of
- * verses and its opening words, both from the database. Option 5's reading progress is made up.
+ * <p>Now: seven ways to draw the "Most used words" chart, picked in the margin and kept in the address ({@code #1}
+ * to {@code #7}). The chart sits where it does in the app, beside a book's chapters or a chapter's verses;
+ * {@code ?on=Gen} shows a book page, {@code ?on=Jhn.3} a chapter page. All numbers are real.
  *
  * <p>Earlier rounds were cleared from the page; their code is in git history.
  */
 @Controller
 public class TestShowcaseController {
 
-    /** The books to try the layouts on: a short one, two middling ones and the longest. */
-    static final List<String> SAMPLE_BOOKS = List.of("Rut", "Jhn", "Gen", "Psa");
+    /** What the charts can be tried on: three books and three chapters. */
+    static final List<String> SAMPLES = List.of("Gen", "Rut", "Psa", "Jhn.3", "Gen.1", "Psa.23");
 
-    /** One chapter: its number, how many verses it has, and its first few words. */
-    public record Chapter(int number, int verses, String opening) {
+    /** One place to try the charts on, as the margin lists it. */
+    public record Sample(String key, String label) {
     }
 
-    /** A run of up to ten chapters (1–10, 11–20 …). */
-    public record Ten(int first, int last, List<Chapter> chapters) {
-        public String label() {
-            return first == last ? String.valueOf(first) : first + "–" + last;
-        }
+    /** Option 7's row: a word, its count and how many squares it gets. */
+    public record UnitRow(String word, int count, int squares) {
     }
 
-    private final JdbcTemplate jdbc;
+    private final BibleRepository repo;
 
-    public TestShowcaseController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public TestShowcaseController(BibleRepository repo) {
+        this.repo = repo;
     }
 
     @GetMapping("/test-showcase")
-    public String showcase(@RequestParam(defaultValue = "Gen") String book, Model model) {
-        Book b = Books.find(book).filter(x -> SAMPLE_BOOKS.contains(x.code()))
-                .orElse(Books.find("Gen").orElseThrow());
-        List<Chapter> chapters = jdbc.query("""
-                SELECT chapter, COUNT(*),
-                       (SELECT text FROM verses f WHERE f.book_id = v.book_id AND f.chapter = v.chapter
-                        ORDER BY verse LIMIT 1)
-                FROM verses v WHERE book_id = ? GROUP BY chapter ORDER BY chapter""",
-                (rs, i) -> new Chapter(rs.getInt(1), rs.getInt(2), opening(rs.getString(3))), b.id());
-        List<Ten> tens = IntStream.iterate(0, i -> i < chapters.size(), i -> i + 10)
-                .mapToObj(i -> {
-                    List<Chapter> part = chapters.subList(i, Math.min(i + 10, chapters.size()));
-                    return new Ten(part.get(0).number(), part.get(part.size() - 1).number(), part);
-                }).toList();
+    public String showcase(@RequestParam(defaultValue = "Gen") String on, Model model) {
+        String key = SAMPLES.contains(on) ? on : "Gen";
+        String[] parts = key.split("\\.");
+        Book b = Books.find(parts[0]).orElseThrow();
+        List<String> texts;
+        if (parts.length == 2) {
+            int chapter = Integer.parseInt(parts[1]);
+            List<BibleRepository.VerseText> verses = repo.chapter(b, chapter);
+            texts = verses.stream().map(BibleRepository.VerseText::text).toList();
+            model.addAttribute("chapter", chapter);
+            model.addAttribute("verses", verses);
+            model.addAttribute("words", WordCounts.top(texts, BibleController.CHAPTER_WORDS));
+        } else {
+            List<ChapterSummary> chapters = repo.chapterSummaries(b);
+            texts = repo.bookText(b);
+            model.addAttribute("chapterCount", chapters.size());
+            model.addAttribute("groups", ChapterSummary.inTens(chapters));
+            model.addAttribute("words", WordCounts.top(texts, BibleController.BOOK_WORDS));
+        }
+        @SuppressWarnings("unchecked")
+        List<WordCount> words = (List<WordCount>) model.getAttribute("words");
+        int max = words.isEmpty() ? 1 : words.get(0).count();
+        model.addAttribute("key", key);
         model.addAttribute("book", b);
-        model.addAttribute("chapters", chapters);
-        model.addAttribute("tens", tens);
-        // Option 5's made-up progress: about the first quarter read, so "continue" is the chapter after
-        model.addAttribute("continueAt", Math.max(1, Math.min(chapters.size(), chapters.size() / 4 + 1)));
-        model.addAttribute("samples", SAMPLE_BOOKS.stream().map(c -> Books.find(c).orElseThrow()).toList());
+        model.addAttribute("scope", parts.length == 2 ? "chapter" : "book");
+        model.addAttribute("place", parts.length == 2 ? b.name() + " " + parts[1] : b.name());
+        model.addAttribute("max", max);
+        model.addAttribute("totalWords", WordCounts.totalWords(texts));
+        int unit = unit(max);
+        model.addAttribute("unit", unit);
+        model.addAttribute("unitRows", words.stream()
+                .map(w -> new UnitRow(w.word(), w.count(), Math.max(1, (int) Math.round((double) w.count() / unit))))
+                .toList());
+        model.addAttribute("samples", SAMPLES.stream().map(s -> {
+            String[] p = s.split("\\.");
+            String name = Books.find(p[0]).orElseThrow().name();
+            return new Sample(s, p.length == 2 ? (name.equals("Psalms") ? "Psalm" : name) + " " + p[1] : name);
+        }).toList());
         return "test-showcase";
     }
 
-    /** The first ten words of a verse, with "…" when there is more. */
-    static String opening(String text) {
-        String[] words = text.strip().split("\\s+");
-        if (words.length <= 10) return text.strip();
-        return String.join(" ", List.of(words).subList(0, 10)).replaceAll("[,;:.]$", "") + "…";
+    /** Option 7's square: how many uses one square stands for, so the longest row has at most 12 squares. */
+    static int unit(int max) {
+        for (int u : new int[] {1, 2, 5, 10, 20, 25, 50, 100}) {
+            if (Math.round((double) max / u) <= 12) return u;
+        }
+        return 200;
     }
 
     /** The page's old address. */

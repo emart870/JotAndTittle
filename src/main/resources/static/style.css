@@ -263,18 +263,26 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 
 /* A book or chapter page: the text, and to its right the "Most used words" chart (below it in a narrow window) */
 .reading-cols { display: grid; grid-template-columns: minmax(0, 820px) 260px; gap: 0 56px; align-items: start; }
-.word-chart { position: sticky; top: 32px; }
-.word-chart .lbl { margin: 0 0 6px; }
-.wc-note { margin: 0 0 14px; font: 12.5px/1.45 var(--sans); color: var(--ink3); }
-.word-chart ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.word-chart li { display: grid; grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 34px; gap: 10px; align-items: center; }
-.wc-word { overflow-wrap: anywhere; font: 14px/1.25 var(--sans); color: var(--ink); }
-.wc-bar { height: 8px; }
-.wc-bar span { display: block; height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--bar); }
-.wc-n { text-align: right; font: 12.5px/1 var(--sans); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
+/* Sticky beside the text, and never taller than 90% of the window: the rows close up on short windows (below
+   about 650 px tall the chart scrolls on its own) */
+.word-chart { position: sticky; top: 32px; max-height: 90vh; overflow-y: auto; }
+.word-chart h2 { position: relative; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--rule-2); font: 400 24px/1.2 var(--display); color: var(--ink); text-wrap: balance; }
+.word-chart h2::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 32px; height: 2px; background: var(--acc); }
+/* Each word: its rank, the word and its count on a line, a hairline track beneath filled to its share */
+.word-chart ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.word-chart li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: clamp(0px, 2.25vh - 16px, 7px) 0; }
+.wc-rank { font: 12px/1 var(--sans); color: var(--ink3); font-variant-numeric: lining-nums tabular-nums; }
+.wc-word { min-width: 0; overflow-wrap: anywhere; font: 14px/1.3 var(--sans); color: var(--ink); }
+.wc-n { text-align: right; font: 12.5px/1.3 var(--sans); color: var(--ink2); font-variant-numeric: lining-nums tabular-nums; }
+.wc-bar { grid-column: 2 / -1; height: 3px; border-radius: 2px; background: var(--rule); }
+.wc-bar span { display: block; height: 100%; min-width: 3px; border-radius: 2px; background: var(--bar); transition: background-color 0.15s; }
+.word-chart li:hover .wc-bar span { background: var(--acc); }
+.word-chart li:hover .wc-n { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .wc-bar span { transition: none; } }
 @media (max-width: 1100px) {
     .reading-cols { grid-template-columns: minmax(0, 1fr); }
-    .word-chart { position: static; max-width: 420px; margin-top: 56px; }
+    .word-chart { position: static; max-height: none; overflow: visible; max-width: 420px; margin-top: 56px; }
+    .word-chart li { padding: 6px 0 7px; }
 }
 
 /* ---------- reading: a chapter, and the verses around a verse ---------- */
