@@ -161,7 +161,7 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .canon-note { margin: -16px 0 24px; font-style: italic; color: var(--ink2); }
 /* Each division is a row: its name, then each group's title with its books running across beneath it */
 .division {
-    display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px 40px;
+    display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px 36px;
     padding: 26px 0; border-top: 1px solid var(--rule);
 }
 .division:first-child { border-top: 0; padding-top: 0; }
@@ -170,17 +170,43 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .division-body { display: grid; gap: 22px; min-width: 0; }
 .book-group h4 { margin: 4px 0 10px; font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3); }
 .group-note { margin-left: 4px; text-transform: none; letter-spacing: 0; font-style: italic; }
-.book-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; }
-.book-list > li.own-line { flex-basis: 100%; }
-.line-books, .bundle-books { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.book-tile { font-size: 18px; color: var(--ink); white-space: nowrap; }
-.book-tile:hover { color: var(--acc); text-decoration: none; }
-.bundle { display: grid; gap: 6px; padding-left: 16px; border-left: 1px solid var(--rule-2); }
+/* Each section has a colour: the strip along the top of its tiles, and the square by its name */
+.canon-ot .division:nth-child(1) { --dc: var(--g-person); }   /* the Law */
+.canon-ot .division:nth-child(2) { --dc: var(--g-case); }     /* the Prophets */
+.canon-ot .division:nth-child(3) { --dc: var(--g-voice); }    /* the Writings */
+.canon-nt .division:nth-child(1) { --dc: var(--g-pos); }      /* the Gospels */
+.canon-nt .division:nth-child(2) { --dc: var(--g-tense); }    /* History */
+.canon-nt .division:nth-child(3) { --dc: var(--g-mood); }     /* Pauline Letters */
+.canon-nt .division:nth-child(4) { --dc: var(--g-gender); }   /* General Letters */
+.canon-nt .division:nth-child(5) { --dc: var(--g-number); }   /* Prophecy */
+.division h3 > span:first-child::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; margin: 0 10px 2px 0; border-radius: 2px; background: var(--dc);
+}
+/* The books are tiles of one size in five even columns, the same columns all down the page. Books shown together
+   (1 and 2 Samuel; 1, 2 and 3 John) have a row of their own; the Three are a row of three, and the Twelve four across
+   in three rows. A numbered book's number stays with its name (a no-break space, index.html). */
+.home { --book-cols: 5; }
+.book-list, .line-books, .bundle-books {
+    list-style: none; padding: 0; margin: 0;
+    display: grid; grid-template-columns: repeat(var(--book-cols), minmax(0, 1fr)); gap: 10px;
+}
+.book-list > li.own-line { grid-column: 1 / -1; }
+.bundle { display: grid; gap: 8px; }
 .bundle-label { font: italic 15px var(--serif); color: var(--ink3); }
-/* The Three and the Twelve: their books in even columns, up to six across */
-.bundle.grid .bundle-books { display: grid; grid-template-columns: repeat(var(--cols, 6), max-content); gap: 8px 24px; }
+.bundle.grid .bundle-books > li:nth-child(4n + 1) { grid-column-start: 1; }   /* four across */
+.book-tile {
+    display: flex; align-items: center; height: 100%; min-height: 60px; padding: 9px 12px;
+    border: 1px solid var(--rule-2); border-top: 3px solid var(--dc); border-radius: 7px; background: var(--surface);
+    font-size: 16.5px; line-height: 1.25; color: var(--ink); text-wrap: balance;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+.book-tile:hover { background: var(--surface-2); border-color: var(--dc); text-decoration: none; }
 @media (max-width: 1100px) { .division { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .bundle.grid .bundle-books { grid-template-columns: repeat(3, max-content); } }
+@media (max-width: 720px) {
+    .home { --book-cols: 3; }
+    .bundle.grid .bundle-books > li:nth-child(4n + 1) { grid-column-start: auto; }
+}
+@media (max-width: 460px) { .home { --book-cols: 2; } }
 
 /* ---------- a book: its chapters ---------- */
 

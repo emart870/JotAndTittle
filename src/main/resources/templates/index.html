@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Home')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main>
+<main class="home">
     <div class="margin">
         <div class="lbl">Contents</div>
         <nav class="m-nav" aria-label="Contents">
@@ -40,14 +40,14 @@
                 <ol class="book-list">
                     <li th:each="e : ${g.entries}" th:class="${e.single} ? null : 'own-line'">
                         <a class="book-tile" th:if="${e.single}" th:with="b = ${e.books[0]}"
-                           th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name}">Genesis</a>
+                           th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">Genesis</a>
                         <ul class="line-books" th:if="${e.line}">
-                            <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name}">1 Corinthians</a></li>
+                            <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">1 Corinthians</a></li>
                         </ul>
-                        <div class="bundle grid" th:if="${e.grid}" th:style="'--cols: ' + ${#lists.size(e.books) < 6 ? #lists.size(e.books) : 6}">
+                        <div class="bundle grid" th:if="${e.grid}">
                             <span class="bundle-label" th:text="${e.label}">The Twelve</span>
                             <ul class="bundle-books">
-                                <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name}">Hosea</a></li>
+                                <li th:each="b : ${e.books}"><a class="book-tile" th:href="@{/book/{c}(c=${b.code})}" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">Hosea</a></li>
                             </ul>
                         </div>
                     </li>
