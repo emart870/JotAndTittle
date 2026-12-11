@@ -1,163 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!-- The test showcase (/test-showcase): five ways to set out the Three and the Twelve, picked in the margin (kept in
-     the address as #1 to #5). The home page's Old Testament, from index.html's own fragments and style.css, with this
-     page's additions below, so nothing here changes the rest of the app. Built by TestShowcaseController. -->
+<!-- The test showcase (/test-showcase): a page for trying out options side by side before one goes into the app.
+     Empty between rounds; earlier rounds are in git history. Built by TestShowcaseController. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<style>
-/* ---------- the showcase's controls and notes ---------- */
-.sc-opts button { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--ink2); cursor: pointer; }
-.sc-opts button:hover { color: var(--acc); }
-.sc-opts button[aria-pressed="true"] { color: var(--ink); }
-.sc-opts button[aria-pressed="true"]::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px -12px; border-radius: 50%; background: var(--acc); }
-.sc-about { max-width: 640px; margin: 0 0 44px; padding: 14px 18px; border-left: 2px solid var(--acc); background: var(--surface); }
-.sc-about h2 { margin: 0 0 6px; font: 500 19px/1.3 var(--display); }
-.sc-about p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
-.sc-about p + p { margin-top: 8px; font: 13px/1.5 var(--sans); }
-.sc-about b { color: var(--ink); font-weight: 600; }
-.sc-books:not([data-o="1"]) [data-for="1"], .sc-books:not([data-o="2"]) [data-for="2"],
-.sc-books:not([data-o="3"]) [data-for="3"], .sc-books:not([data-o="4"]) [data-for="4"],
-.sc-books:not([data-o="5"]) [data-for="5"] { display: none; }
-
-/* Options 2, 3 and 5 put a set in a panel only as wide as its tiles: --n columns (the Three 3, the Twelve 4) of the
-   page's --book-cols, plus 12 px each side; inside, the books take --n columns of the page's width */
-.bundle { --n: 3; }
-.bundle:has(.bundle-books > li:nth-child(4)) { --n: 4; }
-@media (max-width: 720px) { .bundle, .bundle:has(.bundle-books > li:nth-child(4)) { --n: 3; } }
-@media (max-width: 460px) { .bundle, .bundle:has(.bundle-books > li:nth-child(4)) { --n: 2; } }
-:is([data-o="2"], [data-o="3"]) .bundle, [data-o="5"] .bundle-books {
-    width: calc((100% + 10px) * var(--n) / var(--book-cols) + 14px); max-width: calc(100% + 24px); box-sizing: border-box;
-}
-[data-o="5"] .bundle-books { width: calc((100% - 14px) * var(--n) / var(--book-cols) + 14px); }
-:is([data-o="2"], [data-o="3"], [data-o="5"]) .bundle-books { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-
-/* ---------- 1 · Hairline: a small-capital label with a line running on to the right ---------- */
-[data-o="1"] .bundle-label {
-    display: flex; align-items: center; gap: 12px;
-    font: 600 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2);
-}
-[data-o="1"] .bundle-label::after { content: ""; flex: 1; height: 1px; background: var(--rule-2); }
-[data-o="1"] .bundle { gap: 10px; }
-[data-o="1"] .book-list > li.own-line + li.own-line { margin-top: 10px; }
-
-/* ---------- 2 · Tinted panel: each set on a soft panel in the section's colour ---------- */
-/* The panel reaches 12 px past the tiles on each side, so the tiles stay in the page's columns */
-[data-o="2"] .bundle {
-    gap: 10px; margin: 0 -12px; padding: 12px;
-    border-radius: 12px; background: color-mix(in srgb, var(--dc) 8%, transparent);
-}
-[data-o="2"] .bundle-label { font: 600 13px/1.3 var(--sans); color: color-mix(in srgb, var(--dc) 75%, white); }
-[data-o="2"] .book-list > li.own-line + li.own-line { margin-top: 6px; }
-
-/* ---------- 3 · Outline: a thin frame in the section's colour, the label set into its top edge ---------- */
-[data-o="3"] .bundle {
-    position: relative; margin: 10px -12px 0; padding: 18px 11px 11px;
-    border: 1px solid color-mix(in srgb, var(--dc) 45%, transparent); border-radius: 12px;
-}
-[data-o="3"] .bundle-label {
-    position: absolute; top: -0.75em; left: 10px; padding: 0 8px; background: var(--bg);
-    font: 600 12.5px/1.5 var(--sans); color: var(--ink2);
-}
-[data-o="3"] .book-list > li.own-line + li.own-line { margin-top: 18px; }
-
-/* ---------- 4 · Side label: the name in the empty first column, the books in the columns beside it ---------- */
-[data-o="4"] .bundle {
-    grid-template-columns: repeat(var(--book-cols), minmax(0, 1fr)); gap: 10px; align-items: start;
-}
-[data-o="4"] .bundle-label {
-    grid-column: 1; align-self: stretch; padding: 8px 0 0 12px; border-left: 2px solid var(--dc);
-    font: 500 18px/1.25 var(--display); color: var(--ink);
-}
-[data-o="4"] .bundle-books { grid-column: 2 / -1; grid-template-columns: subgrid; }
-[data-o="4"] .book-list > li.own-line + li.own-line { margin-top: 10px; }
-@media (max-width: 720px) {
-    [data-o="4"] .bundle { grid-template-columns: minmax(0, 1fr); }
-    [data-o="4"] .bundle-label { grid-column: 1; padding: 2px 0 2px 10px; font-size: 16px; }
-    [data-o="4"] .bundle-books { grid-column: 1; grid-template-columns: repeat(var(--book-cols), minmax(0, 1fr)); }
-}
-
-/* ---------- 5 · Tab: the label is a tab on top of a panel holding the set ---------- */
-[data-o="5"] .bundle { gap: 0; margin: 0 -12px; justify-items: start; }
-[data-o="5"] .bundle-label {
-    padding: 6px 14px 5px; border-radius: 10px 10px 0 0;
-    background: color-mix(in srgb, var(--dc) 16%, transparent);
-    font: 600 12.5px/1.3 var(--sans); color: color-mix(in srgb, var(--dc) 70%, white);
-}
-[data-o="5"] .bundle-books {
-    justify-self: stretch; padding: 12px; border-radius: 0 12px 12px 12px;
-    background: color-mix(in srgb, var(--dc) 7%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc) 16%, transparent);
-}
-[data-o="5"] .book-list > li.own-line + li.own-line { margin-top: 12px; }
-</style>
-<main class="home sc-books" data-o="1">
+<main>
     <div class="margin">
-        <div class="lbl">The Three, the Twelve</div>
-        <nav class="m-nav sc-opts" aria-label="Options">
-            <button type="button" data-opt="1" aria-pressed="true">1 · Hairline</button>
-            <button type="button" data-opt="2" aria-pressed="false">2 · Tinted panel</button>
-            <button type="button" data-opt="3" aria-pressed="false">3 · Outline</button>
-            <button type="button" data-opt="4" aria-pressed="false">4 · Side label</button>
-            <button type="button" data-opt="5" aria-pressed="false">5 · Tab</button>
-        </nav>
+        <div class="m-label">Test showcase</div>
     </div>
     <div class="body">
-    <h1>The Books</h1>
-
-    <div class="sc-about" data-for="1">
-        <h2>1 · Hairline</h2>
-        <p>“The Three” and “The Twelve” as small capitals with a fine line running on to the right, a step below the
-            group title above them.</p>
-        <p><b>Pros:</b> quiet; clear order of titles (group, then set). <b>Cons:</b> the sets are marked only by their
-            labels.</p>
-    </div>
-    <div class="sc-about" data-for="2">
-        <h2>2 · Tinted panel</h2>
-        <p>Each set sits on a soft panel in the Prophets' colour, its name at the top in that colour.</p>
-        <p><b>Pros:</b> you see at once which books belong together. <b>Cons:</b> adds a new shape to the page.</p>
-    </div>
-    <div class="sc-about" data-for="3">
-        <h2>3 · Outline</h2>
-        <p>A thin frame in the Prophets' colour around each set, with its name set into the top edge.</p>
-        <p><b>Pros:</b> groups clearly but stays light. <b>Cons:</b> frames around tiles can feel boxed-in.</p>
-    </div>
-    <div class="sc-about" data-for="4">
-        <h2>4 · Side label</h2>
-        <p>The name sits in the first column, which the sets leave empty, and the books in the columns beside it.
-            On a phone the name goes above.</p>
-        <p><b>Pros:</b> uses the empty space; reads like a list with headings. <b>Cons:</b> these tiles move one
-            column to the right of the books above.</p>
-    </div>
-    <div class="sc-about" data-for="5">
-        <h2>5 · Tab</h2>
-        <p>The name is a tab on top of a soft panel holding the set, like a folder.</p>
-        <p><b>Pros:</b> the strongest grouping; familiar. <b>Cons:</b> the heaviest look of the five.</p>
-    </div>
-
-    <section id="old-testament">
-        <h2 class="rule">Old Testament · Hebrew</h2>
-        <p class="canon-note">In the order of the Hebrew Bible.</p>
-        <div class="canon canon-ot" th:insert="~{index :: divisions(${oldTestament})}"></div>
-    </section>
+        <h1>Test showcase</h1>
+        <p class="canon-note">Nothing to try out right now. Options to compare side by side show up here.</p>
     </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
-<script>
-    // Picking an option: the margin's buttons set main[data-o], kept in the address (#1 to #5)
-    (function () {
-        var main = document.querySelector('.sc-books'), buttons = document.querySelectorAll('.sc-opts button');
-        function pick(opt, keep) {
-            if (!/^[1-5]$/.test(opt)) opt = '1';
-            main.dataset.o = opt;
-            buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.opt === opt)); });
-            if (keep) history.replaceState(null, '', '#' + opt);
-        }
-        buttons.forEach(function (b) { b.addEventListener('click', function () { pick(b.dataset.opt, true); }); });
-        addEventListener('hashchange', function () { pick(location.hash.slice(1), false); });
-        pick(location.hash.slice(1), false);
-    })();
-</script>
 </body>
 </html>

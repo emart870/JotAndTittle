@@ -1,6 +1,6 @@
 # Hand-off: Bible Study App
 
-Give this file to a new session as its starting context. Read `README.md` too: it lists every feature, every source file and every data source.
+Give this file to a new session as its starting context. Read `README.md` too: it lists every feature, every source file and every data source. `CLAUDE.md` (read automatically by Claude Code each session) holds the standing rules: how the user likes to work, the design rules for the Vellum look, and the checks after every change. Keep it short and in step with this file.
 
 ## What the project is
 
@@ -62,7 +62,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 - **`templates/book.html`:** kicker "Hebrew · 50 chapters", the name as `h1`, chapter numbers 10 per row (5 under 560 px) on hairlines. **`templates/chapter.html`:** margin like the verse page (← Chapter n / Chapter n →, All chapters); the chapter as one prose paragraph with accent verse numbers that open each verse (hovering one tints its verse).
 - **`templates/strongs.html`:** margin: "Greek/Hebrew lexicon", the number, links to Meaning / Other dictionaries / In the LXX / Where it's used. From 1400 px wide two columns (`.strongs-body`): the word and its dictionaries (`.lex-col`), and beside it `#concordance` (still replaced whole by `charts.js`). Narrower they stack.
 - **`templates/word-search.html`:** margin + form with underlined input; from 1400 px `#concordance` has two columns: `.ws-side` (the words, NT/LXX tabs, summary, chart) and `.ws-main` (results, pager).
-- **`templates/test-showcase.html`** with **`web/TestShowcaseController.java`:** the **/test-showcase** page (renamed from /colours; /colours redirects to it). **The user asked to keep this page**, and uses it for trying out options. **Last round (decided, option 3 "Outline" is now on the home page):** five ways to set out the Three and the Twelve, kept in the address as `#1` to `#5`; the page shows the home page's Old Testament through `~{index :: divisions(...)}`. Its other options now sit on top of the outline, so clear the page before the next round. It uses `style.css` and the home page's markup, with its own additions in a `<style>` block.
+- **`templates/test-showcase.html`** with **`web/TestShowcaseController.java`:** the **/test-showcase** page (renamed from /colours; /colours redirects to it). **The user asked to keep this page**, and uses it for trying out options. **Now empty** (cleared after the Three/Twelve round, whose option 3 "Outline" went into the home page; earlier rounds are in git history). A round uses `style.css` and the app's own markup, with its own additions in a `<style>` block.
   - **Round 1 (2026-12-10):** five redesigns of the whole app (1. Graphite, 2. Vellum, 3. Workbench, 4. Nocturne, 5. Index; in git history). **The user chose Vellum**.
   - **Round 2:** five ideas for Vellum's empty right-hand side (where else the word is used, dictionary entry, the other language, usage by book, your notes; in git history). **The user chose "Your notes"**: saved as you type in localStorage `bibleStudy.notes.<book>.<ch>.<v>` (later moved to files in OneDrive, see "Your notes in OneDrive" below).
   - **Round 3:** Centred vs Moved to the left; then the user asked for Vellum across the whole app.
@@ -108,7 +108,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 
 ## Open ideas the user raised but did not ask for yet
 
-- **Branch:** the Vellum redesign lives on the branch **`Art-Design`** (pushed to GitHub; the user wanted a space in the name, which git doesn't allow). On 2026-12-10 the user had **`Art-Design` merged into `main`** (a fast-forward), so `main` now has the Vellum look too; the original look is at commit `5ba781c`. Both branches point at the same commit; ask the user which branch to work on next.
+- **Branch:** the Vellum redesign lives on the branch **`Art-Design`** (pushed to GitHub; the user wanted a space in the name, which git doesn't allow). On 2026-12-10 the user had **`Art-Design` merged into `main`** (a fast-forward) and then **deleted** (here and on GitHub); work happens on `main`, which has the Vellum look. The original look is at commit `5ba781c`.
 - **Next (the user's plan):** walk through the app page by page with the user and tweak the Vellum pages, starting with the verse page.
 - Possible follow-ups, only if the user asks:
   - rename the desktop app itself (shortcut, install folder) to "Jot & Tittle";
