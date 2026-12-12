@@ -7,7 +7,8 @@
     <div class="margin"></div>   <!-- empty (user's request), kept so the page lines up with every other page -->
     <div class="body">
     <h1>The Holy Book</h1>
-    <p class="error" th:if="${error}" th:text="${error}"></p>
+    <p class="error" th:if="${error}"><th:block th:text="${error}">Couldn't find a book called “love”.</th:block><th:block
+            th:if="${phraseUrl}"> To find words in the verses, put them in quotes: <a th:href="${phraseUrl}" th:text="${phrase}">“love”</a>.</th:block></p>
 
     <section id="old-testament">
         <h2 class="rule testament-title">Old Testament</h2>

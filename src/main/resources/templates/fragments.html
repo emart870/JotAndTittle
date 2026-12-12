@@ -14,8 +14,9 @@
 </head>
 <body>
 
-<!-- The bar at the top: the name, the two parts of the app (the one you are in is marked by the script below), and the
-     search box, which takes a passage (John 3:16, Gen 1) or Strong's numbers. Press / anywhere to type in it. -->
+<!-- The bar at the top: the name, the parts of the app (the one you are in is marked by the script below), and the
+     search box, which takes a passage (John 3:16, Gen 1; spelling and spaces forgiven: Jhon3), Strong's numbers, or
+     words in quotes to find in the verses (the English search). Press / anywhere to type in it. -->
 <header th:fragment="header" class="site-header">
     <a class="brand" href="/">Jot <em>&amp;</em> Tittle</a>
     <nav class="site-nav" aria-label="Pages">
@@ -25,14 +26,14 @@
     </nav>
     <form class="search" action="/search" method="get" role="search">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
-        <input type="search" name="q" placeholder="Go to a passage or a Strong’s number" aria-label="Go to a passage or a Strong's number (John 3:16, Gen 1, G26, H430)"
-               title="John 3:16, Gen 1, Psalm 23, or G26 / H430" autocomplete="off" spellcheck="false">
+        <input type="search" name="q" placeholder="A passage, a Strong’s number or “words”" aria-label="Go to a passage or a Strong's number, or find words in the verses by putting them in quotes (John 3:16, G26, &quot;living water&quot;)"
+               title="John 3:16, Gen 1, G26 / H430, or words in quotes such as &quot;living water&quot;" autocomplete="off" spellcheck="false">
         <kbd aria-hidden="true">/</kbd>
     </form>
     <script>
         (function () {
             var header = document.currentScript.parentNode;
-            var here = location.pathname.indexOf('/word-search') === 0 ? 'word-search'
+            var here = /^\/(word|english)-search/.test(location.pathname) ? 'word-search'
                 : /^\/notes(\/|$)/.test(location.pathname) ? 'notes'
                 : /^\/(book|chapter|verse)?(\/|$)/.test(location.pathname) ? 'read' : '';
             var link = header.querySelector('[data-nav="' + here + '"]');

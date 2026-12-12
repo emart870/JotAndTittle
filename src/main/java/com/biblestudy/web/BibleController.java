@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,32 +49,66 @@ public class BibleController {
     }
 
     /**
-     * The search box: a reference ("John 3:16", "Gen 1", "Ruth") or a Strong's number ("G26", "H430"). Several
-     * Strong's numbers ("G100 G200") go to the word search, which finds the verses that have them all.
+     * The search box (the user's rules, 2026-12-11):
+     * <ul>
+     *   <li>one Strong's number, G or H with the number right after it ("G26", "H430"): its page;</li>
+     *   <li>several Strong's numbers ("G26 G4102"): the word search, for the verses that have them all (0 verses apart);</li>
+     *   <li>anything in quotes ("“living water”"): the English search, for the verses with those words;</li>
+     *   <li>anything else: a book, chapter or verse, forgiving spelling and spaces ("Jhon3" is John 3).</li>
+     * </ul>
      */
     @GetMapping("/search")
     public String search(@RequestParam(name = "q", defaultValue = "") String q, Model model) {
-        Optional<String> strongs = BibleRepository.normalizeStrongs(q);
+        String text = q.strip();
+        if (text.isEmpty()) {
+            return "redirect:/";
+        }
+        Optional<String> strongs = BibleRepository.normalizeStrongs(text);
         if (strongs.isPresent()) {
             return "redirect:/strongs/" + BibleRepository.displayStrongs(strongs.get());
         }
-        WordSearchController.Query several = WordSearchController.parse(q);
-        if (several.strongs().size() > 1 && several.invalid().isEmpty()) {
+        WordSearchController.Query several = WordSearchController.parse(text);
+        if (!several.strongs().isEmpty() && several.invalid().isEmpty()) {
+            if (several.strongs().size() == 1) {   // the same number twice
+                return "redirect:/strongs/" + BibleRepository.displayStrongs(several.strongs().get(0));
+            }
             return "redirect:/word-search?q=" + String.join("+",
-                    several.strongs().stream().map(BibleRepository::displayStrongs).toList());
+                    several.strongs().stream().map(BibleRepository::displayStrongs).toList()) + "&range=0";
         }
-        Optional<Books.Reference> ref = Books.parseReference(q);
+        if (text.matches(".*[\"“”].*")) {
+            return "redirect:/english-search?q=" + URLEncoder.encode(text, StandardCharsets.UTF_8);
+        }
+        Optional<Books.Reference> ref = Books.parseLooseReference(text);
         if (ref.isPresent()) {
             Books.Reference r = ref.get();
+            Book b = r.book();
             if (r.chapter() == null) {
-                return "redirect:/book/" + r.book().code();
+                return "redirect:/book/" + b.code();
+            }
+            int chapters = repo.chapterCount(b);
+            if (chapters == 1 && r.verse() == null && r.chapter() > 1) {
+                // A book of one chapter: "Jude 5" is verse 5
+                r = new Books.Reference(b, 1, r.chapter());
+            }
+            if (r.chapter() < 1 || r.chapter() > chapters) {
+                return notFound(model, text, b.name() + (chapters == 1 ? " has only 1 chapter." : " has " + chapters + " chapters."));
             }
             if (r.verse() == null) {
-                return "redirect:/chapter/" + r.book().code() + "/" + r.chapter();
+                return "redirect:/chapter/" + b.code() + "/" + r.chapter();
             }
-            return "redirect:/verse/" + r.book().code() + "/" + r.chapter() + "/" + r.verse();
+            if (!repo.verseExists(b, r.chapter(), r.verse())) {
+                return notFound(model, text, b.name() + " " + r.chapter() + " has no verse " + r.verse() + ".");
+            }
+            return "redirect:/verse/" + b.code() + "/" + r.chapter() + "/" + r.verse();
         }
-        model.addAttribute("error", "Couldn't find \"" + q + "\". Try something like John 3:16, Gen 1, or G26.");
+        return notFound(model, text, "Couldn't find a book called “" + text + "”.");
+    }
+
+    /** The home page with what went wrong, and a link to look for the words in the verses instead. */
+    private String notFound(Model model, String text, String error) {
+        model.addAttribute("error", error);
+        model.addAttribute("phrase", "“" + text + "”");
+        model.addAttribute("phraseUrl", "/english-search?q=" + URLEncoder.encode("\"" + text + "\"", StandardCharsets.UTF_8));
         return home(model);
     }
 
