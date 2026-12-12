@@ -13,8 +13,7 @@
         <div class="m-group" th:unless="${#lists.isEmpty(tags)}" data-note-tags>
             <div class="lbl">Tags</div>
             <nav class="m-nav" aria-label="Tags">
-                <a th:each="t : ${tags}" th:href="${t.href}" th:attr="aria-current=${t.current} ? 'page' : null"
-                   th:title="${t.count} + (${t.count == 1} ? ' note' : ' notes')"><th:block th:text="'#' + ${t.tag}">#love</th:block>
+                <a th:each="t : ${tags}" th:href="${t.href}" th:attr="aria-current=${t.current} ? 'page' : null"><th:block th:text="'#' + ${t.tag}">#love</th:block>
                     <span class="m-count" th:text="${t.count}">3</span></a>
             </nav>
         </div>
@@ -45,7 +44,7 @@
             </ol>
         </section>
 
-        <p class="notes-saved" th:title="${notesFolder}" th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
+        <p class="notes-saved" th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
         <p class="notes-tools"><a href="/notes/export" download>Export all notes</a></p>
     </div>
 </main>
@@ -84,8 +83,8 @@
         <p class="nv-empty" th:if="${noteView.empty}">Write what you notice in this verse…</p>
         <div th:each="l : ${noteView.lines}" class="nl" th:classappend="'nl-' + ${l.kind}" th:style="${l.level > 0} ? '--lv:' + ${l.level}"
              th:attr="data-end=${l.end}"><th:block th:each="p : ${l.pieces}"><a th:if="${p.kind == 'tag'}" class="n-tag" th:classappend="${p.cls}"
-             th:href="${p.href}" th:title="${p.title}" th:text="${p.text}">#love</a><a th:if="${p.kind == 'verse'}" class="n-verse"
-             th:classappend="${p.cls}" th:href="${p.href}" th:title="${p.title}" th:text="${p.text}">Numbers 21:9</a><span
+             th:href="${p.href}" th:text="${p.text}">#love</a><a th:if="${p.kind == 'verse'}" class="n-verse"
+             th:classappend="${p.cls}" th:href="${p.href}" th:text="${p.text}">Numbers 21:9</a><span
              th:if="${p.kind == 'strongs'}" class="n-sl" th:classappend="${p.cls}"><a th:href="${p.href}" th:text="${p.text}"
              th:attr="aria-label=${p.text} + ', ' + ${p.word.lemma} + ', ' + ${p.word.gloss}">G25</a><span class="n-pop" aria-hidden="true"><span
              class="w" th:lang="${p.word.hebrew} ? 'he' : 'grc'" th:text="${p.word.lemma}">ἀγαπάω</span><th:block

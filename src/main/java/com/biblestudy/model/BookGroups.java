@@ -118,6 +118,25 @@ public final class BookGroups {
         return items.stream().sorted(java.util.Comparator.comparingInt(t -> HOME_ORDER.get(book.apply(t).id()))).toList();
     }
 
+    /** Every book in the home page's order (Genesis ... 2 Chronicles, Matthew ... Revelation). */
+    private static final List<Integer> HOME_BOOKS = HOME_ORDER.entrySet().stream()
+            .sorted(Map.Entry.comparingByValue()).map(Map.Entry::getKey).toList();
+
+    /**
+     * The book after this one in the home page's order, so the verse page's "next verse" goes on from 2 Kings to
+     * Isaiah and from 2 Chronicles to Matthew; empty after Revelation.
+     */
+    public static java.util.Optional<Book> bookAfter(Book book) {
+        int i = HOME_ORDER.get(book.id()) + 1;
+        return i < HOME_BOOKS.size() ? java.util.Optional.of(Books.byId(HOME_BOOKS.get(i))) : java.util.Optional.empty();
+    }
+
+    /** The book before this one in the home page's order; empty before Genesis. */
+    public static java.util.Optional<Book> bookBefore(Book book) {
+        int i = HOME_ORDER.get(book.id()) - 1;
+        return i >= 0 ? java.util.Optional.of(Books.byId(HOME_BOOKS.get(i))) : java.util.Optional.empty();
+    }
+
     private static Division division(String title, String subtitle, Group... groups) {
         return new Division(title, subtitle, List.of(groups));
     }

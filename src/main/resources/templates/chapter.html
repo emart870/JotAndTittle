@@ -22,7 +22,7 @@
         <ol class="verse-list">
             <li th:each="v : ${verses}" th:id="'v' + ${v.verse}">
                 <a class="verse-num" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"
-                   th:text="${v.verse}" th:title="${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'">1</a>
+                   th:text="${v.verse}" th:attr="aria-label=${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'">1</a>
                 <span class="verse-text" th:text="${v.text}">In the beginning...</span>
             </li>
         </ol>

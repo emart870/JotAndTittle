@@ -154,7 +154,7 @@
     // The spectrum's hover box is centred over its column; one that would run past the window's edge (the last
     // columns, a long name) is moved in just enough to fit.
     function fitTip(e) {
-        var a = e.target.closest && e.target.closest('.spectrum a, .fit-tips a, .curve-hit a');
+        var a = e.target.closest && e.target.closest('.spectrum a, .spectrum .spec-nolink, .fit-tips a, .curve-hit a');
         var tip = a && a.querySelector('.bar-tip');
         if (!tip) return;
         tip.style.marginLeft = '';

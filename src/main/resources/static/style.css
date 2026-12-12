@@ -61,6 +61,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 a { color: var(--acc); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* quiet.js puts a link's address away while it is pointed at (so the browser shows no address in a corner); it is
+   still a link */
+a[data-href] { cursor: pointer; }
 
 [lang="grc"], .lemma:lang(grc) { font-family: var(--greek-font); }
 [lang="he"], .lemma:lang(he) { font-family: var(--hebrew-font); }
@@ -590,7 +593,7 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .s-number { --c: var(--g-number); } .s-gender { --c: var(--g-gender); } .s-extra { --c: var(--g-extra); }
 .wd-prop dd [data-slot] { color: var(--c, var(--ink)); }
 .m {
-    cursor: help; text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px;
+    text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px;
     text-underline-offset: 5px; text-decoration-skip-ink: none;
 }
 [data-slot] { border-radius: 3px; transition: background-color 0.12s, box-shadow 0.12s; }
@@ -757,7 +760,7 @@ a.title-n:hover b { text-decoration: underline; text-decoration-thickness: 1px; 
 /* The hover box: centred over its column, all at one height, just above the column's highlighted box (so it
    never covers a count) */
 .spectrum .bar-tip { left: 50%; right: auto; bottom: calc(100% + 6px); transform: translateX(-50%); }
-.spectrum a:hover .bar-tip, .spectrum a:focus-visible .bar-tip { display: block; }
+.spectrum a:hover .bar-tip, .spectrum a:focus-visible .bar-tip, .spectrum .spec-nolink:hover .bar-tip { display: block; }
 
 /* The chapter chart (the user's pick "Columns", 2026-12-11): the spectrum's columns, one section for the book, under
    a heading that stands out (the book's name in the display face, a mark in its section colour) */
@@ -832,7 +835,7 @@ a.chap-link:hover > span:first-child, a.chap-sum:hover b { text-decoration: unde
 .def-source, .def-note { margin: 16px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
 .bdb-entry + .bdb-entry { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .bdb-entry > .heb:first-child { font-size: 1.5em; }
-.bdb-count { padding: 0 5px; border-radius: 4px; font: 12px var(--sans); color: var(--ink2); background: var(--surface-2); cursor: help; }
+.bdb-count { padding: 0 5px; border-radius: 4px; font: 12px var(--sans); color: var(--ink2); background: var(--surface-2); }
 .pos { color: var(--ink2); font-style: italic; }
 .stem { color: var(--acc); font-weight: 600; }
 .stem-note { color: var(--ink3); font-size: 0.85em; }

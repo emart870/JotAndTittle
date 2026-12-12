@@ -191,7 +191,7 @@ final class HebrewLexiconImporter {
                 countChecked = true;
                 Matcher m = LEADING_COUNT.matcher(n.getTextContent());
                 if (m.find()) {
-                    out.append(" <span class=\"bdb-count\" title=\"Times it occurs in the Old Testament, counted by BDB\">")
+                    out.append(" <span class=\"bdb-count\">")
                             .append(m.group(2)).append("×</span>");
                     out.append(text(n.getTextContent().substring(m.end())));
                     continue;
@@ -234,7 +234,7 @@ final class HebrewLexiconImporter {
             }
             case "pos" -> {
                 String raw = e.getTextContent().trim();
-                out.append("<span class=\"pos\" title=\"").append(escape(raw)).append("\">")
+                out.append("<span class=\"pos\">")
                         .append(escape(BdbAbbreviations.partOfSpeech(raw))).append("</span>");
             }
             case "stem" -> {
@@ -308,7 +308,7 @@ final class HebrewLexiconImporter {
                 out.append(" <span class=\"translit\">").append(escape(head.getAttribute("xlit"))).append("</span>");
             }
             if (!head.getAttribute("pron").isEmpty()) {
-                out.append(" <span class=\"pron\" title=\"Pronunciation\">(").append(escape(head.getAttribute("pron")))
+                out.append(" <span class=\"pron\">(").append(escape(head.getAttribute("pron")))
                         .append(")</span>");
             }
             String pos = BdbAbbreviations.strongPartOfSpeech(head.getAttribute("pos"));

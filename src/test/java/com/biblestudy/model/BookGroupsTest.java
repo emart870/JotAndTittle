@@ -31,6 +31,17 @@ class BookGroupsTest {
     }
 
     @Test
+    void neighbouringBooksFollowTheHomePagesOrder() {
+        Book kings2 = Books.find("2Ki").orElseThrow();
+        assertThat(BookGroups.bookAfter(kings2)).map(Book::code).contains("Isa");
+        assertThat(BookGroups.bookBefore(Books.find("1Ch").orElseThrow())).map(Book::code).contains("Neh");
+        assertThat(BookGroups.bookAfter(Books.find("2Ch").orElseThrow())).map(Book::code).contains("Mat");
+        assertThat(BookGroups.bookBefore(Books.find("Mat").orElseThrow())).map(Book::code).contains("2Ch");
+        assertThat(BookGroups.bookBefore(Books.find("Gen").orElseThrow())).isEmpty();
+        assertThat(BookGroups.bookAfter(Books.find("Rev").orElseThrow())).isEmpty();
+    }
+
+    @Test
     void hebrewOrder() {
         assertThat(codes(BookGroups.oldTestament())).startsWith("Gen", "Exo", "Lev", "Num", "Deu", "Jos", "Jdg", "1Sa")
                 .endsWith("Dan", "Ezr", "Neh", "1Ch", "2Ch");

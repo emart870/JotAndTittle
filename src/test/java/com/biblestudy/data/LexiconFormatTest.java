@@ -56,7 +56,7 @@ class LexiconFormatTest {
         String html = new HebrewLexiconImporter(null, java.nio.file.Path.of(".")).bdbEntry(entry);
         assertThat(html).contains("<span class=\"heb\" lang=\"he\">אָהֵב</span> <span class=\"bdb-count\"")
                 .contains(">216×</span>")
-                .contains("<span class=\"pos\" title=\"vb\">verb</span>")
+                .contains("<span class=\"pos\">verb</span>")
                 .contains("<span class=\"stem\">Qal</span> <span class=\"stem-note\">(simple action)</span>")
                 .contains("<span class=\"stem\">Niphal</span>")
                 .contains("<span class=\"sense-n\">1.</span>")

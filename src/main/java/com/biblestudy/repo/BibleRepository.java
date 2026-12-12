@@ -2,6 +2,7 @@ package com.biblestudy.repo;
 
 import com.biblestudy.data.BibleImporter;
 import com.biblestudy.model.Book;
+import com.biblestudy.model.BookGroups;
 import com.biblestudy.model.Books;
 import com.biblestudy.model.ChapterSummary;
 import com.biblestudy.model.GrammarCode;
@@ -179,22 +180,53 @@ public class BibleRepository {
                 (rs, i) -> new VerseText(rs.getInt(1), rs.getString(2)), book.id(), chapter);
     }
 
+    /**
+     * The verse before this one. Across books it follows the home page's order (the Hebrew Bible's for the Old
+     * Testament), so before Isaiah 1:1 comes 2 Kings 25:30 and before Matthew 1:1 comes 2 Chronicles 36:23.
+     */
     public Optional<VerseRef> previousVerse(Book book, int chapter, int verse) {
-        return jdbc.query("""
-                SELECT book_id, chapter, verse FROM verses
-                WHERE (book_id, chapter, verse) < (?, ?, ?)
-                ORDER BY book_id DESC, chapter DESC, verse DESC LIMIT 1""",
-                (rs, i) -> new VerseRef(Books.byId(rs.getInt(1)), rs.getInt(2), rs.getInt(3)),
+        Optional<VerseRef> inBook = jdbc.query("""
+                SELECT chapter, verse FROM verses
+                WHERE book_id = ? AND (chapter, verse) < (?, ?)
+                ORDER BY chapter DESC, verse DESC LIMIT 1""",
+                (rs, i) -> new VerseRef(book, rs.getInt(1), rs.getInt(2)),
                 book.id(), chapter, verse).stream().findFirst();
+        if (inBook.isPresent()) {
+            return inBook;
+        }
+        for (Optional<Book> b = BookGroups.bookBefore(book); b.isPresent(); b = BookGroups.bookBefore(b.get())) {
+            Book prev = b.get();
+            Optional<VerseRef> last = jdbc.query(
+                    "SELECT chapter, verse FROM verses WHERE book_id = ? ORDER BY chapter DESC, verse DESC LIMIT 1",
+                    (rs, i) -> new VerseRef(prev, rs.getInt(1), rs.getInt(2)), prev.id()).stream().findFirst();
+            if (last.isPresent()) {
+                return last;
+            }
+        }
+        return Optional.empty();
     }
 
+    /** The verse after this one, across books in the home page's order (see {@link #previousVerse}). */
     public Optional<VerseRef> nextVerse(Book book, int chapter, int verse) {
-        return jdbc.query("""
-                SELECT book_id, chapter, verse FROM verses
-                WHERE (book_id, chapter, verse) > (?, ?, ?)
-                ORDER BY book_id, chapter, verse LIMIT 1""",
-                (rs, i) -> new VerseRef(Books.byId(rs.getInt(1)), rs.getInt(2), rs.getInt(3)),
+        Optional<VerseRef> inBook = jdbc.query("""
+                SELECT chapter, verse FROM verses
+                WHERE book_id = ? AND (chapter, verse) > (?, ?)
+                ORDER BY chapter, verse LIMIT 1""",
+                (rs, i) -> new VerseRef(book, rs.getInt(1), rs.getInt(2)),
                 book.id(), chapter, verse).stream().findFirst();
+        if (inBook.isPresent()) {
+            return inBook;
+        }
+        for (Optional<Book> b = BookGroups.bookAfter(book); b.isPresent(); b = BookGroups.bookAfter(b.get())) {
+            Book next = b.get();
+            Optional<VerseRef> first = jdbc.query(
+                    "SELECT chapter, verse FROM verses WHERE book_id = ? ORDER BY chapter, verse LIMIT 1",
+                    (rs, i) -> new VerseRef(next, rs.getInt(1), rs.getInt(2)), next.id()).stream().findFirst();
+            if (first.isPresent()) {
+                return first;
+            }
+        }
+        return Optional.empty();
     }
 
     // ---------------------------------------------------------------- interlinear words

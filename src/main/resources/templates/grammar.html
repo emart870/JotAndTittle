@@ -5,7 +5,7 @@
 
 <!-- "H7225 · LXX G746": a Strong's number and, for Hebrew, the Strong's number of the LXX's Greek for it
      (hover for the Greek word), or "LXX –" when the LXX has no word for it. -->
-<th:block th:fragment="tagLine(t, aligned)"><a class="gd-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">H7225</a><span class="gd-lxx" th:unless="${#lists.isEmpty(t.lxx)}"><span class="gd-lxx-label">LXX</span> <th:block th:each="g, st : ${t.lxx}"><a th:if="${g.strongs}" th:href="@{/strongs/{n}(n=${g.display})}" th:text="${g.display}" th:title="${g.title}">G746</a><span th:unless="${g.strongs}" lang="grc" th:text="${g.display}" th:title="${g.title}">Νεεμια</span><th:block th:unless="${st.last}"> </th:block></th:block></span><span class="gd-lxx none" th:if="${aligned and #lists.isEmpty(t.lxx)}" title="The LXX has no separate Greek word for this"><span class="gd-lxx-label">LXX</span> –</span></th:block>
+<th:block th:fragment="tagLine(t, aligned)"><a class="gd-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">H7225</a><span class="gd-lxx" th:unless="${#lists.isEmpty(t.lxx)}"><span class="gd-lxx-label">LXX</span> <th:block th:each="g, st : ${t.lxx}"><a th:if="${g.strongs}" th:href="@{/strongs/{n}(n=${g.display})}" th:text="${g.display}">G746</a><span th:unless="${g.strongs}" lang="grc" th:text="${g.display}">Νεεμια</span><th:block th:unless="${st.last}"> </th:block></th:block></span><span class="gd-lxx none" th:if="${aligned and #lists.isEmpty(t.lxx)}"><span class="gd-lxx-label">LXX</span> –<span class="visually-hidden"> (no separate Greek word for this)</span></span></th:block>
 
 </body>
 </html>

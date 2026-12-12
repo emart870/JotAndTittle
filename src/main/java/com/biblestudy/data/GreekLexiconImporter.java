@@ -115,7 +115,7 @@ final class GreekLexiconImporter {
                         .append("</span>");
             }
             if (pron != null && !pron.getAttribute("strongs").isEmpty()) {
-                out.append(" <span class=\"pron\" title=\"Pronunciation\">(")
+                out.append(" <span class=\"pron\">(")
                         .append(HebrewLexiconImporter.escape(pron.getAttribute("strongs"))).append(")</span>");
             }
             out.append("</p>");

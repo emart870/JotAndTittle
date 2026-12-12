@@ -11,15 +11,14 @@
         <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:style="'--len:' + ${nameLen}" th:text="${book.name}">John</a>
         <!-- "3:16" (user's request): the chapter number opens the whole chapter -->
         <div class="m-big m-ref" th:style="'--n:' + ${#strings.length('' + chapter + verse)}"><a
-                th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}"
-                th:title="${book.name} + ' ' + ${chapter} + ', the whole chapter'">3</a><span class="m-sep">:</span><span
+                th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}" th:attr="aria-label=${book.name} + ' ' + ${chapter} + ', the whole chapter'">3</a><span class="m-sep">:</span><span
                 th:text="${verse}">16</span></div>
         <!-- Hebrew or the LXX's Greek: their first letters, the chosen one bright over an accent line (the user's pick
              "Letters" of seven on /test-showcase, 2026-12-11, with "LXX" under the Greek) -->
         <div class="m-group" th:if="${book.oldTestament}">
             <nav class="text-letters" aria-label="Which text to show">
                 <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" aria-hidden="true">א</b><span>Hebrew</span></a>
-                <a th:href="${ref.url} + '?text=lxx'" title="The Greek Old Testament (LXX)" th:attr="aria-current=${lxx} ? 'page' : null"><b
+                <a th:href="${ref.url} + '?text=lxx'" th:attr="aria-current=${lxx} ? 'page' : null"><b
                         lang="grc" aria-hidden="true">Α</b><span>LXX</span></a>
             </nav>
         </div>
@@ -31,8 +30,7 @@
             <!-- The verses around it; point at one to light it, click it to open it word by word (user's request) -->
             <p class="prose context"><th:block th:each="v : ${chapterVerses}"><span class="v cur" th:if="${v.verse == verse}"
                     aria-current="true"><sup th:text="${v.verse}">16</sup><th:block th:text="${v.text}">For God so loved the world…</th:block></span><a
-                    class="v" th:unless="${v.verse == verse}" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"
-                    th:title="${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'"><sup th:text="${v.verse}">15</sup><th:block
+                    class="v" th:unless="${v.verse == verse}" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"><sup th:text="${v.verse}">15</sup><th:block
                     th:text="${v.text}">…</th:block></a> </th:block></p>
             <p class="hint" th:unless="${english}">No English text for this verse in the Berean Standard Bible.</p>
             <p class="source">Berean Standard Bible</p>
@@ -87,10 +85,10 @@
             <label class="lbl" for="verse-notes" th:text="'Your notes on ' + ${ref.label}">Your notes on John 3:16</label>
             <div class="notes-bar">
                 <div class="nb-group" role="group" aria-label="Formatting">
-                    <button type="button" class="nb ic" data-fmt="bold" aria-label="Bold" title="Bold (Ctrl+B): **like this**"><b>B</b></button>
-                    <button type="button" class="nb ic" data-fmt="italic" aria-label="Italics" title="Italics (Ctrl+I): *like this*"><i>I</i></button>
-                    <button type="button" class="nb ic" data-fmt="list" aria-label="List" title="List: a line starting with •">•</button>
-                    <button type="button" class="nb ic" data-fmt="quote" aria-label="Quote" title="Quote: a line starting with >">“</button>
+                    <button type="button" class="nb ic" data-fmt="bold" aria-label="Bold" aria-keyshortcuts="Control+B"><b>B</b></button>
+                    <button type="button" class="nb ic" data-fmt="italic" aria-label="Italics" aria-keyshortcuts="Control+I"><i>I</i></button>
+                    <button type="button" class="nb ic" data-fmt="list" aria-label="List">•</button>
+                    <button type="button" class="nb ic" data-fmt="quote" aria-label="Quote">“</button>
                 </div>
             </div>
             <textarea id="verse-notes" class="notes-text" th:text="${note}"
@@ -98,7 +96,7 @@
                       placeholder="Write what you notice in this verse…"></textarea>
             <div th:replace="~{notes :: view}"></div>
             <p class="notes-hint">Write #love for a tag, John 3:16 for a verse, G25 for a Strong's number.</p>
-            <p class="notes-saved" data-notes-saved th:title="${notesFolder}" th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
+            <p class="notes-saved" data-notes-saved th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
             <p class="notes-tools">
                 <a href="/notes">Search your notes</a>
                 <a href="/notes/export" download>Export all notes</a>
@@ -109,15 +107,15 @@
     </div>
     <!-- The line between the verse and your notes, to drag (grammar.js). The width stays while you are on this verse. -->
     <div class="col-handle" data-col-handle="text" role="separator" aria-orientation="vertical" tabindex="0"
-         aria-label="Width of your notes" title="Drag to change the width of your notes · double-click to put it back"></div>
+         aria-label="Width of your notes"></div>
 </main>
 <!-- The previous and next verse in the window's bottom corners, folded over like a page about to turn (the user's pick
      "Page corners" of seven on /test-showcase, 2026-12-11). Another book's verse shows its code ("Gen 50:26"). -->
 <nav class="page-corners" aria-label="Previous and next verse">
-    <a class="pc-prev" th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev" th:title="${prev.label}"
+    <a class="pc-prev" th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev"
        th:attr="aria-label='Previous verse, ' + ${prev.label}"
        th:text="(${prev.book != book} ? ${prev.book.code} + ' ' : '') + ${prev.chapter} + ':' + ${prev.verse}">3:15</a>
-    <a class="pc-next" th:if="${next}" th:href="${next.url} + ${textParam}" rel="next" th:title="${next.label}"
+    <a class="pc-next" th:if="${next}" th:href="${next.url} + ${textParam}" rel="next"
        th:attr="aria-label='Next verse, ' + ${next.label}"
        th:text="(${next.book != book} ? ${next.book.code} + ' ' : '') + ${next.chapter} + ':' + ${next.verse}">3:17</a>
 </nav>

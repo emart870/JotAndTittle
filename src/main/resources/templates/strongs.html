@@ -20,7 +20,7 @@
                 <h1 th:unless="${main}" th:text="${display}">G26</h1>
                 <p class="lex-line" th:if="${main}">
                     <span class="translit" th:text="${main.translit}">agapē</span>
-                    <span class="phonetic" th:if="${phonetic}" th:text="${phonetic}" title="How to say it">ag-ah'-pay</span>
+                    <span class="phonetic" th:if="${phonetic}" th:text="${phonetic}">ag-ah'-pay</span>
                     <span class="lex-gloss" th:if="${main.gloss}" th:text="${main.gloss}">love</span>
                 </p>
             </header>
@@ -45,10 +45,10 @@
                     <a th:href="@{/strongs/{n}(n=${display},text='lxx')}" data-chart-link th:attr="aria-current=${lxx} ? 'true' : null, data-noop=${lxx and filterBook == null} ? 'true' : null">LXX Usage</a>
                 </nav>
                 <a class="usage-title" th:unless="${both}" data-chart-link th:href="${lxx} ? @{/strongs/{n}(n=${display},text='lxx')} : @{/strongs/{n}(n=${display})}"
-                   th:attr="data-noop=${filterBook == null} ? 'true' : null, title=${filterBook != null} ? 'Show every book' : null"
+                   th:attr="data-noop=${filterBook == null} ? 'true' : null"
                    th:text="${lxx} ? 'LXX Usage' : (${hebrew} ? 'Old Testament Usage' : 'New Testament Usage')">Old Testament Usage</a>
                 <a class="title-n" data-chart-link th:href="${lxx} ? @{/strongs/{n}(n=${display},text='lxx')} : @{/strongs/{n}(n=${display})}"
-                   th:attr="data-noop=${filterBook == null} ? 'true' : null, title=${filterBook != null} ? 'Show every book' : null"><b
+                   th:attr="data-noop=${filterBook == null} ? 'true' : null"><b
                         th:text="${tn}">116</b><th:block th:text="' ' + ${tw} + ' · '"> occurrences · </th:block><b
                         th:text="${bookCount}">24</b><th:block th:text="' of ' + ${testamentBooks} + ' books'"> of 27 books</th:block></a>
             </h2>
@@ -67,9 +67,10 @@
                                     <span class="spec-code" th:text="${b.code}">Jhn</span>
                                     <span class="bar-tip" aria-hidden="true" th:text="${b.tip}">John: 39</span>
                                 </a>
-                                <span th:unless="${b.url}" class="spec-nolink" th:title="${b.label}">
+                                <span th:unless="${b.url}" class="spec-nolink">
                                     <span class="spec-track"><span class="spec-dot"></span></span>
                                     <span class="spec-code" th:text="${b.code}">Gen</span>
+                                    <span class="bar-tip" th:text="${b.label}">Genesis: not used</span>
                                 </span>
                             </li>
                         </ol>
@@ -88,9 +89,9 @@
                      nothing (data-noop), at the user's request -->
                 <figcaption class="chap-head" th:with="noop=${filterChapter == null} ? 'true' : null,
                         tip=${filterChapter != null} ? 'Show the whole book' : null">
-                    <h3 class="chap-title"><a class="chap-link" th:href="${whole}" data-chart-link th:attr="data-noop=${noop}, title=${tip}"><span
+                    <h3 class="chap-title"><a class="chap-link" th:href="${whole}" data-chart-link th:attr="data-noop=${noop}"><span
                             th:text="${bk}">John</span><span class="chap-by">chapter by chapter</span></a></h3>
-                    <a class="chap-sum" th:href="${whole}" data-chart-link th:attr="data-noop=${noop}, title=${tip}"><b
+                    <a class="chap-sum" th:href="${whole}" data-chart-link th:attr="data-noop=${noop}"><b
                             th:text="${usedChapters}">4</b> of <th:block th:text="${n}">21</th:block> chapters</a>
                 </figcaption>
                 <!-- A long book (more than 50 chapters) in rows of equal columns, so every count fits above its column -->
@@ -107,9 +108,10 @@
                                         <span class="spec-code" th:text="${shown} ? ${c.label} : ''">3</span>
                                         <span class="bar-tip" aria-hidden="true" th:text="${filterBook.name} + ' ' + ${c.label} + ': ' + ${c.count}">John 3: 2</span>
                                     </a>
-                                    <span th:unless="${c.url}" class="spec-nolink" th:title="${filterBook.name} + ' ' + ${c.label} + ': not used'">
+                                    <span th:unless="${c.url}" class="spec-nolink">
                                         <span class="spec-track"><span class="spec-dot"></span></span>
                                         <span class="spec-code" th:text="${shown} ? ${c.label} : ''">2</span>
+                                        <span class="bar-tip" th:text="${filterBook.name} + ' ' + ${c.label} + ': not used'">John 2: not used</span>
                                     </span>
                                 </li>
                             </ol>

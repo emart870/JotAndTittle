@@ -11,14 +11,13 @@
         <div class="rl-word" th:each="w, ws : ${words}" th:classappend="${sel and ws.first} ? 'on'">
             <span class="rl-nums" dir="ltr">
                 <th:block th:if="${#lists.isEmpty(w.pieces)}"><a class="rl-num" th:each="t : ${w.prefixes}" th:href="@{/strongs/{n}(n=${t.display})}"
-                        th:text="${t.display}" th:title="'Open ' + ${t.display}">H9001</a><th:block
+                        th:text="${t.display}">H9001</a><th:block
                         th:if="${w.main}"><label th:replace="~{layouts :: pick(${w.main}, ${w})}"></label></th:block></th:block>
                 <th:block th:each="pc : ${w.pieces}" th:if="${pc.tag}"><th:block th:if="${pc.tag == w.main}"><label
                         th:replace="~{layouts :: pick(${pc.tag}, ${w})}"></label></th:block><a class="rl-num" th:unless="${pc.tag == w.main}" th:href="@{/strongs/{n}(n=${pc.tag.display})}"
-                        th:text="${pc.tag.display}" th:title="'Open ' + ${pc.tag.display}">H9003</a></th:block>
+                        th:text="${pc.tag.display}">H9003</a></th:block>
             </span>
-            <button type="button" class="rl-go" th:attr="data-goto=${ids} + '-' + ${w.position},aria-controls=${ids} + '-' + ${w.position}"
-                    th:title="${w.lemmaTitle}">
+            <button type="button" class="rl-go" th:attr="data-goto=${ids} + '-' + ${w.position},aria-controls=${ids} + '-' + ${w.position}">
                 <span class="rl-original" th:lang="${book.oldTestament and !lxx} ? 'he' : 'grc'" th:text="${w.original}">ἠγάπησεν</span>
                 <span class="rl-translit" dir="ltr" th:if="${w.translit}" th:text="${w.translit}">ēgapēsen</span>
                 <span class="rl-gloss" dir="ltr" th:text="${w.gloss}">loved</span>
@@ -31,7 +30,7 @@
 <label th:fragment="pick(t, w)" class="rl-pick"><input
         type="checkbox" class="rl-check" th:value="${t.display}"
         th:attr="aria-label='Pick ' + ${t.display} + (${w.gloss} ? ' (' + ${w.gloss} + ')' : '') + ' for the word search'"><a
-        class="rl-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}" th:title="'Open ' + ${t.display}">G25</a></label>
+        class="rl-num" th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">G25</a></label>
 
 <!-- The note on one word: the word, how to say it and its English; its dictionary form; its Strong's number and how
      often it occurs (counts); for Hebrew, the Greek the LXX translated it with; then its grammar, a part per piece for
@@ -61,7 +60,7 @@
     <p class="wd-lxx" th:if="${hebrew and w.main != null and #lists.isEmpty(w.pieces) and (w.lxxAligned or !#lists.isEmpty(w.main.lxx))}">
         <span class="wd-lbl">In the LXX</span>
         <th:block th:each="g, st : ${w.main.lxx}"><a th:if="${g.strongs}" th:href="@{/strongs/{n}(n=${g.display})}" th:text="${g.display}">G746</a>
-            <span lang="grc" th:text="${g.original}" th:title="${g.title}">ἀρχῇ</span><th:block th:unless="${st.last}"> · </th:block></th:block>
+            <span lang="grc" th:text="${g.original}">ἀρχῇ</span><th:block th:unless="${st.last}"> · </th:block></th:block>
         <th:block th:if="${#lists.isEmpty(w.main.lxx)}">no separate Greek word</th:block>
     </p>
     <!-- The grammar, with the Color Coding switch at its head (user's request: by what it colours; remembered on this
@@ -88,12 +87,12 @@
      title (Tense: Aorist), then an example. Point at a piece to ring its partner (grammar.js). The note's CSS puts
      the meaning first. -->
 <th:block th:fragment="gram(g)">
-    <dl class="wd-props" th:title="${g.code}">
+    <dl class="wd-props">
         <div class="wd-prop" th:each="p : ${g.parts()}" th:classappend="${p.slot} ? 's-' + ${p.slot} : ''">
             <dt th:text="${p.title}">Tense</dt><dd><span th:attr="data-slot=${p.slot}" th:text="${p.words}">Aorist</span></dd>
         </div>
     </dl>
-    <p class="wd-mean" th:if="${!#lists.isEmpty(g.explained()) or g.meaning != null}" th:with="segments=${g.explained()}"><th:block th:unless="${#lists.isEmpty(segments)}"><th:block th:each="s : ${segments}"><span th:if="${s.slot}" th:class="'m s-' + ${s.slot}" th:attr="data-slot=${s.slot}" th:title="${s.label}" th:text="${s.text}">an action</span><th:block th:unless="${s.slot}" th:text="${s.text}"> that </th:block></th:block></th:block><th:block th:if="${#lists.isEmpty(segments) and g.meaning != null}" th:utext="${g.meaning}">an action</th:block></p>
+    <p class="wd-mean" th:if="${!#lists.isEmpty(g.explained()) or g.meaning != null}" th:with="segments=${g.explained()}"><th:block th:unless="${#lists.isEmpty(segments)}"><th:block th:each="s : ${segments}"><span th:if="${s.slot}" th:class="'m s-' + ${s.slot}" th:attr="data-slot=${s.slot}" th:text="${s.text}">an action</span><th:block th:unless="${s.slot}" th:text="${s.text}"> that </th:block></th:block></th:block><th:block th:if="${#lists.isEmpty(segments) and g.meaning != null}" th:utext="${g.meaning}">an action</th:block></p>
     <p class="wd-ex" th:if="${g.example}">e.g. <span th:utext="${g.example}">he taught</span></p>
 </th:block>
 

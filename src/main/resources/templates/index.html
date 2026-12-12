@@ -51,7 +51,7 @@
     <th:block th:if="${false}">
         <a th:fragment="tile(b)" class="book-tile" th:with="t = ${titles[b.code]}" th:href="@{/book/{c}(c=${b.code})}">
             <span class="bt-name" th:text="${b.name.replaceFirst('^([0-9]) ', '$1 ')}">Genesis</span>
-            <span class="bt-own" aria-hidden="true" th:attr="lang=${t.lang},dir=${t.hebrew ? 'rtl' : 'ltr'},title=${t.translit}"
+            <span class="bt-own" aria-hidden="true" th:attr="lang=${t.lang},dir=${t.hebrew ? 'rtl' : 'ltr'}"
                   th:text="${t.text}">בראשית</span>
         </a>
     </th:block>
