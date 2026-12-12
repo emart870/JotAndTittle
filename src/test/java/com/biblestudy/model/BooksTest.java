@@ -33,6 +33,36 @@ class BooksTest {
         assertTrue(Books.parseReference("3").isEmpty());
     }
 
+    private static String loose(String text) {
+        return Books.parseLooseReference(text)
+                .map(r -> r.book().code() + (r.chapter() == null ? "" : " " + r.chapter())
+                        + (r.verse() == null ? "" : ":" + r.verse()))
+                .orElse("none");
+    }
+
+    @Test
+    void forgivesSpellingAndSpacesInReferences() {
+        assertEquals("Jhn 3", loose("Jhon3"));
+        assertEquals("Jhn 3", loose("jhon 3"));
+        assertEquals("Jhn 3:16", loose("Jhon 3:16"));
+        assertEquals("Jhn 3", loose("John3"));
+        assertEquals("1Jn 4:8", loose("1jhon4:8"));
+        assertEquals("1Jn 4", loose("1 Jhon 4"));
+        assertEquals("Mat 5", loose("Mathew 5"));
+        assertEquals("Rev 21", loose("Revelatoin21"));
+        assertEquals("Php 4:13", loose("Phillipians 4:13"));
+        assertEquals("Ecc 3", loose("eclesiastes 3"));
+        assertEquals("Psa 23", loose("Pslam 23"));
+        assertEquals("Gen", loose("Genisis"));
+        assertEquals("Jon 1", loose("Jonah1"));
+        // Still exact when exact
+        assertEquals("Jhn 3:16", loose("John 3:16"));
+        // Ordinary words are not books
+        assertEquals("none", loose("love"));
+        assertEquals("none", loose("grace"));
+        assertEquals("none", loose("for god so loved the world"));
+    }
+
     @Test
     void normalizesStrongsNumbers() {
         assertEquals("H0430", BibleRepository.normalizeStrongs("H430").orElseThrow());

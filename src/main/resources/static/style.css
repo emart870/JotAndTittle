@@ -979,3 +979,10 @@ a.chap-link:hover > span:first-child, a.chap-sum:hover b { text-decoration: unde
 
 /* Read by screen readers, not shown */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- English search: the verses with every word typed (forgiving spelling) ---------- */
+.english-results { margin-top: 40px; max-width: 760px; }
+/* What each word was read as: "beleive  read as believe, believed" */
+.es-terms { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-wrap: wrap; gap: 6px 28px; font: 13.5px/1.5 var(--sans); color: var(--ink2); }
+.es-terms b { margin-right: 6px; font-weight: 600; color: var(--ink); }
+.es-terms .es-none span { font-style: italic; color: var(--ink3); }

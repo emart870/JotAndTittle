@@ -176,6 +176,63 @@ public final class Books {
                 verse == null ? null : Integer.valueOf(verse)));
     }
 
+    /** A book's number (optional), its name, a chapter and a verse, with or without spaces: "jhon3", "1 jhon 3:16". */
+    private static final Pattern LOOSE_REFERENCE = Pattern.compile(
+            "^([1-3])?\\s*([a-z][a-z .']*?)\\s*(\\d+)?(?:\\s*[:.\\s]\\s*(\\d+))?$");
+
+    /**
+     * Like {@link #parseReference}, but forgiving: no space is needed between the book and the chapter ("John3"), and
+     * a misspelt book name is read as the book spelt most like it ("Jhon 3" is John 3, "Mathew 5" Matthew 5,
+     * "Revelatoin" Revelation). Empty if no book's name is close enough.
+     */
+    public static Optional<Reference> parseLooseReference(String input) {
+        Optional<Reference> exact = parseReference(input);
+        if (exact.isPresent() || input == null) {
+            return exact;
+        }
+        String text = input.trim().toLowerCase(Locale.ROOT)
+                .replaceFirst("^(iii|third)\\s+", "3 ")
+                .replaceFirst("^(ii|second)\\s+", "2 ")
+                .replaceFirst("^(i|first)\\s+", "1 ");
+        Matcher m = LOOSE_REFERENCE.matcher(text);
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        String number = m.group(1) == null ? "" : m.group(1);
+        Optional<Book> book = find(number + m.group(2)).or(() -> closestBook(number + normalize(m.group(2))));
+        return book.map(b -> new Reference(b,
+                m.group(3) == null ? null : Integer.valueOf(m.group(3)),
+                m.group(4) == null ? null : Integer.valueOf(m.group(4))));
+    }
+
+    /**
+     * The book whose name (or code or abbreviation) is spelt most like {@code key} ("jhon" is John): a letter out for
+     * up to 5 letters, two up to 8, three for longer names. A full name beats a code at the same distance ("jhon" is
+     * John, one from "john", not Jonah, one from its code "jon"); a tie between names goes to the first in the Bible.
+     */
+    static Optional<Book> closestBook(String key) {
+        if (key.replaceAll("[0-9]", "").length() < 3) {
+            return Optional.empty();
+        }
+        int max = key.length() <= 5 ? 1 : key.length() <= 8 ? 2 : 3;
+        Book best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (Map.Entry<String, Book> e : BY_KEY.entrySet()) {
+            int d = EnglishSearch.distance(key, e.getKey(), max);
+            if (d > max) {
+                continue;
+            }
+            boolean name = e.getKey().equals(normalize(e.getValue().name()))
+                    || e.getKey().equals(normalize(e.getValue().bsbName()));
+            int rank = (d * 2 + (name ? 0 : 1)) * 100 + e.getValue().id();
+            if (rank < bestRank) {
+                bestRank = rank;
+                best = e.getValue();
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
     static String normalize(String s) {
         return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${q} != '' ? 'English search: ' + ${q} : 'English search')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<!-- The English search (EnglishSearchController): the verses of the BSB with every word typed, searched as you type.
+     A word also finds its other forms, the end of an unfinished word and close spellings; the line over the results
+     says what each word was read as. -->
+<main class="english-search">
+    <div class="margin">
+        <div class="lbl">English search</div>
+        <nav class="m-nav"><a href="/">← All books</a><a href="/word-search">Strong's search</a></nav>
+    </div>
+    <div class="body">
+        <h1>English search</h1>
+        <p class="lead">Find the verses of the Berean Standard Bible that have every word you type.</p>
+        <form class="ws-form" action="/english-search" method="get" role="search">
+            <label class="ws-field ws-words">
+                <span class="ws-label">Words</span>
+                <input type="search" name="q" th:value="${q}" placeholder="living water   or   beleive" autocomplete="off"
+                       spellcheck="false" data-english-q>
+            </label>
+            <input type="hidden" name="order" th:if="${bibleOrder}" value="bible" data-english-order>
+            <button type="submit">Search</button>
+        </form>
+        <div class="ws-hints">
+            <p class="hint">Spelling mistakes are fine: a word that isn't in the Bible finds the words spelt most like it.
+                A word also finds its other forms (<strong>loved</strong> finds love, loves and loving), and the last word
+                can be unfinished (<strong>jerus</strong> finds Jerusalem).</p>
+            <p class="hint">Small words such as <strong>the</strong> and <strong>of</strong> aren't needed, but verses with
+                your words in the order you typed them come first. Put words in quotes to find them side by side:
+                <strong>"living water"</strong>.</p>
+        </div>
+
+        <section id="english-results" class="english-results" aria-live="polite">
+            <th:block th:unless="${result.empty}">
+            <ul class="es-terms" th:unless="${#lists.isEmpty(terms)}" aria-label="What each word was read as">
+                <li th:each="t : ${terms}" th:with="k=${t.kind.name()}, shown=${k == 'EXACT'} ? ${t.others} : ${t.words}"
+                    th:classappend="${k == 'NONE'} ? 'es-none' : ''">
+                    <b th:text="${t.typed}">beleive</b>
+                    <span th:if="${k == 'NONE'}">not in the Bible</span>
+                    <span th:if="${k != 'NONE' and !#lists.isEmpty(shown)}"
+                          th:text="(${k == 'EXACT'} ? 'also ' : (${k == 'SPELLING'} ? 'read as ' : 'found as '))
+                                   + ${#strings.listJoin(#lists.size(shown) > 6 ? shown.subList(0, 6) : shown, ', ')}
+                                   + (${#lists.size(shown) > 6} ? '…' : '')">read as believe, believed</span>
+                </li>
+            </ul>
+
+            <nav class="text-toggle" th:if="${total > 1}" aria-label="Order of the verses">
+                <a th:href="@{/english-search(q=${q})}" th:classappend="${bibleOrder} ? '' : 'active'" data-order=""
+                   th:attr="aria-current=${bibleOrder} ? null : 'page'">Best matches first</a>
+                <a th:href="@{/english-search(q=${q},order='bible')}" th:classappend="${bibleOrder} ? 'active' : ''" data-order="bible"
+                   th:attr="aria-current=${bibleOrder} ? 'page' : null">Bible order</a>
+            </nav>
+
+            <p class="ws-summary" th:with="n=${#numbers.formatInteger(total, 1, 'COMMA')}, verses=${total == 1} ? ' verse' : ' verses'"
+               th:text="${result.partial}
+                    ? (${total == 0} ? 'No verse has these words.'
+                       : 'No verse has every word. ' + (${total == 1} ? 'This verse has ' : 'These ' + ${n} + ' verses have ') + ${result.most} + ' of the ' + ${result.needed} + '.')
+                    : (${result.loose} ? 'No verse has these words side by side. ' + (${total == 1} ? 'This verse has' : 'These ' + ${n} + ' verses have') + ' them all.'
+                    : (${total == 0} ? 'No verse has “' + ${q} + '”.' : ${n} + ${verses} + (${total == 1} ? ' has “' : ' have “') + ${q} + '”'))
+                    + (${pages > 1} ? ' · showing ' + ${shownFrom} + '–' + ${shownTo} : '')">3 verses have “living water”</p>
+
+            <ol class="occurrences es-found">
+                <li th:each="f : ${found}">
+                    <a class="ref" th:href="${f.ref.url}" th:text="${f.ref.label}">John 4:10</a>
+                    <p class="occ-text"><th:block th:each="p : ${f.pieces}"><b th:if="${p.marked}" th:text="${p.text}">living</b><th:block
+                            th:unless="${p.marked}" th:text="${p.text}">text </th:block></th:block></p>
+                </li>
+            </ol>
+
+            <nav class="pager" th:if="${pages > 1}">
+                <a th:if="${page > 1}" th:href="@{/english-search(q=${q},order=${orderValue},page=${page - 1})}">← Previous</a>
+                <span th:unless="${page > 1}"></span>
+                <a th:if="${page < pages}" th:href="@{/english-search(q=${q},order=${orderValue},page=${page + 1})}">Next →</a>
+            </nav>
+            </th:block>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+
+<!-- Searching as you type: the results come from the same page for the new words, on its first page. The order links
+     keep the words typed. -->
+<script th:inline="none">
+(function () {
+    var box = document.querySelector('[data-english-q]'), timer, asked = 0;
+    if (!box) return;
+    function order() {
+        var o = document.querySelector('[data-english-order]');
+        return o ? o.value : '';
+    }
+    box.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            var q = box.value.trim(), n = ++asked, params = [];
+            if (q) params.push('q=' + encodeURIComponent(q));
+            if (order()) params.push('order=' + order());
+            var url = '/english-search' + (params.length ? '?' + params.join('&') : '');
+            fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+                if (n !== asked) return;
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                document.getElementById('english-results').innerHTML = doc.getElementById('english-results').innerHTML;
+                document.title = doc.title;
+                history.replaceState(null, '', url);
+            }).catch(function () {});
+        }, 200);
+    });
+})();
+</script>
+</body>
+</html>
