@@ -152,6 +152,7 @@ Give this file to a new session as its starting context. Read `README.md` too: i
 
 - The user asked for other ways to run it than "double-click, opens in the browser". Options offered: (1) its own window via Edge app mode, (2) a Tauri/Electron shell, (3) JavaFX WebView, (4) a hosted website (the CCAT data could not be served publicly; it would need dropping or a login), (5) an installable web app.
 - Option 1 was built on a branch and worked (closing the window quit the app), but the user **prefers the browser tab** (address bar, tabs, bookmarks) and had the branch deleted. Don't propose the app window again unless they bring it up.
+- **Updating another computer** (2026-12-12; a friend installed it before Thayer's was added): `git pull`, then `build-desktop.ps1` for the desktop app. The data needs nothing: a new `SCHEMA_VERSION` makes the first start download the missing source files and rebuild `bible.db`. README's "Getting the newest version" says so in plain words.
 
 ## How the user likes to work
 

@@ -36,10 +36,10 @@ Double-click **Jot & Tittle** on the Desktop or in the Start menu. Your browser 
 - The app is in `%LOCALAPPDATA%\Programs\Jot & Tittle` (about 160 MB, including its own copy of Java).
 - Its data is in `%LOCALAPPDATA%\Jot & Tittle\data` (a copy of this project's `data` folder), and its log in `%LOCALAPPDATA%\Jot & Tittle\logs\jot-and-tittle.log`. (`build-desktop.ps1` moves the data of the older "Bible Study" app to this folder and removes its program and shortcuts.) If it can't start, the reason is also saved in `logs\startup-errors.log`.
 - Only one copy runs at a time: opening it again while it is starting just waits for it, then opens the browser.
-- It needs no internet. Only this computer can open it (it listens on 127.0.0.1 only).
+- It needs no internet, except once after an update that adds new Bible data (see "Getting the newest version"). Only this computer can open it (it listens on 127.0.0.1 only).
 - Only one copy can use port 8080, so quit the desktop app before running the app from PowerShell, and the other way round.
 
-To build or update it after changing the code (quit the app first):
+To build or update it after changing the code or pulling new code (quit the app first):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build-desktop.ps1
@@ -58,6 +58,29 @@ Then open http://localhost:8080. Stop it with `Ctrl+C`.
 The first start downloads the source files into `data/raw` (about 180 MB) and builds `data/bible.db`, which takes about a minute. Later starts take a few seconds.
 
 Things to try: search for `John 3:16`, `Gen 1:1`, `Psalm 23`, `1 Cor 13:4`, or a Strong's number such as `G26` or `H430`. On `Isaiah 7:14`, switch to "LXX (Greek) Interlinear" to see παρθένος; `Psalm 23:1` is Psalm 22:1 in the LXX.
+
+## Getting the newest version
+
+1. Quit the app: for the desktop app, right-click its icon by the clock, then **Quit Jot & Tittle**; when it runs from PowerShell, press `Ctrl+C`.
+2. In the project folder, get the new code:
+
+   ```powershell
+   git pull
+   ```
+
+3. Start it again. For the desktop app, reinstall it first, since the installed copy doesn't change by itself:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\build-desktop.ps1
+   ```
+
+   From PowerShell, just run `.\mvnw.cmd spring-boot:run` as usual.
+
+You don't need to touch the `data` folder. `git pull` leaves it alone (it isn't in the repository), and when an update needs new Bible data (such as Thayer's lexicon), the first start downloads what is missing and rebuilds the database by itself. That start takes a minute or two and needs the internet once; later starts take a few seconds again. The desktop app does the same in its own data folder.
+
+Your notes are kept through every update. If an older version kept your notes in the browser, they move into the notes folder the first time you open a verse page in that browser.
+
+If the first start after an update fails, quit the app, delete `bible.db` (in `data`, or for the desktop app in `%LOCALAPPDATA%\Jot & Tittle\data`) and start it again: it builds a new one. The reason it failed is shown in the PowerShell window, or for the desktop app in its log (see "Desktop app" above).
 
 ## How it is organized
 
