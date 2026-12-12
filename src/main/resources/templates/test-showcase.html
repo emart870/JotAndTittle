@@ -1,19 +1,164 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- The test showcase (/test-showcase): a page for trying out options side by side before one goes into the app.
-     Empty between rounds; earlier rounds are in git history. Built by TestShowcaseController. -->
+     Empty between rounds; earlier rounds are in git history. Built by TestShowcaseController.
+     Round of 2026-12-12: five designs for the page corners (previous / next), one design for both the chapter page
+     and the verse page. Every option uses the app's own corner markup (nav.page-corners, a.pc-prev, a.pc-next) and
+     only restyles it; in the app they are fixed to the window, here to a box that stands for a window's bottom. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
+<style>
+    .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 18px 0 0; }
+    .sc-pair figure { margin: 0; min-width: 0; }
+    .sc-window { position: relative; height: 170px; overflow: hidden; border: 1px solid var(--rule); background: var(--bg); }
+    .sc-window p { margin: 0; padding: 16px 24px; font: 17px/1.85 var(--serif); color: var(--ink2); }
+    .sc-window .page-corners a { position: absolute; }
+
+    /* 1 · Quarter round: the corner as a quarter circle, with room for the words */
+    .cv-round .page-corners a {
+        width: 96px; height: 96px; padding-bottom: 13px; clip-path: none; background: var(--surface-2);
+        border-top: 1px solid var(--rule-2);
+    }
+    .cv-round .pc-prev { border-right: 1px solid var(--rule-2); border-top-right-radius: 100%; }
+    .cv-round .pc-next { border-left: 1px solid var(--rule-2); border-top-left-radius: 100%; }
+    .cv-round .pc-next::after { order: -1; content: "→"; }
+    .cv-round .page-corners a:hover, .cv-round .page-corners a:focus-visible {
+        background: color-mix(in oklab, var(--acc) 22%, var(--surface-2));
+    }
+
+    /* 2 · Tab: a small tab on one line, flush in the corner */
+    .cv-tab .page-corners a {
+        width: auto; height: auto; flex-direction: row; align-items: center; gap: 6px; padding: 10px 16px;
+        clip-path: none; background: var(--surface-2); border-top: 1px solid var(--rule-2); font-size: 12.5px;
+    }
+    .cv-tab .pc-prev { border-right: 1px solid var(--rule-2); border-top-right-radius: 10px; }
+    .cv-tab .pc-next { border-left: 1px solid var(--rule-2); border-top-left-radius: 10px; }
+    .cv-tab .page-corners a:hover, .cv-tab .page-corners a:focus-visible {
+        background: color-mix(in oklab, var(--acc) 22%, var(--surface-2));
+    }
+
+    /* 3 · Bottom bar: one quiet line across the window's foot, previous on the left, next on the right */
+    .cv-bar .page-corners {
+        position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--bg);
+        border-top: 1px solid var(--rule-2);
+    }
+    .cv-bar .page-corners a {
+        top: 0; bottom: 0; width: auto; height: auto; flex-direction: row; align-items: center; gap: 6px;
+        padding: 0 24px; clip-path: none; background: none; font: 500 13px/1 var(--sans); color: var(--ink2);
+    }
+    .cv-bar .page-corners a:hover, .cv-bar .page-corners a:focus-visible { color: var(--ink); background: var(--acc-soft); }
+
+    /* 4 · Page number: no box; a small "Previous" over the place in Palatino, like a page number in a book, on a
+       soft fade of the page's own colour so the text behind does not show through */
+    .cv-number .page-corners a {
+        width: auto; height: auto; padding: 34px 22px 14px; clip-path: none;
+        font: 300 24px/1.05 var(--display); color: var(--ink);
+    }
+    .cv-number .page-corners a { background: var(--bg); mask-composite: intersect; }
+    .cv-number .pc-prev {
+        padding-right: 56px;
+        mask-image: linear-gradient(to top, var(--bg) calc(100% - 24px), transparent), linear-gradient(to right, var(--bg) calc(100% - 40px), transparent);
+    }
+    .cv-number .pc-next {
+        padding-left: 56px;
+        mask-image: linear-gradient(to top, var(--bg) calc(100% - 24px), transparent), linear-gradient(to left, var(--bg) calc(100% - 40px), transparent);
+    }
+    .cv-number .pc-prev::before, .cv-number .pc-next::before {
+        display: block; margin-bottom: 6px; font: 500 11px/1.4 var(--sans); letter-spacing: 0.16em;
+        text-transform: uppercase; color: var(--ink3);
+    }
+    .cv-number .pc-prev::before { content: "← Previous"; }
+    .cv-number .pc-next::before { content: "Next →"; }
+    .cv-number .pc-next::after { content: none; }
+    .cv-number .page-corners a:hover, .cv-number .page-corners a:focus-visible { color: var(--acc); }
+    .cv-number .page-corners a:hover::before, .cv-number .page-corners a:focus-visible::before { color: var(--ink2); }
+
+    /* 5 · Dog-ear: today's folded corner, a little bigger so the words fit inside it, with a crease along the fold */
+    .cv-fold .page-corners a {
+        --fold: var(--surface-2);
+        width: 116px; height: 116px; padding-bottom: 13px;
+    }
+    .cv-fold .pc-prev {
+        background: linear-gradient(to top right, var(--fold) calc(50% - 1px), var(--rule-2) calc(50% - 1px) 50%, transparent 50%);
+    }
+    .cv-fold .pc-next {
+        background: linear-gradient(to top left, var(--fold) calc(50% - 1px), var(--rule-2) calc(50% - 1px) 50%, transparent 50%);
+    }
+    .cv-fold .pc-next::after { order: -1; content: "→"; }
+    .cv-fold .page-corners a:hover, .cv-fold .page-corners a:focus-visible {
+        --fold: color-mix(in oklab, var(--acc) 22%, var(--surface-2));
+    }
+</style>
 <main>
     <div class="margin">
         <div class="lbl">Test showcase</div>
     </div>
     <div class="body">
-        <h1>Test showcase</h1>
-        <p class="hint">Nothing to try out right now. Options to compare side by side show up here.</p>
+        <h1>Page corners</h1>
+        <p class="hint">Five designs for the previous / next links at the bottom corners of the window. Whichever you
+            pick goes on both the chapter page and the verse page, so each is shown on both: on the left, Genesis 50
+            (the next chapter is in Exodus); on the right, John 3:16. Each box stands for the bottom of the window. Try
+            moving onto a corner, or reaching it with Tab.</p>
+
+        <h2 class="rule">1 · Quarter round</h2>
+        <p class="hint">Today’s corner as a quarter circle instead of a triangle, so the words have room and are never
+            cut off. Keeps the “corner” feel. Still covers about the same patch of the page as today.</p>
+        <div th:replace="~{::pair('cv-round')}"></div>
+
+        <h2 class="rule">2 · Tab</h2>
+        <p class="hint">A small tab on one line (“← Chapter 49”), flush in the corner. Covers the least of the page;
+            less of a “corner” shape.</p>
+        <div th:replace="~{::pair('cv-tab')}"></div>
+
+        <h2 class="rule">3 · Bottom bar</h2>
+        <p class="hint">One quiet line across the foot of the window, like a book’s running foot. Never sits on top of
+            words in an odd spot, and the page would get 40 px more at its end so the last lines can scroll clear. Takes
+            a full strip of the window.</p>
+        <div th:replace="~{::pair('cv-bar')}"></div>
+
+        <h2 class="rule">4 · Page number</h2>
+        <p class="hint">No box: a small “Previous” or “Next” over the chapter or verse in Palatino, like the page number
+            in a printed book, on a soft fade of the page’s own colour. The most book-like and the lightest; the
+            words are the only thing to click, so it is a little less obvious as a button.</p>
+        <div th:replace="~{::pair('cv-number')}"></div>
+
+        <h2 class="rule">5 · Dog-ear</h2>
+        <p class="hint">Today’s folded corner, made bigger (116 px instead of 96 px) so the words fit inside it, with a
+            crease drawn along the fold. Closest to what you have now; covers the most of the page.</p>
+        <div th:replace="~{::pair('cv-fold')}"></div>
     </div>
 </main>
+
+<th:block th:remove="all">
+    <div th:fragment="pair(kind)" class="sc-pair" th:classappend="${kind}">
+        <figure>
+            <figcaption class="lbl">Chapter page · Genesis 50</figcaption>
+            <div class="sc-window">
+                <p>Joseph said to his brothers, “I am about to die, but God will surely visit you and bring you up from
+                    this land to the land He promised on oath to Abraham, Isaac, and Jacob.” And Joseph made the sons of
+                    Israel take an oath and said, “God will surely attend to you, and then you must carry my bones up
+                    from this place.”</p>
+                <nav class="page-corners" aria-label="Previous and next chapter">
+                    <a class="pc-prev" href="/chapter/Gen/49" rel="prev" aria-label="Previous chapter, Genesis 49">Chapter 49</a>
+                    <a class="pc-next" href="/chapter/Exo/1" rel="next" aria-label="Next chapter, Exodus 1">Exo 1</a>
+                </nav>
+            </div>
+        </figure>
+        <figure>
+            <figcaption class="lbl">Verse page · John 3:16</figcaption>
+            <div class="sc-window">
+                <p>For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall
+                    not perish but have eternal life. For God did not send His Son into the world to condemn the world,
+                    but to save the world through Him.</p>
+                <nav class="page-corners" aria-label="Previous and next verse">
+                    <a class="pc-prev" href="/verse/Jhn/3/15" rel="prev" aria-label="Previous verse, John 3:15">3:15</a>
+                    <a class="pc-next" href="/verse/Jhn/3/17" rel="next" aria-label="Next verse, John 3:17">3:17</a>
+                </nav>
+            </div>
+        </figure>
+    </div>
+</th:block>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>

@@ -146,6 +146,10 @@ a.m-label:hover { color: var(--acc); text-decoration: none; }
 .m-big { display: block; margin: 8px 0 22px -4px; font: 300 96px/0.9 var(--display); letter-spacing: -0.02em; color: var(--ink); }
 a.m-big:hover { color: var(--acc); text-decoration: none; }
 .m-num { display: block; margin: 8px 0 22px; font: 300 36px/1 var(--display); color: var(--ink); white-space: nowrap; }
+/* A Strong's number's G or H as tall as its digits (user's request, 2026-12-11): Palatino's figures stand 0.68 em,
+   Sitka Banner's H 0.61 em and G 0.63 em */
+.m-num-l.h { font-size: 1.115em; }
+.m-num-l.g { font-size: 1.08em; }
 /* "3:16" on a verse page, made smaller as it gets longer so "119:176" still fits the column (--n: its digits) */
 .m-ref { font-size: min(96px, calc(118px / (var(--n) * 0.5 + 0.28))); white-space: nowrap; }
 .m-ref a { color: var(--ink); }
@@ -378,33 +382,54 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
     grid-template-columns: var(--margin) var(--gutter) minmax(420px, 1fr) var(--gutter) var(--notes-col, minmax(300px, 0.93fr));
 }
 .verse-page > .margin { grid-column: 1; grid-row: 1; }
-/* The book's name bigger, "3:16" a little smaller (user's request, 2026-12-11); a long name is set smaller so its
-   longest word still fits the column (--len: letters in its longest word, verse.html), but never under 20 px (only
-   "Thessalonians" then reaches about 15 px into the gutter) */
-.verse-page .m-label { font-size: clamp(20px, calc(112px / (var(--len, 6) * 0.56)), 34px); }
-.verse-page .m-ref { font-size: min(80px, calc(98px / (var(--n) * 0.5 + 0.28))); }
-/* Hebrew or LXX: the two first letters, each named under it; the chosen one bright over an accent line */
-.text-letters { display: flex; gap: 14px; }
-.text-letters a { display: grid; justify-items: center; gap: 4px; width: 48px; padding: 6px 0 5px; border-bottom: 2px solid transparent; color: var(--ink3); }
+/* Chapter and verse pages (.m-fit): the book's name as big as the column allows, up to 48 px, and the chapter (or
+   "3:16") smaller, centred under it (user's requests, 2026-12-11). --len (letters in the name's longest word) gives a
+   first guess at an average letter width; fragments :: titleFit measures the name and sets --title and --title-w.
+   The number is at most four fifths of the title, and smaller still as it gets longer, so "119:176" fits; it is as
+   wide as the name (or as itself, if wider), its digits in the middle. */
+.m-fit { --title-fit: clamp(22px, calc(112px / (var(--len, 6) * 0.47)), 48px); }
+.m-fit .m-label { font-size: var(--title, var(--title-fit)); }
+.m-fit .m-ref {
+    width: max-content; min-width: var(--title-w, 0px); margin-left: 0; text-align: center;
+    font-size: max(18px, min(calc(var(--title, var(--title-fit)) * 0.8), calc(98px / (var(--n) * 0.5 + 0.28))));
+}
+/* Hebrew or LXX: first and last letters (א/ת, Α/Ω), each pair named under it; the chosen one bright over an accent
+   line. As big as two side by side in the margin allow (user's request, 2026-12-11): the Greek, the wider, with its
+   slash drawn in a little; the Hebrew, whose letters look smaller, a little bigger. */
+.text-letters { display: flex; gap: 6px; }
+.text-letters a { display: grid; justify-items: center; gap: 5px; width: 53px; padding: 6px 0 6px; border-bottom: 2px solid transparent; color: var(--ink3); }
 .text-letters a:hover { color: var(--ink2); text-decoration: none; }
 .text-letters a[aria-current] { color: var(--ink); border-bottom-color: var(--acc); }
-.text-letters b { font-weight: 400; font-size: 40px; line-height: 1; }
-.text-letters b:lang(he) { font-family: var(--hebrew-font); }
-.text-letters b:lang(grc) { font-family: var(--greek-font); }
-.text-letters span { font: 11px/1.2 var(--sans); }
-/* The previous and next verse in the window's bottom corners, each a folded-over corner of the page */
+.text-letters b { font-weight: 400; line-height: 1; white-space: nowrap; }
+.text-letters b:lang(he) { font-family: var(--hebrew-font); font-size: 34px; }
+.text-letters b:lang(grc) { font-family: var(--greek-font); font-size: 31px; letter-spacing: -0.09em; padding-left: 0.09em; }
+.text-letters span { font: 12.5px/1.2 var(--sans); }
+/* The previous and next chapter (chapter page) or verse (verse page) in the window's bottom corners: "Page number"
+   (the user's pick of five on /test-showcase, 2026-12-12): no box, a small "Previous" / "Next" over the full book name
+   and, on its own line, the chapter or chapter:verse, like a printed book's page number; on a patch of the page's own
+   colour that fades out at its top and inner edge, so the text it covers does not show through */
 .page-corners a {
     position: fixed; bottom: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end;
-    width: 96px; height: 96px; padding: 0 0 14px; box-sizing: border-box; background: var(--surface-2);
-    font: 600 11.5px/1.3 var(--sans); color: var(--ink); white-space: nowrap; font-variant-numeric: lining-nums;
-    transition: background-color 0.15s;
+    padding: 34px 22px 14px; background: var(--bg); mask-composite: intersect;
+    font: 300 22px/1.1 var(--display); color: var(--ink); white-space: nowrap; transition: color 0.15s;
 }
-.page-corners .pc-prev { left: 0; align-items: flex-start; padding-left: 12px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
-.page-corners .pc-next { right: 0; align-items: flex-end; padding-right: 12px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-.page-corners .pc-prev::before { content: "← "; }
-.page-corners .pc-next::after { content: " →"; }
-.page-corners a:hover, .page-corners a:focus-visible { background: color-mix(in oklab, var(--acc) 22%, var(--surface-2)); text-decoration: none; }
-@media (prefers-reduced-motion: reduce) { .page-corners a { transition: none; } }
+.page-corners .pc-prev {
+    left: 0; align-items: flex-start; padding-right: 40px;
+    mask-image: linear-gradient(to top, var(--bg) calc(100% - 24px), transparent), linear-gradient(to right, var(--bg) calc(100% - 30px), transparent);
+}
+.page-corners .pc-next {
+    right: 0; align-items: flex-end; padding-left: 40px;
+    mask-image: linear-gradient(to top, var(--bg) calc(100% - 24px), transparent), linear-gradient(to left, var(--bg) calc(100% - 30px), transparent);
+}
+.page-corners a::before {
+    margin-bottom: 6px; font: 500 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ink3); transition: color 0.15s;
+}
+.page-corners .pc-prev::before { content: "← Previous"; }
+.page-corners .pc-next::before { content: "Next →"; }
+.page-corners a:hover, .page-corners a:focus-visible { color: var(--acc); text-decoration: none; }
+.page-corners a:hover::before, .page-corners a:focus-visible::before { color: var(--ink2); }
+@media (prefers-reduced-motion: reduce) { .page-corners a, .page-corners a::before { transition: none; } }
 .verse-page > .text { grid-column: 3; grid-row: 1; min-width: 0; }
 .verse-page .prose, .verse-page .hint { max-width: none; }
 
@@ -688,6 +713,9 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
    reading width, and the rail takes the rest (user's request). */
 .strongs-page { max-width: 1400px; }
 .strongs-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 56px; align-items: end; margin-bottom: 56px; }
+/* The word, how to say it and its meaning in the middle of the head's height, beside the (usually taller) Strong's
+   Entry (user's request, 2026-12-11; it was at the bottom) */
+.lex-word { align-self: center; }
 .lex-word h1 { margin: 0; }
 .lex-word .lemma { display: block; font: 400 64px/1.1 var(--greek-font); }
 .lex-word .lemma:lang(he) { font-family: var(--hebrew-font); font-size: 72px; text-align: left; }

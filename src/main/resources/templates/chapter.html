@@ -4,15 +4,12 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main>
-    <div class="margin">
+    <!-- The book's name and the chapter number as on the verse page (user's request, 2026-12-11): the name as big as
+         the column allows, the number smaller and centred under it -->
+    <div class="margin m-fit" th:style="'--len:' + ${nameLen}">
         <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">Genesis</a>
-        <div class="m-big" th:text="${chapter}">1</div>
-        <nav class="m-nav" aria-label="Previous and next chapter">
-            <a th:if="${prevChapter}" rel="prev" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${prevChapter})}"
-               th:text="'← Chapter ' + ${prevChapter}">← Chapter 1</a>
-            <a th:if="${nextChapter}" rel="next" th:href="@{/chapter/{b}/{c}(b=${book.code},c=${nextChapter})}"
-               th:text="'Chapter ' + ${nextChapter} + ' →'">Chapter 3 →</a>
-        </nav>
+        <script th:replace="~{fragments :: titleFit}"></script>
+        <div class="m-big m-ref" th:style="'--n:' + ${#strings.length('' + chapter)}" th:text="${chapter}">1</div>
     </div>
     <div class="body">
         <h1 class="visually-hidden" th:text="${book.name} + ' ' + ${chapter}">Genesis 1</h1>
@@ -32,6 +29,19 @@
         </div>
     </div>
 </main>
+<!-- The previous and next chapter, folded-over corners of the page as on the verse page (user's request, 2026-12-11;
+     they replaced the "← Chapter 1 / Chapter 3 →" links in the margin). Past the end of a book they go on to the
+     next book in the home page's order ("Exo 1"). -->
+<nav class="page-corners" aria-label="Previous and next chapter">
+    <!-- The full book name, then the chapter on its own line (user's request, 2026-12-12); across books in the home
+         page's (the Hebrew Bible's) order -->
+    <a class="pc-prev" th:if="${prev}" th:href="${prev.url}" rel="prev"
+       th:attr="aria-label='Previous chapter, ' + ${prev.label}"><span th:text="${prev.book.name}">Genesis</span><span
+            th:text="${prev.chapter}">49</span></a>
+    <a class="pc-next" th:if="${next}" th:href="${next.url}" rel="next"
+       th:attr="aria-label='Next chapter, ' + ${next.label}"><span th:text="${next.book.name}">Exodus</span><span
+            th:text="${next.chapter}">1</span></a>
+</nav>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>

@@ -51,6 +51,21 @@
     </script>
 </header>
 
+<!-- In a page's margin (.margin.m-fit, on the chapter and verse pages), right after the book's name: the name as big as
+     the column allows, up to 48 px (user's request, 2026-12-11). Its longest word is measured and the size set so that
+     word just fits (--title, which the chapter number under it follows too); then the name's width as drawn
+     (--title-w), so the number can be centred under it. Without the script, CSS guesses from the letters (--len). -->
+<script th:fragment="titleFit">(function (m) {
+    var l = m.querySelector('.m-label'), cs = getComputedStyle(l), w = l.clientWidth;
+    var c = document.createElement('canvas').getContext('2d'), widest = 0;
+    c.font = cs.fontWeight + ' 100px ' + cs.fontFamily;
+    l.textContent.trim().split(/\s+/).forEach(function (word) { widest = Math.max(widest, c.measureText(word).width); });
+    if (w && widest) m.style.setProperty('--title', Math.max(18, Math.min(48, Math.floor(100 * w / widest))) + 'px');
+    var r = document.createRange();
+    r.selectNodeContents(l);
+    m.style.setProperty('--title-w', Math.ceil(r.getBoundingClientRect().width) + 'px');
+})(document.currentScript.parentNode);</script>
+
 <footer th:fragment="footer" class="site-footer">
     <p>
         Hebrew and Greek text, Strong's tagging, glosses and lexicons:
