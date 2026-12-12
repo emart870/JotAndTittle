@@ -6,136 +6,91 @@ import com.biblestudy.repo.BibleRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The test showcase (/test-showcase), a page for trying out options side by side before one goes into the app.
  *
- * <p>Round of 2026-12-11, on the real verse page (verse.html's {@code page} fragment, filled by
- * {@link BibleController#verse}): seven ways to put the previous and next verse at the window's left and right edges
- * ({@code a}), and seven ways to switch between the Hebrew and the LXX ({@code t}), tried on a verse given by
- * {@code b}, {@code c}, {@code v} and {@code text}. Empty between rounds; earlier rounds are in git history.
+ * <p>Round of 2026-12-11: fifteen features of note-taking apps (Bear, Obsidian, Notion, Apple Notes, OneNote, Logos,
+ * Olive Tree, Readwise), each shown working on "Your notes" for John 3:16, for the user to pick which go into the
+ * verse page's notes. Empty between rounds; earlier rounds are in git history.
  */
 @Controller
 public class TestShowcaseController {
 
-    /** A verse to try on. */
-    public record Sample(String book, int chapter, int verse, String name) {
-    }
-
-    static final List<Sample> SAMPLES = List.of(
-            new Sample("Gen", 1, 3, "Genesis 1:3"),
-            new Sample("Psa", 119, 105, "Psalm 119:105"),
-            new Sample("Isa", 53, 5, "Isaiah 53:5"),
-            new Sample("Jhn", 3, 16, "John 3:16"),
-            new Sample("1Th", 5, 16, "1 Thessalonians 5:16"));
-
-    /** One option, as the bar lists it and the note describes it. */
-    public record Option(int num, String name, String about, String pros, String cons) {
-    }
-
-    static final List<Option> ARROWS = List.of(
-            new Option(1, "Edge chevrons",
-                    "A tall, thin chevron at the middle of each edge of the window; pointing at it brightens it and "
-                            + "shows where it goes (\"3:15\").",
-                    "quiet; the classic picture of \"back\" and \"on\"", "a small target until you find it"),
-            new Option(2, "Edge strips",
-                    "The whole height of each edge is the link: a faint chevron in the middle, and pointing anywhere "
-                            + "on the strip tints it and shows the verse, written up the strip.",
-                    "a huge target: just move to the edge and click", "the strip can be clicked by accident near the edge"),
-            new Option(3, "Round buttons",
-                    "A round button with an arrow at the middle of each edge, the verse under it, always shown.",
-                    "plain and obvious, like a photo viewer",
-                    "two buttons always on screen; the page moves in a little (60 px edge)"),
-            new Option(4, "Bookmark tabs",
-                    "A tab sticking out from each edge like a bookmark, with the arrow and the verse written along it.",
-                    "fits the book theme; says where it goes", "the page moves in a little to make room (56 px edge)"),
-            new Option(5, "Page corners",
-                    "The bottom corners of the window fold over like a page about to turn, with an arrow and the verse "
-                            + "in each.",
-                    "playful and bookish; clear of the text", "at the bottom, away from where you read"),
-            new Option(6, "Peek",
-                    "An arrow and the verse at each edge; pointing at it slides out a card with the first words of "
-                            + "that verse, so you know where you will land.",
-                    "you see what comes before and after", "the card covers part of the page while it shows"),
-            new Option(7, "Long arrows",
-                    "A long, thin arrow at each edge with the verse above it in small capitals, like \"previous\" and "
-                            + "\"next\" in a printed book.",
-                    "elegant; easy to read", "the page moves in to make room (72 px edge)"));
-
-    static final List<Option> TOGGLES = List.of(
-            new Option(1, "Title tabs",
-                    "The line over the interlinear becomes the switch: \"Hebrew\" and \"Greek (LXX)\" side by side, "
-                            + "the chosen one bright with the accent mark, as on the Strong's page.",
-                    "the same switch as the Strong's page; right where the text is",
-                    "it moves down the page with the interlinear"),
-            new Option(2, "Two boxes",
-                    "In the margin under 3:16, two boxes side by side, the chosen one filled, like the chart switches.",
-                    "plain; always in the same place", "boxes, where the page uses lines"),
-            new Option(3, "Switch",
-                    "A \"Greek (LXX)\" switch at the end of the line over the interlinear, like Color Coding: on "
-                            + "shows the LXX, off the Hebrew.",
-                    "matches the other switches", "a switch hides that \"off\" means the Hebrew"),
-            new Option(4, "Letters",
-                    "Two big first letters in the margin, Hebrew א and Greek Α, each with its name under it; the "
-                            + "chosen one bright.",
-                    "striking; you see the two alphabets", "the letters mean little to someone who doesn't read them"),
-            new Option(5, "Sliding pill",
-                    "A pill in the margin with \"Hebrew\" and \"Greek\"; an accent band slides under the chosen one.",
-                    "clear and modern", "a filled shape on a page of hairlines"),
-            new Option(6, "First-word cards",
-                    "Two small cards in the margin, each showing this verse's first word in that text (בְּרֵאשִׁית "
-                            + "and Ἐν), named under it; the chosen one bright.",
-                    "shows what you would switch to", "taller than the others"),
-            new Option(7, "Sentence",
-                    "A line under the English: \"Reading the Hebrew · Read the Greek (LXX) instead →\".",
-                    "says it in plain words", "easy to miss among the text"));
-
-    private final BibleController bible;
     private final BibleRepository repo;
 
-    public TestShowcaseController(BibleController bible, BibleRepository repo) {
-        this.bible = bible;
+    public TestShowcaseController(BibleRepository repo) {
         this.repo = repo;
     }
 
-    @GetMapping("/test-showcase")
-    public String showcase(@RequestParam(name = "b", defaultValue = "Gen") String b,
-                           @RequestParam(name = "c", defaultValue = "1") int c,
-                           @RequestParam(name = "v", defaultValue = "3") int v,
-                           @RequestParam(name = "text", defaultValue = "") String text,
-                           @RequestParam(name = "a", defaultValue = "1") int a,
-                           @RequestParam(name = "t", defaultValue = "1") int t, Model model) {
-        bible.verse(b, c, v, text, model);
-        Book book = (Book) model.getAttribute("book");
-        int ao = a < 1 || a > ARROWS.size() ? 1 : a, to = t < 1 || t > TOGGLES.size() ? 1 : t;
-        BibleRepository.VerseRef prev = (BibleRepository.VerseRef) model.getAttribute("prev");
-        BibleRepository.VerseRef next = (BibleRepository.VerseRef) model.getAttribute("next");
-        model.addAttribute("prevText", prev == null ? null : opening(repo.verseText(prev.book(), prev.chapter(), prev.verse()).orElse("")));
-        model.addAttribute("nextText", next == null ? null : opening(repo.verseText(next.book(), next.chapter(), next.verse()).orElse("")));
-        if (book.isOldTestament()) {
-            List<BibleRepository.Word> hebrew = repo.words(book, c, v);
-            List<BibleRepository.LxxVerse> greek = repo.lxxVerses(book, c, v);
-            model.addAttribute("hebrewFirst", hebrew.isEmpty() ? "" : hebrew.get(0).original());
-            model.addAttribute("greekFirst", greek.isEmpty() || greek.get(0).words().isEmpty() ? "" : greek.get(0).words().get(0).original());
-        }
-        model.addAttribute("a", ao);
-        model.addAttribute("t", to);
-        model.addAttribute("arrow", ARROWS.get(ao - 1));
-        model.addAttribute("toggle", TOGGLES.get(to - 1));
-        model.addAttribute("arrows", ARROWS);
-        model.addAttribute("toggles", TOGGLES);
-        model.addAttribute("samples", SAMPLES);
-        model.addAttribute("lxxParam", Boolean.TRUE.equals(model.getAttribute("lxx")) ? "lxx" : "");
-        return "test-showcase";
+    /** One feature, as its section describes it. */
+    public record Feature(int num, String name, String seenIn, String about, String pros, String cons) {
     }
 
-    /** The first eight words of a verse, with "…" when there is more. */
-    static String opening(String text) {
-        String[] words = text.strip().split("\\s+");
-        return words.length <= 8 ? text.strip() : String.join(" ", List.of(words).subList(0, 8)).replaceAll("[,;:.]$", "") + "…";
+    static final List<Feature> FEATURES = List.of(
+            new Feature(1, "Formatting", "Bear, Obsidian, Apple Notes",
+                    "Bold, italics, lists and quotes, from small buttons over the note or the usual keys (Ctrl+B, Ctrl+I).",
+                    "notes are easier to skim later", "a toolbar over the lined paper; the plain look is part of its charm"),
+            new Feature(2, "Checklists", "Apple Notes, Notion",
+                    "Lines with a box to tick: things to look up or read next. A ticked line is struck through.",
+                    "turns a study into steps you can finish", "more for tasks than for thoughts"),
+            new Feature(3, "Tags", "Bear, Logos, Olive Tree",
+                    "Words like #love or #promises on a note. Click one to see every verse you gave the same tag.",
+                    "gathers a topic from all over the Bible", "only as good as your habit of tagging"),
+            new Feature(4, "Verse links", "Obsidian, Roam, Logos",
+                    "Write \"Numbers 21:9\" and it becomes a link. Under the note, the other notes that mention this verse.",
+                    "connects verses the way cross-references do, but your own",
+                    "needs the reference written out in full"),
+            new Feature(5, "Strong's links", "Logos",
+                    "Write a Strong's number such as G25 and it becomes a link; pointing at it shows the word and its meaning.",
+                    "ties your thoughts to the original word", "only for people who use the numbers"),
+            new Feature(6, "Highlights", "Olive Tree, Logos, YouVersion",
+                    "Select words in the English verse, then pick a highlighter. Each colour has a name, so it still "
+                            + "reads without colour.",
+                    "marks the words that matter right in the text", "colours to keep consistent across verses"),
+            new Feature(7, "Callouts", "Obsidian, Notion",
+                    "Set a paragraph apart as a Question, an Insight or a Prayer, with its name over it and a bar down its side.",
+                    "questions and prayers are easy to find again", "a little more to choose while writing"),
+            new Feature(8, "Quote the word", "Logos, Readwise",
+                    "A button on \"On this word\" adds the word, its sound, its meaning and its grammar to your notes.",
+                    "no copying the Greek or Hebrew by hand", "the note can fill with quotes instead of thoughts"),
+            new Feature(9, "Study templates", "OneNote, Obsidian",
+                    "Start an empty note from a pattern: Observe / Interpret / Apply, the SOAP method, or Who / What / "
+                            + "Why questions.",
+                    "a good start for a structured study", "an empty page can feel freer"),
+            new Feature(10, "Version history", "OneNote, Notion, Google Docs",
+                    "Earlier versions of the note, by day. Read one, and bring it back if you deleted something you wanted.",
+                    "nothing is ever lost by accident", "kept versions take a little space in OneDrive"),
+            new Feature(11, "Focus mode", "Bear, iA Writer",
+                    "One button hides the interlinear and the word's note, so the verse and your notes fill the screen.",
+                    "room to write at length", "one more thing to switch back"),
+            new Feature(12, "Search your notes", "Obsidian, Notion, Apple Notes",
+                    "Type a word to find it in all your notes, with the verse and the line it is in.",
+                    "find that thought you had months ago", "needs a My Notes page or a search box"),
+            new Feature(13, "Note marks", "Logos, Olive Tree",
+                    "On a chapter, a small pen by each verse you wrote on; pointing at it shows the note's first line.",
+                    "see where you have studied at a glance", "a few marks in a clean list"),
+            new Feature(14, "Daily journal", "Obsidian, Day One",
+                    "A note for each day, with the verses you read that day listed at the top.",
+                    "a diary of your study over time", "a second kind of note beside the verse notes"),
+            new Feature(15, "Look back", "Readwise, Day One",
+                    "The home page shows one of your older notes (\"3 months ago\") to read again.",
+                    "old insights come back to you", "only useful once you have many notes"));
+
+    @GetMapping("/test-showcase")
+    public String showcase(Model model) {
+        Book john = Books.find("Jhn").orElseThrow();
+        model.addAttribute("features", FEATURES);
+        model.addAttribute("verses", repo.chapter(john, 3).stream()
+                .filter(v -> v.verse() >= 14 && v.verse() <= 18).toList());
+        model.addAttribute("verse16", repo.verseText(john, 3, 16).orElse(""));
+        model.addAttribute("today", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)));
+        return "test-showcase";
     }
 
     /** The page's old address. */

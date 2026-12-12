@@ -10,7 +10,9 @@
     <script th:src="@{/gestures.js}" defer></script>
     <script th:src="@{/scrollbars.js}" defer></script>
     <!-- Before the page draws: if the grammar colours were turned off, keep them off (no flash of colour) -->
-    <script>try { if (localStorage.getItem('bibleStudy.grammarColours') === 'off') document.documentElement.classList.add('hl-off'); } catch (e) {}</script>
+    <!-- ... and if "Focus on my notes" was on (verse pages), keep it on -->
+    <script>try { if (localStorage.getItem('bibleStudy.grammarColours') === 'off') document.documentElement.classList.add('hl-off');
+        if (localStorage.getItem('bibleStudy.notesFocus') === 'on') document.documentElement.classList.add('notes-focus'); } catch (e) {}</script>
 </head>
 <body>
 
@@ -21,6 +23,7 @@
     <nav class="site-nav" aria-label="Pages">
         <a href="/" data-nav="read">Study</a>
         <a href="/word-search" data-nav="word-search">Search</a>
+        <a href="/notes" data-nav="notes">Notes</a>
     </nav>
     <form class="search" action="/search" method="get" role="search">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
@@ -32,6 +35,7 @@
         (function () {
             var header = document.currentScript.parentNode;
             var here = location.pathname.indexOf('/word-search') === 0 ? 'word-search'
+                : /^\/notes(\/|$)/.test(location.pathname) ? 'notes'
                 : /^\/(book|chapter|verse)?(\/|$)/.test(location.pathname) ? 'read' : '';
             var link = header.querySelector('[data-nav="' + here + '"]');
             if (link) link.setAttribute('aria-current', 'page');

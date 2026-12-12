@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${q} != '' ? 'Your notes: ' + ${q} : 'Your notes')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<!-- Your notes: every note in Bible order, searched as you type (the words, or a tag such as #love). The margin lists
+     the tags, the most used first. -->
+<main class="notes-page">
+    <div class="margin">
+        <div class="lbl">Your notes</div>
+        <div class="m-big" th:style="'--n:' + ${#strings.length('' + total)}" th:text="${total}">12</div>
+        <div class="m-sub" th:text="${total == 1} ? 'note' : 'notes'">notes</div>
+        <div class="m-group" th:unless="${#lists.isEmpty(tags)}" data-note-tags>
+            <div class="lbl">Tags</div>
+            <nav class="m-nav" aria-label="Tags">
+                <a th:each="t : ${tags}" th:href="${t.href}" th:attr="aria-current=${t.current} ? 'page' : null"
+                   th:title="${t.count} + (${t.count == 1} ? ' note' : ' notes')"><th:block th:text="'#' + ${t.tag}">#love</th:block>
+                    <span class="m-count" th:text="${t.count}">3</span></a>
+            </nav>
+        </div>
+    </div>
+    <div class="body">
+        <h1>Your notes</h1>
+        <p class="lead">Every note you have written on a verse, in Bible order. Search for words, or for a tag such as #love.</p>
+        <form class="ws-form notes-search" action="/notes" method="get" role="search">
+            <label class="ws-field ws-words">
+                <span class="ws-label">Search your notes</span>
+                <input type="search" name="q" th:value="${q}" placeholder="love   or   #promises" autocomplete="off" data-notes-q>
+            </label>
+            <button type="submit">Search</button>
+        </form>
+
+        <section id="note-results" class="note-results" aria-live="polite">
+            <p class="ws-summary" th:if="${q == ''}"
+               th:text="${total == 0} ? 'No notes yet. Write one beside any verse, under “Your notes”.'
+                       : (${total == 1} ? 'Your one note' : 'All ' + ${total} + ' of your notes')">All 12 of your notes</p>
+            <p class="ws-summary" th:unless="${q == ''}" th:with="n=${#lists.size(found)}"
+               th:text="(${n == 0} ? 'No notes have' : (${n == 1} ? '1 note has' : ${n} + ' notes have')) + ' “' + ${q} + '”'">3 notes have “love”</p>
+            <ol class="nr-found">
+                <li th:each="f : ${found}">
+                    <a class="nr-ref" th:href="${f.ref.url}" th:text="${f.ref.label}">John 3:16</a>
+                    <p th:each="line : ${f.lines}"><th:block th:each="p : ${line}"><mark th:if="${p.marked}" th:text="${p.text}">love</mark><th:block
+                            th:unless="${p.marked}" th:text="${p.text}">God's </th:block></th:block></p>
+                </li>
+            </ol>
+        </section>
+
+        <p class="notes-saved" th:title="${notesFolder}" th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
+        <p class="notes-tools"><a href="/notes/export" download>Export all notes</a></p>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+
+<!-- Searching as you type: the results (and the tags' current mark) come from the same page for the new words. -->
+<script th:inline="none">
+(function () {
+    var box = document.querySelector('[data-notes-q]'), timer, asked = 0;
+    if (!box) return;
+    box.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            var q = box.value.trim(), n = ++asked;
+            var url = '/notes' + (q ? '?q=' + encodeURIComponent(q) : '');
+            fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+                if (n !== asked) return;
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                document.getElementById('note-results').innerHTML = doc.getElementById('note-results').innerHTML;
+                var tags = document.querySelector('[data-note-tags]'), newTags = doc.querySelector('[data-note-tags]');
+                if (tags && newTags) tags.innerHTML = newTags.innerHTML;
+                document.title = doc.title;
+                history.replaceState(null, '', url);
+            }).catch(function () {});
+        }, 250);
+    });
+})();
+</script>
+
+<!-- A note as a verse page shows it outside the text box (NoteViews, from ${noteView}): one line per line typed (an
+     empty line keeps its height, so the lines sit on the paper's rules), bold and italics without their marks, and
+     tags, verse references and Strong's numbers as links (pointing at a number shows its word). data-end is where
+     the line ends in the text, so a click puts the cursor there. Under it, the notes it is linked with. -->
+<th:block th:if="${false}"><div th:fragment="view" class="notes-shown" data-notes-shown>
+    <div class="notes-view" data-notes-view>
+        <p class="nv-empty" th:if="${noteView.empty}">Write what you notice in this verse…</p>
+        <div th:each="l : ${noteView.lines}" class="nl" th:classappend="'nl-' + ${l.kind}" th:style="${l.level > 0} ? '--lv:' + ${l.level}"
+             th:attr="data-end=${l.end}"><th:block th:each="p : ${l.pieces}"><a th:if="${p.kind == 'tag'}" class="n-tag" th:classappend="${p.cls}"
+             th:href="${p.href}" th:title="${p.title}" th:text="${p.text}">#love</a><a th:if="${p.kind == 'verse'}" class="n-verse"
+             th:classappend="${p.cls}" th:href="${p.href}" th:title="${p.title}" th:text="${p.text}">Numbers 21:9</a><span
+             th:if="${p.kind == 'strongs'}" class="n-sl" th:classappend="${p.cls}"><a th:href="${p.href}" th:text="${p.text}"
+             th:attr="aria-label=${p.text} + ', ' + ${p.word.lemma} + ', ' + ${p.word.gloss}">G25</a><span class="n-pop" aria-hidden="true"><span
+             class="w" th:lang="${p.word.hebrew} ? 'he' : 'grc'" th:text="${p.word.lemma}">ἀγαπάω</span><th:block
+             th:text="${p.word.translit} + ' · ' + ${p.word.gloss}">agapaō · to love</th:block></span></span><span th:if="${p.kind == 'text'}"
+             th:class="${p.cls}" th:text="${p.text}">text</span></th:block></div>
+    </div>
+    <div class="notes-related" th:if="${noteView.related}">
+        <div class="nr" th:unless="${#lists.isEmpty(noteView.mentionedIn)}">
+            <div class="lbl">Mentioned in your notes on</div>
+            <ul class="nr-links"><li th:each="r : ${noteView.mentionedIn}"><a th:href="${r.url}" th:text="${r.label}">John 3:14</a></li></ul>
+        </div>
+        <div class="nr" th:each="t : ${noteView.tagged}">
+            <div class="lbl">Also tagged <a th:href="${t.href}" th:text="'#' + ${t.tag}">#love</a></div>
+            <ul class="nr-links"><li th:each="r : ${t.verses}"><a th:href="${r.url}" th:text="${r.label}">Romans 5:8</a></li><li
+                    th:if="${t.more > 0}"><a th:href="${t.href}" th:text="'and ' + ${t.more} + ' more'">and 3 more</a></li></ul>
+        </div>
+    </div>
+</div></th:block>
+</body>
+</html>

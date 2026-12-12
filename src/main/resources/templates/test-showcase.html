@@ -1,247 +1,601 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- The test showcase (/test-showcase): a page for trying out options side by side before one goes into the app.
-     Round of 2026-12-11, on the real verse page (verse :: page): seven ways to put the previous and next verse at the
-     window's edges (a=1..7) and seven Hebrew / LXX switches (t=1..7), on a verse (b, c, v, text). The page's own
-     arrows and Text links are hidden here; the switch designs are moved into place by the script at the end.
-     Built by TestShowcaseController. Clear it between rounds; earlier rounds are in git history. -->
+     Round of 2026-12-11: fifteen features from note-taking apps, each working on sample notes for John 3:16 (nothing
+     is saved), for the user to pick which go into the verse page's "Your notes". Built by TestShowcaseController.
+     Clear it between rounds; earlier rounds are in git history. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
-<body th:class="'sc-page A' + ${a} + ' T' + ${t}"
-      th:with="pl=${prev == null} ? null : (${prev.book != book} ? ${prev.label} : ${prev.chapter} + ':' + ${prev.verse}),
-               nl=${next == null} ? null : (${next.book != book} ? ${next.label} : ${next.chapter} + ':' + ${next.verse})">
+<body class="sc-page">
 <style>
-/* The bar of options (this page only) */
-.sc-bar { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 10px 36px; align-items: start; padding: 14px var(--edge); border-bottom: 1px solid var(--rule); font: 12.5px/1.5 var(--sans); }
-.sc-bar .lbl { margin: 0 0 4px; font-size: 10.5px; }
-.sc-bar nav { display: flex; flex-wrap: wrap; gap: 2px 12px; max-width: 360px; }
-.sc-bar a { color: var(--ink2); }
-.sc-bar a:hover { color: var(--acc); text-decoration: none; }
-.sc-bar a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--acc); text-underline-offset: 3px; }
-.sc-notes { grid-column: 1 / -1; display: grid; gap: 4px; max-width: 1100px; color: var(--ink2); }
-.sc-notes b { color: var(--ink); font-weight: 600; }
-.sc-page .verse-page .m-nav[aria-label="Previous and next verse"], .sc-page .verse-page .m-group:has(nav[aria-label="Which text to show"]) { display: none; }
-.sc-hidden { display: none !important; }
+/* ===== This page only ===== */
+.sc-lead { max-width: 760px; margin: 0 0 8px; font: 17px/1.6 var(--serif); color: var(--ink2); }
+.sc-sources { margin: 0 0 56px; font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+.scn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 72px 40px; max-width: 1120px; }
+.scn { min-width: 0; scroll-margin-top: 32px; }
+.scn-title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font: 400 23px/1.25 var(--display); }
+.scn-title .n { min-width: 24px; color: var(--acc); }
+.scn .kicker { margin: 0 0 18px 34px; letter-spacing: 0.1em; }
+.scn-demo { padding: 18px 0 20px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.scn-demo > .lbl { margin-bottom: 8px; font-size: 10.5px; }
+.scn-about { margin: 14px 0 0; font: 13px/1.55 var(--sans); color: var(--ink2); }
+.scn-about b { color: var(--ink); font-weight: 600; }
+.scn-about + .scn-about { margin-top: 6px; }
 
-/* ===== The arrows: shared ===== */
-.sca { position: fixed; z-index: 20; color: var(--ink3); font: 11.5px/1.3 var(--sans); }
-.sca:hover, .sca:focus-visible { color: var(--acc); text-decoration: none; }
-.sca-prev { left: 0; }
-.sca-next { right: 0; }
-.sca-chev { width: 14px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.sca-long { display: none; width: 52px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-.sca-ref { white-space: nowrap; font-variant-numeric: lining-nums; }
-.sca-peek { display: none; }
+/* The lined paper of "Your notes", as on the verse page */
+.scn-paper {
+    min-height: 192px; padding: 0; outline: 0;
+    background: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+    font: italic 17px/32px var(--serif); color: var(--ink); caret-color: var(--acc); overflow-wrap: break-word;
+}
+.scn-paper:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
+.scn-paper p, .scn-paper ul, .scn-paper ol, .scn-paper blockquote { margin: 0; }
+.scn-paper ul, .scn-paper ol { padding-left: 22px; }
+.scn-paper b { font-weight: 600; }
+.scn-paper blockquote { padding-left: 14px; border-left: 2px solid var(--rule-2); color: var(--ink2); }
+.scn-paper a { color: var(--acc); }
+.scn-paper:empty::before { content: attr(data-empty); color: var(--ink3); }
+.scn-sub { margin-top: 18px; }
+.scn-sub .lbl { margin-bottom: 6px; font-size: 10.5px; }
+.scn-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font: 13.5px/1.5 var(--sans); }
 
-/* 1 · Edge chevrons */
-.A1 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 10px; }
-.A1 .sca-ref { opacity: 0; color: var(--ink2); transition: opacity 0.15s; }
-.A1 .sca:hover .sca-ref, .A1 .sca:focus-visible .sca-ref { opacity: 1; }
+/* Small buttons in the sans, like the notes' Export / Import */
+.scn-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.scn-btn {
+    padding: 4px 10px; border: 1px solid var(--rule-2); border-radius: 4px; background: none; cursor: pointer;
+    font: 12.5px/1.4 var(--sans); color: var(--ink2);
+}
+.scn-btn:hover { border-color: var(--acc); color: var(--ink); }
+.scn-btn[aria-pressed="true"] { border-color: var(--acc); background: var(--acc-soft); color: var(--ink); }
+.scn-btn.ic { min-width: 30px; padding: 4px 0; text-align: center; }
+.scn-btn.ic b { font-weight: 700; }
+.scn-btn.ic i { font-family: var(--serif); }
+.scn-text-btn { padding: 0; border: 0; background: none; cursor: pointer; font: 12.5px/1.5 var(--sans); color: var(--ink2); }
+.scn-text-btn:hover { color: var(--acc); }
 
-/* 2 · Edge strips */
-.A2 .sca { top: 0; bottom: 0; width: 34px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; transition: background-color 0.15s; }
-.A2 .sca:hover, .A2 .sca:focus-visible { background: var(--surface); }
-.A2 .sca-chev { height: 28px; }
-.A2 .sca-ref { writing-mode: vertical-rl; opacity: 0; color: var(--ink2); transition: opacity 0.15s; }
-.A2 .sca-prev .sca-ref { transform: rotate(180deg); }
-.A2 .sca:hover .sca-ref, .A2 .sca:focus-visible .sca-ref { opacity: 1; }
+/* 2 · Checklists */
+.scn-check { list-style: none; padding: 0 !important; }
+.scn-check button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.scn-check .box { flex: none; position: relative; top: 2px; width: 14px; height: 14px; border: 1.5px solid var(--ink3); border-radius: 3px; }
+.scn-check [aria-checked="true"] .box { border-color: var(--acc); background: var(--acc); }
+.scn-check [aria-checked="true"] .box::after { content: ""; position: absolute; left: 3.5px; top: 0; width: 4px; height: 8px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.scn-check [aria-checked="true"] .t { color: var(--ink3); text-decoration: line-through; text-decoration-color: var(--ink3); }
 
-/* 3 · Round buttons */
-.A3 { --edge: 60px; }
-.A3 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 60px; }
-.A3 .sca-chev { box-sizing: border-box; width: 40px; height: 40px; padding: 11px; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--bg); transition: border-color 0.15s; }
-.A3 .sca:hover .sca-chev, .A3 .sca:focus-visible .sca-chev { border-color: var(--acc); }
+/* 3 · Tags */
+.scn-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.scn-tags .scn-btn { border-radius: 999px; }
+.scn-tagged[hidden] { display: none; }
 
-/* 4 · Bookmark tabs */
-.A4 { --edge: 56px; }
-.A4 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: 32px; padding: 16px 0; border: 1px solid var(--rule-2); background: var(--surface); transition: background-color 0.15s, border-color 0.15s; }
-.A4 .sca-prev { border-left: 0; border-radius: 0 8px 8px 0; }
-.A4 .sca-next { border-right: 0; border-radius: 8px 0 0 8px; }
-.A4 .sca:hover, .A4 .sca:focus-visible { background: var(--surface-2); border-color: color-mix(in oklab, var(--acc) 60%, transparent); }
-.A4 .sca-chev { height: 18px; }
-.A4 .sca-ref { writing-mode: vertical-rl; color: var(--ink2); }
-.A4 .sca-prev .sca-ref { transform: rotate(180deg); }
+/* 5 · Strong's links: the word on pointing */
+.scn-sl { position: relative; font-style: normal; }
+.scn-sl a { font: 600 14px var(--sans); }
+.scn-pop {
+    position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 5; display: none; width: max-content; max-width: 240px;
+    padding: 8px 12px; border: 1px solid var(--rule-2); border-radius: 6px; background: var(--surface-2);
+    font: normal 13px/1.45 var(--sans); color: var(--ink2);
+}
+.scn-pop .w { display: block; font: 22px/1.3 var(--greek-font); color: var(--ink); }
+.scn-sl:hover .scn-pop, .scn-sl:focus-within .scn-pop { display: block; }
 
-/* 5 · Page corners */
-.A5 .sca { bottom: 0; display: flex; flex-direction: column; justify-content: flex-end; width: 96px; height: 96px; padding: 0 0 14px; background: var(--surface-2); transition: background-color 0.15s; }
-.A5 .sca-prev { clip-path: polygon(0 0, 0 100%, 100% 100%); align-items: flex-start; padding-left: 12px; }
-.A5 .sca-next { clip-path: polygon(100% 0, 100% 100%, 0 100%); align-items: flex-end; padding-right: 12px; }
-.A5 .sca:hover, .A5 .sca:focus-visible { background: color-mix(in oklab, var(--acc) 22%, var(--surface-2)); }
-.A5 .sca-chev { display: none; }
-.A5 .sca-ref { color: var(--ink); font-weight: 600; }
-.A5 .sca-prev .sca-ref::before { content: "← "; }
-.A5 .sca-next .sca-ref::after { content: " →"; }
+/* 6 · Highlights */
+.scn-verse { font: 19px/1.75 var(--serif); color: var(--ink); }
+.scn-hl { color: inherit; border-radius: 3px; background: color-mix(in srgb, var(--c) 30%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hl-off .scn-hl { background: none; text-decoration: underline 2px var(--ink3); text-underline-offset: 4px; }
+.k-god { --c: var(--g-pos); } .k-promise { --c: var(--g-voice); } .k-key { --c: var(--g-person); }
+.scn-swatch .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--c); }
+.scn-hl-list { margin: 0; padding: 0; list-style: none; font: 13px/1.5 var(--sans); color: var(--ink2); }
+.scn-hl-list li + li { margin-top: 4px; }
+.scn-hl-list b { font-weight: 600; color: var(--ink); }
+.scn-msg { min-height: 1.5em; margin: 6px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
 
-/* 6 · Peek */
-.A6 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; }
-.A6 .sca-peek { display: block; position: absolute; top: 50%; width: 230px; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface-2);
-    font: italic 15px/1.45 var(--serif); color: var(--ink); white-space: normal; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; }
-.A6 .sca-prev .sca-peek { left: 100%; transform: translate(-6px, -50%); }
-.A6 .sca-next .sca-peek { right: 100%; transform: translate(6px, -50%); }
-.A6 .sca:hover .sca-peek, .A6 .sca:focus-visible .sca-peek { opacity: 1; transform: translate(0, -50%); }
+/* 7 · Callouts: the name over it and a bar down its side */
+.scn-callout { margin: 0 !important; padding-left: 14px; border-left: 3px solid var(--c); font-style: normal; }
+.scn-callout .cn { display: block; font: 500 10.5px/32px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink2); }
+.scn-callout p { font-style: italic; }
+.c-q { --c: var(--g-pos); } .c-i { --c: var(--g-voice); } .c-p { --c: var(--g-mood); }
 
-/* 7 · Long arrows */
-.A7 { --edge: 72px; }
-.A7 .sca { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: 72px; padding: 18px 0; }
-.A7 .sca-chev { display: none; }
-.A7 .sca-long { display: block; }
-.A7 .sca-ref { font: 500 10.5px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
-.A7 .sca:hover .sca-ref { color: var(--acc); }
-@media (prefers-reduced-motion: reduce) { .sca, .sca * { transition: none !important; } }
+/* 8 · Quote the word */
+.scn-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 14px; }
+.scn-word .gk { font: 30px/1.2 var(--greek-font); }
+.scn-word .tr { font: italic 15px var(--serif); color: var(--ink2); }
+.scn-word .gl { font: 15px var(--serif); }
+.scn-word .scn-btn { margin-left: auto; }
+.scn-quote .gk { font: normal 18px var(--greek-font); }
 
-/* ===== The Hebrew / LXX switch ===== */
-.sct { display: none; }
-.T1 .sct-1, .T2 .sct-2, .T3 .sct-3, .T4 .sct-4, .T5 .sct-5, .T6 .sct-6, .T7 .sct-7 { display: revert; }
-.sct-group { margin-top: 30px; }
-/* 1 · Title tabs, in the line over the interlinear */
-.T1 .sct-1 { display: inline-flex; gap: 22px; }
-.sct-1 a { position: relative; color: var(--ink3); }
-.sct-1 a:hover { color: var(--ink2); text-decoration: underline; text-underline-offset: 4px; }
-.sct-1 a[aria-current] { color: var(--ink); }
-.sct-1 a[aria-current]::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 24px; height: 2px; background: var(--acc); }
-/* 2 · Two boxes */
-.T2 .sct-2 { display: inline-flex; }
-.sct-2 a { padding: 5px 11px; border-radius: 6px; font: 12.5px/1.3 var(--sans); color: var(--ink2); }
-.sct-2 a:hover { color: var(--ink); text-decoration: none; }
-.sct-2 a[aria-current] { color: var(--ink); background: var(--surface-2); }
-/* 3 · Switch */
-.T3 .sct-3 { display: inline-flex; }
-.sct-3:hover { text-decoration: none; }
-.sct-3.on .hl-switch { background: var(--acc); }
-.sct-3.on .hl-switch::after { left: 12px; background: var(--acc-ink); }
-/* 4 · Letters */
-.T4 .sct-4 { display: flex; gap: 14px; }
-.sct-4 a { display: grid; justify-items: center; gap: 4px; width: 48px; padding: 6px 0 5px; border-bottom: 2px solid transparent; color: var(--ink3); }
-.sct-4 a:hover { color: var(--ink2); text-decoration: none; }
-.sct-4 a[aria-current] { color: var(--ink); border-bottom-color: var(--acc); }
-.sct-4 b { font-weight: 400; font-size: 40px; line-height: 1; }
-.sct-4 b:lang(he) { font-family: var(--hebrew-font); }
-.sct-4 b:lang(grc) { font-family: var(--greek-font); }
-.sct-4 span { font: 11px/1.2 var(--sans); }
-/* 5 · Sliding pill */
-.T5 .sct-5 { display: grid; }
-.sct-5 { position: relative; grid-template-columns: 1fr 1fr; width: 112px; padding: 3px; border: 1px solid var(--rule-2); border-radius: 999px; box-sizing: border-box; }
-.sct-5 .band { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--acc); transition: transform 0.2s; }
-.sct-5.lxx .band { transform: translateX(100%); }
-.sct-5 a { position: relative; padding: 4px 0; text-align: center; font: 600 12px/1.3 var(--sans); color: var(--ink2); }
-.sct-5 a:hover { color: var(--ink); text-decoration: none; }
-.sct-5 a[aria-current] { color: var(--acc-ink); }
-/* 6 · First-word cards */
-.T6 .sct-6 { display: grid; gap: 8px; }
-.sct-6 a { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 6px; color: var(--ink3); }
-.sct-6 a:hover { border-color: var(--ink3); text-decoration: none; }
-.sct-6 a[aria-current] { border-color: color-mix(in oklab, var(--acc) 70%, transparent); color: var(--ink); }
-.sct-6 b { font-weight: 400; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
-.sct-6 b:lang(he) { font-family: var(--hebrew-font); font-size: 23px; }
-.sct-6 b:lang(grc) { font-family: var(--greek-font); }
-.sct-6 span { font: 11px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
-/* 7 · Sentence */
-.sct-7 { margin: 6px 0 0; font: 13.5px/1.5 var(--sans); color: var(--ink3); }
-.sct-7 a { color: var(--acc); font-weight: 600; }
+/* 9 · Study templates */
+.scn-paper .h { font: 500 11px/32px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink2); }
+.scn-paper .hint { color: var(--ink3); }
+
+/* 10 · Version history */
+.scn-was { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 1.5em; margin: 10px 0 0; font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+
+/* 11 · Focus mode: a small drawing of the verse page */
+.scn-mini { display: grid; grid-template-columns: 18px 1.5fr 1fr 1fr; gap: 8px; height: 150px; padding: 12px; border: 1px solid var(--rule-2); border-radius: 6px; }
+.scn-mini > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden; font: 10px/1.3 var(--sans); color: var(--ink3); }
+.scn-mini .bar { height: 5px; border-radius: 2px; background: var(--rule-2); }
+.scn-mini .bar.s { width: 70%; }
+.scn-mini .np { flex: 1; background: repeating-linear-gradient(transparent 0 9px, var(--rule-2) 9px 10px); }
+.scn-mini .mg .bar { width: 100%; }
+.scn-mini.focus { grid-template-columns: 18px 1.2fr 0fr 1.6fr; }
+.scn-mini.focus .il { visibility: hidden; }
+.scn-mini.focus .wn { visibility: hidden; }
+.scn-mini .tx .il { margin-top: 8px; }
+.scn-mini .tx { transition: none; }
+@media (prefers-reduced-motion: no-preference) { .scn-mini { transition: grid-template-columns 0.25s; } }
+
+/* 12 · Search your notes */
+.scn-search { width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--rule-2); border-radius: 4px; background: var(--bg); font: 14px/1.4 var(--sans); color: var(--ink); }
+.scn-search:focus { border-color: var(--acc); outline: 0; }
+.scn-results { margin: 12px 0 0; padding: 0; list-style: none; }
+.scn-results li { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.scn-results a { font: 600 12.5px/1.5 var(--sans); }
+.scn-results p { margin: 2px 0 0; font: italic 15px/1.5 var(--serif); color: var(--ink2); }
+.scn-results mark { color: var(--ink); background: var(--acc-soft); border-radius: 2px; }
+.scn-count { margin: 8px 0 0; font: 12px/1.5 var(--sans); color: var(--ink3); }
+
+/* 13 · Note marks on the chapter */
+.scn .verse-list { font-size: 17px; }
+.scn .verse-list li { --vn: 38px; --vgap: 6px; }
+.scn-mark { position: absolute; left: 4px; top: 34px; z-index: 1; display: grid; place-items: center; width: 24px; height: 22px; color: var(--acc); }
+.scn-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.scn-mark .scn-pop { left: 26px; bottom: auto; top: -6px; font-style: italic; font-family: var(--serif); font-size: 14.5px; color: var(--ink); }
+.scn-mark:hover .scn-pop, .scn-mark:focus-visible .scn-pop { display: block; }
+
+/* 14 · Daily journal */
+.scn-day { margin: 0 0 10px; font: 400 26px/1.2 var(--display); }
+
+/* 15 · Look back */
+.scn-back-when { margin: 0 0 6px; font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+.scn-back-text { margin: 0; font: italic 21px/1.5 var(--serif); color: var(--ink); text-wrap: pretty; }
+.scn-back-ref { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font: 13px/1.5 var(--sans); }
+
+@media (max-width: 1100px) { .scn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <div class="margin">
+        <span class="m-label">Notes</span>
+        <div class="m-group">
+            <div class="lbl">Features</div>
+            <nav class="m-nav" aria-label="The fifteen features">
+                <a th:each="f : ${features}" th:href="'#f' + ${f.num}" th:text="${f.num} + ' · ' + ${f.name}">1 · Formatting</a>
+            </nav>
+        </div>
+    </div>
+    <div class="body">
+        <h1>Notes: fifteen ideas</h1>
+        <p class="sc-lead">Features from note-taking apps, each working here on sample notes for John&nbsp;3:16. Try them
+            out (nothing is saved), then tell me the numbers you want in "Your notes".</p>
+        <p class="sc-sources">Looked at: Bear, Obsidian, Notion, Apple Notes, OneNote, Logos, Olive Tree, YouVersion,
+            Readwise and Day One.</p>
 
-<!-- The options -->
-<div class="sc-bar">
-    <div>
-        <div class="lbl">Previous / next verse</div>
-        <nav aria-label="Arrow designs">
-            <a th:each="x : ${arrows}" th:href="@{/test-showcase(b=${book.code},c=${chapter},v=${verse},text=${lxxParam},a=${x.num},t=${t})}"
-               th:text="${x.num} + ' · ' + ${x.name}" th:attr="aria-current=${x.num == a} ? 'page' : null">1 · Edge chevrons</a>
-        </nav>
-    </div>
-    <div>
-        <div class="lbl">Hebrew / LXX switch</div>
-        <nav aria-label="Switch designs">
-            <a th:each="x : ${toggles}" th:href="@{/test-showcase(b=${book.code},c=${chapter},v=${verse},text=${lxxParam},a=${a},t=${x.num})}"
-               th:text="${x.num} + ' · ' + ${x.name}" th:attr="aria-current=${x.num == t} ? 'page' : null">1 · Title tabs</a>
-        </nav>
-    </div>
-    <div>
-        <div class="lbl">Try on</div>
-        <nav aria-label="Verse to try on">
-            <a th:each="x : ${samples}" th:href="@{/test-showcase(b=${x.book},c=${x.chapter},v=${x.verse},a=${a},t=${t})}" th:text="${x.name}"
-               th:attr="aria-current=${x.book == book.code and x.chapter == chapter and x.verse == verse} ? 'page' : null">Genesis 1:1</a>
-        </nav>
-    </div>
-    <div class="sc-notes">
-        <div><b th:text="${arrow.num} + ' · ' + ${arrow.name} + '.'">1 · Edge chevrons.</b> <span th:text="${arrow.about}"></span>
-            <b>Pros:</b> <span th:text="${arrow.pros}"></span>. <b>Cons:</b> <span th:text="${arrow.cons}"></span>.</div>
-        <div th:if="${book.oldTestament}"><b th:text="${toggle.num} + ' · ' + ${toggle.name} + '.'">1 · Title tabs.</b> <span th:text="${toggle.about}"></span>
-            <b>Pros:</b> <span th:text="${toggle.pros}"></span>. <b>Cons:</b> <span th:text="${toggle.cons}"></span>.</div>
-        <div th:unless="${book.oldTestament}">The Hebrew / LXX switch is only on Old Testament verses: try Genesis, Psalms or Isaiah.</div>
-    </div>
-</div>
+        <div class="scn-grid">
 
-<!-- The verse page itself -->
-<main th:replace="~{verse :: page}"></main>
+            <!-- 1 · Formatting -->
+            <section class="scn" id="f1" th:with="f=${features[0]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-btns" role="toolbar" aria-label="Formatting">
+                        <button type="button" class="scn-btn ic" data-cmd="bold" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button>
+                        <button type="button" class="scn-btn ic" data-cmd="italic" aria-label="Italic" title="Italic (Ctrl+I)"><i>I</i></button>
+                        <button type="button" class="scn-btn ic" data-cmd="insertUnorderedList" aria-label="List" title="List">•</button>
+                        <button type="button" class="scn-btn ic" data-cmd="quote" aria-label="Quote" title="Quote">“</button>
+                    </div>
+                    <div class="scn-paper" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your notes, with formatting" data-format>
+                        <p>God's love reaches <b>the whole world</b>, not one nation only.</p>
+                        <ul><li><span style="font-style: normal">gave</span>: a gift, not a loan</li><li><span style="font-style: normal">believes</span>: keeps on believing</li></ul>
+                        <blockquote>We love because He first loved us.</blockquote>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
 
-<!-- The arrows (one design shows at a time, by the body's class) -->
-<a class="sca sca-prev" th:if="${prev}" rel="prev" th:href="@{/test-showcase(b=${prev.book.code},c=${prev.chapter},v=${prev.verse},text=${lxxParam},a=${a},t=${t})}"
-   th:attr="aria-label='Previous verse, ' + ${prev.label}">
-    <svg class="sca-chev" viewBox="0 0 14 40" aria-hidden="true"><path d="M12 2 2 20l10 18"/></svg>
-    <svg class="sca-long" viewBox="0 0 52 12" aria-hidden="true"><path d="M51 6H1M7 1 1 6l6 5"/></svg>
-    <span class="sca-ref" th:text="${pl}">1:31</span>
-    <span class="sca-peek" th:text="${prevText}">…</span>
-</a>
-<a class="sca sca-next" th:if="${next}" rel="next" th:href="@{/test-showcase(b=${next.book.code},c=${next.chapter},v=${next.verse},text=${lxxParam},a=${a},t=${t})}"
-   th:attr="aria-label='Next verse, ' + ${next.label}">
-    <svg class="sca-chev" viewBox="0 0 14 40" aria-hidden="true"><path d="M2 2l10 18L2 38"/></svg>
-    <svg class="sca-long" viewBox="0 0 52 12" aria-hidden="true"><path d="M1 6h50M45 1l6 5-6 5"/></svg>
-    <span class="sca-ref" th:text="${nl}">1:2</span>
-    <span class="sca-peek" th:text="${nextText}">…</span>
-</a>
+            <!-- 2 · Checklists -->
+            <section class="scn" id="f2" th:with="f=${features[1]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-paper">
+                        <p>Still to do on this verse:</p>
+                        <ul class="scn-check">
+                            <li><button type="button" role="checkbox" aria-checked="true"><span class="box"></span><span class="t">Read verses 14–15, the bronze snake</span></button></li>
+                            <li><button type="button" role="checkbox" aria-checked="false"><span class="box"></span><span class="t">Look up “world” in Thayer's</span></button></li>
+                            <li><button type="button" role="checkbox" aria-checked="false"><span class="box"></span><span class="t">Compare 1 John 4:9</span></button></li>
+                        </ul>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
 
-<!-- The switch designs (Old Testament only); the script moves each to its place on the page -->
-<th:block th:if="${book.oldTestament}"
-          th:with="heb=@{/test-showcase(b=${book.code},c=${chapter},v=${verse},a=${a},t=${t})},
-                   gk=@{/test-showcase(b=${book.code},c=${chapter},v=${verse},text='lxx',a=${a},t=${t})}">
-    <nav class="sct sct-1" aria-label="Which text to show" data-sc-into=".grammar-head" data-sc-where="afterbegin" data-sc-hide=".grammar-head > span:first-child">
-        <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
-        <a th:href="${gk}" th:attr="aria-current=${lxx} ? 'page' : null">Greek (LXX)</a>
-    </nav>
-    <div class="sct-group" data-sc-into=".verse-page .margin" th:if="${t == 2 or t == 4 or t == 5 or t == 6}">
-        <div class="lbl">Text</div>
-        <nav class="sct sct-2 seg" aria-label="Which text to show">
-            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
-            <a th:href="${gk}" title="Greek (LXX)" th:attr="aria-current=${lxx} ? 'page' : null">LXX</a>
-        </nav>
-        <nav class="sct sct-4" aria-label="Which text to show">
-            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" aria-hidden="true">א</b><span>Hebrew</span></a>
-            <a th:href="${gk}" th:attr="aria-current=${lxx} ? 'page' : null"><b lang="grc" aria-hidden="true">Α</b><span>Greek</span></a>
-        </nav>
-        <nav class="sct sct-5" th:classappend="${lxx} ? 'lxx'" aria-label="Which text to show">
-            <span class="band" aria-hidden="true"></span>
-            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'">Hebrew</a>
-            <a th:href="${gk}" title="Greek (LXX)" th:attr="aria-current=${lxx} ? 'page' : null">Greek</a>
-        </nav>
-        <nav class="sct sct-6" aria-label="Which text to show">
-            <a th:href="${heb}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" dir="rtl" th:text="${hebrewFirst}">בְּרֵאשִׁית</b><span>Hebrew</span></a>
-            <a th:href="${gk}" th:attr="aria-current=${lxx} ? 'page' : null"><b lang="grc" th:text="${greekFirst}">Ἐν</b><span>Greek (LXX)</span></a>
-        </nav>
+            <!-- 3 · Tags -->
+            <section class="scn" id="f3" th:with="f=${features[2]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-paper" style="min-height: 96px">
+                        <p>Love that gives, not love that only feels. The gift is the Son himself.</p>
+                    </div>
+                    <div class="scn-tags" aria-label="Tags on this note" role="group">
+                        <button type="button" class="scn-btn" aria-pressed="false" data-tag="love">#love</button>
+                        <button type="button" class="scn-btn" aria-pressed="false" data-tag="salvation">#salvation</button>
+                        <button type="button" class="scn-btn" aria-pressed="false" data-tag="promises">#promises</button>
+                    </div>
+                    <div class="scn-sub scn-tagged" data-tagged="love" hidden>
+                        <div class="lbl">Also tagged #love</div>
+                        <ul class="scn-links"><li><a href="/verse/Rom/5/8">Romans 5:8</a></li><li><a href="/verse/1Jn/4/9">1&nbsp;John 4:9</a></li><li><a href="/verse/1Co/13/4">1&nbsp;Corinthians 13:4</a></li></ul>
+                    </div>
+                    <div class="scn-sub scn-tagged" data-tagged="salvation" hidden>
+                        <div class="lbl">Also tagged #salvation</div>
+                        <ul class="scn-links"><li><a href="/verse/Eph/2/8">Ephesians 2:8</a></li><li><a href="/verse/Rom/10/9">Romans 10:9</a></li></ul>
+                    </div>
+                    <div class="scn-sub scn-tagged" data-tagged="promises" hidden>
+                        <div class="lbl">Also tagged #promises</div>
+                        <ul class="scn-links"><li><a href="/verse/Jhn/14/2">John 14:2</a></li><li><a href="/verse/Rom/8/28">Romans 8:28</a></li></ul>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 4 · Verse links -->
+            <section class="scn" id="f4" th:with="f=${features[3]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-paper" style="min-height: 128px">
+                        <p>Jesus points back to <a href="/verse/Num/21/9">Numbers 21:9</a>: the snake lifted up, so all who looked would live. Love shown first: <a href="/verse/Rom/5/8">Romans 5:8</a>.</p>
+                    </div>
+                    <div class="scn-sub">
+                        <div class="lbl">Mentioned in your notes on</div>
+                        <ul class="scn-links"><li><a href="/verse/Jhn/3/14">John 3:14</a></li><li><a href="/verse/1Jn/4/9">1&nbsp;John 4:9</a></li></ul>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 5 · Strong's links -->
+            <section class="scn" id="f5" th:with="f=${features[4]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-paper" style="min-height: 128px">
+                        <p>“Loved” is <span class="scn-sl"><a href="/strongs/G25">G25</a><span class="scn-pop" role="tooltip"><span class="w" lang="grc">ἀγαπάω</span>agapaō · to love</span></span>,
+                            the same word as in 1&nbsp;John 4:8. “World” is <span class="scn-sl"><a href="/strongs/G2889">G2889</a><span class="scn-pop" role="tooltip"><span class="w" lang="grc">κόσμος</span>kosmos · world</span></span>, all people.</p>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 6 · Highlights -->
+            <section class="scn" id="f6" th:with="f=${features[5]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <p class="scn-verse" data-hl-verse th:text="${verse16}">For God so loved the world…</p>
+                    <div class="scn-btns" role="group" aria-label="Highlighters">
+                        <button type="button" class="scn-btn scn-swatch k-god" data-hl="god"><span class="dot"></span>God</button>
+                        <button type="button" class="scn-btn scn-swatch k-promise" data-hl="promise"><span class="dot"></span>Promise</button>
+                        <button type="button" class="scn-btn scn-swatch k-key" data-hl="key"><span class="dot"></span>Key words</button>
+                        <button type="button" class="scn-btn" data-hl="">Clear</button>
+                    </div>
+                    <p class="scn-msg" data-hl-msg>Select words in the verse, then pick a highlighter.</p>
+                    <div class="scn-sub">
+                        <div class="lbl">Your highlights</div>
+                        <ul class="scn-hl-list" data-hl-list></ul>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 7 · Callouts -->
+            <section class="scn" id="f7" th:with="f=${features[6]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-paper">
+                        <p>“Gave”: love here is something done.</p>
+                        <div class="scn-callout c-q"><span class="cn">Question</span><p>Why “lifted up” in verse 14?</p></div>
+                        <div class="scn-callout c-i"><span class="cn">Insight</span><p>“Everyone” leaves no one out.</p></div>
+                        <div class="scn-callout c-p"><span class="cn">Prayer</span><p>Thank you that this love reached me.</p></div>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 8 · Quote the word -->
+            <section class="scn" id="f8" th:with="f=${features[7]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="lbl">On this word</div>
+                    <div class="scn-word">
+                        <span class="gk" lang="grc">ἠγάπησεν</span>
+                        <span class="tr">ēgapēsen</span>
+                        <span class="gl">‘loved’</span>
+                        <button type="button" class="scn-btn" data-quote>Quote in my notes</button>
+                    </div>
+                    <div class="lbl">Your notes</div>
+                    <div class="scn-paper" data-quote-into>
+                        <p>Past tense: one act of love, the giving of the Son.</p>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 9 · Study templates -->
+            <section class="scn" id="f9" th:with="f=${features[8]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-btns" role="group" aria-label="Start from a pattern">
+                        <button type="button" class="scn-btn" data-tpl="oia" aria-pressed="false">Observe · Interpret · Apply</button>
+                        <button type="button" class="scn-btn" data-tpl="soap" aria-pressed="false">SOAP</button>
+                        <button type="button" class="scn-btn" data-tpl="www" aria-pressed="false">Who · What · Why</button>
+                    </div>
+                    <div class="scn-paper" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your notes, from a pattern"
+                         data-tpl-into data-empty="An empty note. Pick a pattern above."></div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 10 · Version history -->
+            <section class="scn" id="f10" th:with="f=${features[9]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-btns" role="group" aria-label="Versions of this note">
+                        <button type="button" class="scn-btn" data-ver="0" aria-pressed="true">Now</button>
+                        <button type="button" class="scn-btn" data-ver="1" aria-pressed="false">Yesterday</button>
+                        <button type="button" class="scn-btn" data-ver="2" aria-pressed="false">3 December</button>
+                    </div>
+                    <div class="scn-paper" data-ver-paper></div>
+                    <p class="scn-was" data-ver-was></p>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 11 · Focus mode -->
+            <section class="scn" id="f11" th:with="f=${features[10]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="scn-btns"><button type="button" class="scn-btn" aria-pressed="false" data-focus>Focus on my notes</button></div>
+                    <div class="scn-mini" data-mini aria-hidden="true">
+                        <div class="mg"><div class="bar"></div><div class="bar"></div></div>
+                        <div class="tx"><span>The verse</span><div class="bar"></div><div class="bar s"></div><div class="bar"></div>
+                            <div class="il"><span>Interlinear</span></div><div class="bar il"></div><div class="bar s il"></div></div>
+                        <div class="wn"><span>On this word</span><div class="bar"></div><div class="bar s"></div><div class="bar"></div></div>
+                        <div class="nt"><span>Your notes</span><div class="np"></div></div>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 12 · Search your notes -->
+            <section class="scn" id="f12" th:with="f=${features[11]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <input class="scn-search" type="search" value="love" aria-label="Search your notes" placeholder="Search your notes" data-search>
+                    <ul class="scn-results" data-results>
+                        <li><a href="/verse/Jhn/3/16">John 3:16</a><p>God's love reaches the whole world, not one nation only.</p></li>
+                        <li><a href="/verse/Rom/5/8">Romans 5:8</a><p>Love shown while we were still sinners: it came first.</p></li>
+                        <li><a href="/verse/1Jn/4/8">1&nbsp;John 4:8</a><p>Not only that God loves: love is what He is.</p></li>
+                        <li><a href="/verse/Gen/1/1">Genesis 1:1</a><p>Before anything else, God. The Bible starts with Him.</p></li>
+                        <li><a href="/verse/Psa/119/105">Psalm 119:105</a><p>A lamp shows the next step, not the whole road.</p></li>
+                        <li><a href="/verse/Mat/6/33">Matthew 6:33</a><p>Seek first: an order of things, not a list.</p></li>
+                    </ul>
+                    <p class="scn-count" data-count></p>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 13 · Note marks -->
+            <section class="scn" id="f13" th:with="f=${features[12]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <div class="lbl">John 3</div>
+                    <ol class="verse-list">
+                        <li th:each="v : ${verses}" th:if="${v.verse >= 15 and v.verse <= 17}">
+                            <a class="verse-num" th:href="@{/verse/Jhn/3/{v}(v=${v.verse})}" th:text="${v.verse}">16</a>
+                            <span class="verse-text" th:text="${v.text}">For God so loved…</span>
+                            <a class="scn-mark" th:if="${v.verse == 15 or v.verse == 16}" th:href="@{/verse/Jhn/3/{v}(v=${v.verse})}"
+                               th:with="first=${v.verse == 15} ? 'Eternal life: the life of the age to come, starting now.' : 'God\'s love reaches the whole world, not one nation only.'"
+                               th:attr="aria-label='Your note on verse ' + ${v.verse} + ': ' + ${first}">
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z"/></svg>
+                                <span class="scn-pop" aria-hidden="true" th:text="${first}">…</span>
+                            </a>
+                        </li>
+                    </ol>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 14 · Daily journal -->
+            <section class="scn" id="f14" th:with="f=${features[13]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo">
+                    <p class="scn-day" th:text="${today}">Thursday, 11 December</p>
+                    <div class="lbl">Read today</div>
+                    <ul class="scn-links" style="margin-bottom: 14px"><li><a href="/verse/Jhn/3/16">John 3:16</a></li><li><a href="/verse/Gen/1/3">Genesis 1:3</a></li><li><a href="/verse/Psa/119/105">Psalm 119:105</a></li></ul>
+                    <div class="scn-paper" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Today's journal">
+                        <p>Read John 3 slowly this morning. Light keeps coming up: Genesis, the Psalm, John.</p>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+
+            <!-- 15 · Look back -->
+            <section class="scn" id="f15" th:with="f=${features[14]}">
+                <th:block th:replace="~{:: fhead(${f})}"></th:block>
+                <div class="scn-demo" data-back>
+                    <p class="scn-back-when" data-back-when>From your notes, 3 months ago</p>
+                    <p class="scn-back-text" data-back-text>All things, not some things. And “for good”, not “feel good”.</p>
+                    <div class="scn-back-ref">
+                        <a href="/verse/Rom/8/28" data-back-ref>Romans 8:28</a>
+                        <button type="button" class="scn-text-btn" data-back-next>Show another</button>
+                    </div>
+                </div>
+                <th:block th:replace="~{:: ffoot(${f})}"></th:block>
+            </section>
+        </div>
     </div>
-    <a class="sct sct-3 hl-toggle" th:classappend="${lxx} ? 'on'" role="switch" th:attr="aria-checked=${lxx}"
-       th:href="${lxx} ? ${heb} : ${gk}" data-sc-into=".grammar-switches" data-sc-where="afterbegin">
-        <span class="hl-switch" aria-hidden="true"></span> Greek (LXX)
-    </a>
-    <p class="sct sct-7" data-sc-into=".verse-page .text .source" data-sc-where="afterend">
-        <th:block th:unless="${lxx}">Reading the Hebrew · <a th:href="${gk}">Read the Greek (LXX) instead →</a></th:block>
-        <th:block th:if="${lxx}">Reading the Greek (LXX) · <a th:href="${heb}">Read the Hebrew instead →</a></th:block>
-    </p>
+</main>
+
+<!-- Each feature's name and where it is seen; then what it does, with pros and cons -->
+<th:block th:remove="all">
+    <th:block th:fragment="fhead(f)">
+        <h2 class="scn-title" th:attr="aria-label=${f.num} + '. ' + ${f.name}"><span class="n" th:text="${f.num}">1</span><span th:text="${f.name}">Formatting</span></h2>
+        <p class="kicker" th:text="'Seen in ' + ${f.seenIn}">Seen in Bear</p>
+    </th:block>
+    <th:block th:fragment="ffoot(f)">
+        <p class="scn-about" th:text="${f.about}">What it does.</p>
+        <p class="scn-about"><b>Pros:</b> <th:block th:text="${f.pros}"/>. <b>Cons:</b> <th:block th:text="${f.cons}"/>.</p>
+    </th:block>
 </th:block>
 
-<form th:replace="~{layouts :: wordPick(${lxx})}"></form>
 <footer th:replace="~{fragments :: footer}"></footer>
-<script>
-// Puts each switch design where it belongs on the verse page (and hides what it replaces)
-document.querySelectorAll('[data-sc-into]').forEach(function (el) {
-    var target = document.querySelector(el.dataset.scInto);
-    if (!target) return;
-    target.insertAdjacentElement(el.dataset.scWhere || 'beforeend', el);
-    if (el.dataset.scHide && getComputedStyle(el).display !== 'none') {
-        document.querySelectorAll(el.dataset.scHide).forEach(function (h) { h.classList.add('sc-hidden'); });
+<script th:inline="none">
+(function () {
+    function $(s, r) { return (r || document).querySelector(s); }
+    function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+
+    // 1 · Formatting: the buttons keep the selection (mousedown) and format it
+    var fmt = $('[data-format]');
+    $$('[data-cmd]').forEach(function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+            fmt.focus();
+            if (b.dataset.cmd === 'quote') document.execCommand('formatBlock', false, 'blockquote');
+            else document.execCommand(b.dataset.cmd);
+        });
+    });
+
+    // 2 · Checklists
+    $$('.scn-check [role=checkbox]').forEach(function (b) {
+        b.addEventListener('click', function () { b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); });
+    });
+
+    // 3 · Tags: one open at a time
+    $$('[data-tag]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var on = b.getAttribute('aria-pressed') !== 'true';
+            $$('[data-tag]').forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+            $$('[data-tagged]').forEach(function (p) { p.hidden = true; });
+            if (on) { b.setAttribute('aria-pressed', 'true'); $('[data-tagged="' + b.dataset.tag + '"]').hidden = false; }
+        });
+    });
+
+    // 6 · Highlights: wrap the selected words in a mark of the picked kind; the list names each one
+    var verse = $('[data-hl-verse]'), list = $('[data-hl-list]'), msg = $('[data-hl-msg]');
+    var names = {god: 'God', promise: 'Promise', key: 'Key words'};
+    function mark(range, kind) {
+        var m = document.createElement('mark');
+        m.className = 'scn-hl k-' + kind; m.dataset.kind = kind; m.title = names[kind];
+        range.surroundContents(m);
     }
-});
+    function find(text) {
+        var node = verse.firstChild, i = node && node.nodeType === 3 ? node.data.indexOf(text) : -1;
+        if (i < 0) return null;
+        var r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + text.length); return r;
+    }
+    function relist() {
+        list.innerHTML = $$('.scn-hl', verse).map(function (m) {
+            return '<li><b>' + names[m.dataset.kind] + ':</b> ' + esc(m.textContent) + '</li>';
+        }).join('') || '<li>None yet.</li>';
+    }
+    // Marked from the end so the text before each stays one piece
+    [['shall not perish but have eternal life', 'promise'], ['loved the world', 'key'], ['God', 'god']].forEach(function (p) {
+        var r = find(p[0]); if (r) mark(r, p[1]);
+    });
+    relist();
+    $$('[data-hl]').forEach(function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+            var sel = getSelection(), r = sel.rangeCount ? sel.getRangeAt(0) : null;
+            var inside = r && verse.contains(r.commonAncestorContainer);
+            if (!b.dataset.hl) {
+                var hit = $$('.scn-hl', verse).filter(function (m) { return !inside || r.intersectsNode(m); });
+                hit.forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
+                verse.normalize(); relist(); msg.textContent = inside ? 'Highlight cleared.' : 'All highlights cleared.';
+                return;
+            }
+            if (!inside || r.collapsed) { msg.textContent = 'First select some words in the verse.'; return; }
+            try { mark(r, b.dataset.hl); sel.removeAllRanges(); relist(); msg.textContent = 'Highlighted as ' + names[b.dataset.hl] + '.'; }
+            catch (e) { msg.textContent = 'Select words outside the other highlights (or clear them first).'; }
+        });
+    });
+
+    // 8 · Quote the word
+    var quoted = $('[data-quote-into]');
+    $('[data-quote]').addEventListener('click', function () {
+        var q = document.createElement('blockquote');
+        q.className = 'scn-quote';
+        q.innerHTML = '<span class="gk" lang="grc">ἠγάπησεν</span> (ēgapēsen) ‘loved’: G25, a verb, done once in the past, by Him';
+        quoted.appendChild(q);
+        this.textContent = 'Quote again';
+    });
+
+    // 9 · Study templates
+    var tpls = {
+        oia: [['Observe', 'What does it say?'], ['Interpret', 'What does it mean?'], ['Apply', 'What will I do?']],
+        soap: [['Scripture', 'Copy the verse out.'], ['Observation', 'What stands out?'], ['Application', 'How does it touch my life?'], ['Prayer', 'Pray it back.']],
+        www: [['Who', 'Who is speaking, and to whom?'], ['What', 'What happens or is promised?'], ['Why', 'Why does it matter?']]
+    };
+    var tplInto = $('[data-tpl-into]');
+    $$('[data-tpl]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            $$('[data-tpl]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+            tplInto.innerHTML = tpls[b.dataset.tpl].map(function (h) {
+                return '<p class="h">' + h[0] + '</p><p class="hint">' + h[1] + '</p>';
+            }).join('');
+        });
+    });
+
+    // 10 · Version history
+    var versions = [
+        '<p>God\'s love reaches the whole world, not one nation only.</p>',
+        '<p>God\'s love reaches the whole world, not one nation only.</p><p>Compare the snake in Numbers 21.</p>',
+        '<p>For God so loved: “so” means “in this way”, not “so much”.</p><p>Compare the snake in Numbers 21.</p>'
+    ];
+    var when = ['', 'yesterday', '3 December'], current = 0;
+    var vp = $('[data-ver-paper]'), was = $('[data-ver-was]');
+    function showVer(i) {
+        $$('[data-ver]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.ver === i)); });
+        vp.innerHTML = versions[i];
+        was.innerHTML = i === current ? '' : 'The note as it was ' + when[i] + '. <button type="button" class="scn-text-btn" data-restore>Bring this version back</button>';
+        var r = $('[data-restore]', was);
+        if (r) r.addEventListener('click', function () {
+            versions.unshift(versions[i]); versions.length = 3; showVer(0);
+            was.textContent = 'Brought back. The note before it stays in the history.';
+        });
+    }
+    $$('[data-ver]').forEach(function (b) { b.addEventListener('click', function () { showVer(+b.dataset.ver); }); });
+    showVer(0);
+
+    // 11 · Focus mode
+    $('[data-focus]').addEventListener('click', function () {
+        var on = this.getAttribute('aria-pressed') !== 'true';
+        this.setAttribute('aria-pressed', String(on));
+        this.textContent = on ? 'Show everything' : 'Focus on my notes';
+        $('[data-mini]').classList.toggle('focus', on);
+    });
+
+    // 12 · Search your notes
+    var search = $('[data-search]'), results = $$('[data-results] li'), count = $('[data-count]');
+    results.forEach(function (li) { li.dataset.text = $('p', li).textContent; });
+    function runSearch() {
+        var q = search.value.trim().toLowerCase(), n = 0;
+        results.forEach(function (li) {
+            var t = li.dataset.text, i = q ? t.toLowerCase().indexOf(q) : -1, hit = !q || i >= 0;
+            li.hidden = !hit; if (hit) n++;
+            $('p', li).innerHTML = i >= 0 ? esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)) : esc(t);
+        });
+        count.textContent = q ? n + (n === 1 ? ' note has “' : ' notes have “') + search.value.trim() + '”' : 'All ' + n + ' notes';
+    }
+    search.addEventListener('input', runSearch); runSearch();
+
+    // 15 · Look back
+    var back = [
+        ['3 months ago', 'All things, not some things. And “for good”, not “feel good”.', 'Romans 8:28', '/verse/Rom/8/28'],
+        ['last year', 'A lamp shows the next step, not the whole road.', 'Psalm 119:105', '/verse/Psa/119/105'],
+        ['5 weeks ago', 'Before anything else, God. The Bible starts with Him.', 'Genesis 1:1', '/verse/Gen/1/1']
+    ], bi = 0;
+    $('[data-back-next]').addEventListener('click', function () {
+        bi = (bi + 1) % back.length;
+        $('[data-back-when]').textContent = 'From your notes, ' + back[bi][0];
+        $('[data-back-text]').textContent = back[bi][1];
+        var a = $('[data-back-ref]'); a.textContent = back[bi][2]; a.href = back[bi][3];
+    });
+})();
 </script>
-<script th:src="@{/grammar.js}" defer></script>
-<script th:src="@{/stepper.js}" defer></script>
 </body>
 </html>

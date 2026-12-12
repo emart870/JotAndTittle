@@ -30,10 +30,12 @@ public class BibleController {
 
     private final BibleRepository repo;
     private final NotesStore notes;
+    private final NoteViews noteViews;
 
-    public BibleController(BibleRepository repo, NotesStore notes) {
+    public BibleController(BibleRepository repo, NotesStore notes, NoteViews noteViews) {
         this.repo = repo;
         this.notes = notes;
+        this.noteViews = noteViews;
     }
 
     @GetMapping("/")
@@ -143,7 +145,10 @@ public class BibleController {
         model.addAttribute("counts", counts);
         // Your notes on the verse, from the notes folder (NotesStore), and where that folder is
         // (with a line break in front: a browser drops the first line break of a text box, so a note's own stays)
-        model.addAttribute("note", "\n" + notes.get(b, chapter, verse));
+        String note = notes.get(b, chapter, verse);
+        model.addAttribute("note", "\n" + note);
+        // ... and as shown outside the box: formatted, with its links, and the notes it is linked with
+        model.addAttribute("noteView", noteViews.view(b, chapter, verse, note));
         model.addAttribute("notesPlace", notes.place());
         model.addAttribute("notesFolder", notes.folder().toString());
         model.addAttribute("prev", repo.previousVerse(b, chapter, verse).orElse(null));

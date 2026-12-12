@@ -17,7 +17,6 @@
         <!-- Hebrew or the LXX's Greek: their first letters, the chosen one bright over an accent line (the user's pick
              "Letters" of seven on /test-showcase, 2026-12-11, with "LXX" under the Greek) -->
         <div class="m-group" th:if="${book.oldTestament}">
-            <div class="lbl">Text</div>
             <nav class="text-letters" aria-label="Which text to show">
                 <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" aria-hidden="true">א</b><span>Hebrew</span></a>
                 <a th:href="${ref.url} + '?text=lxx'" title="The Greek Old Testament (LXX)" th:attr="aria-current=${lxx} ? 'page' : null"><b
@@ -80,14 +79,30 @@
             </th:block>
         </aside>
         <!-- Your notes on the verse, saved as you type in the notes folder (OneDrive), the same for the Hebrew and the LXX
-             (grammar.js, NotesController). Export downloads every note; Import adds an exported file or a backup. -->
-        <aside class="notes">
+             (grammar.js, NotesController). Outside the box the note is shown formatted, with its links (notes ::
+             view); clicking it, or tabbing into the box, opens the text to write in. The buttons add the marks that
+             format it (the user's picks of fifteen on /test-showcase, 2026-12-11: formatting, tags, verse links,
+             Strong's links, focus mode and search). Export downloads every note; Import adds an exported file or a backup. -->
+        <aside class="notes reading">
             <label class="lbl" for="verse-notes" th:text="'Your notes on ' + ${ref.label}">Your notes on John 3:16</label>
+            <div class="notes-bar">
+                <div class="nb-group" role="group" aria-label="Formatting">
+                    <button type="button" class="nb ic" data-fmt="bold" aria-label="Bold" title="Bold (Ctrl+B): **like this**"><b>B</b></button>
+                    <button type="button" class="nb ic" data-fmt="italic" aria-label="Italics" title="Italics (Ctrl+I): *like this*"><i>I</i></button>
+                    <button type="button" class="nb ic" data-fmt="list" aria-label="List" title="List: a line starting with •">•</button>
+                    <button type="button" class="nb ic" data-fmt="quote" aria-label="Quote" title="Quote: a line starting with >">“</button>
+                </div>
+                <button type="button" class="nb" data-notes-focus aria-pressed="false"
+                        title="Hide the interlinear and the note on the word, so your notes have room">Focus on my notes</button>
+            </div>
             <textarea id="verse-notes" class="notes-text" th:text="${note}"
                       th:attr="data-notes=@{/notes/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${verse})},data-browser-key=${'bibleStudy.notes.' + book.code + '.' + chapter + '.' + verse}"
                       placeholder="Write what you notice in this verse…"></textarea>
+            <div th:replace="~{notes :: view}"></div>
+            <p class="notes-hint">Write #love for a tag, John 3:16 for a verse, G25 for a Strong's number.</p>
             <p class="notes-saved" data-notes-saved th:title="${notesFolder}" th:text="'Kept in ' + ${notesPlace}">Kept in OneDrive › Jot &amp; Tittle › Notes</p>
             <p class="notes-tools">
+                <a href="/notes">Search your notes</a>
                 <a href="/notes/export" download>Export all notes</a>
                 <button type="button" data-notes-import>Import…</button>
                 <input type="file" accept=".json,application/json" data-notes-file hidden>

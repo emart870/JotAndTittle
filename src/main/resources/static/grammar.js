@@ -137,7 +137,7 @@
 
         function reload() {
             return fetch(notes.dataset.notes).then(function (r) { return r.ok ? r.text() : Promise.reject(); })
-                .then(function (text) { if (!typed) notes.value = text; });
+                .then(function (text) { if (!typed) { notes.value = text; render(); } });
         }
 
         // Export downloads every note (a plain link). Import adds a file exported before, or a backup, without
@@ -203,6 +203,119 @@
             if (multi) replace(start, end, text, start, start + text.length);
             else replace(start, end, text, Math.max(start, a + first), Math.max(start, b + first));
         });
+
+        // Shown or written. Outside the box the note is shown formatted, with its links (.notes.reading; the box
+        // stays in the Tab order, out of sight). Clicking the note (not a link), or tabbing into the box, opens the
+        // text with the cursor at the end of the line clicked; leaving the box saves the text and shows it
+        // formatted again, drawn by the app (NotesPageController, notes :: view), with the notes linked to it.
+        var aside = notes.closest('.notes'), shownText = notes.value;
+        function fit() {
+            notes.style.height = 'auto';
+            notes.style.height = notes.scrollHeight + 'px';
+        }
+        function render() {
+            var text = notes.value;
+            if (text === shownText) {
+                if (document.activeElement !== notes) aside.classList.add('reading');
+                return;
+            }
+            fetch(notes.dataset.notes + '/view', {
+                method: 'POST', body: text, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }
+            }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+                shownText = text;
+                var made = document.createElement('div');
+                made.innerHTML = html;   // drawn by the app, every bit of the note's text escaped
+                aside.querySelector('[data-notes-shown]').replaceWith(made.firstElementChild);
+                if (document.activeElement !== notes) aside.classList.add('reading');
+            }).catch(function () {});   // the app isn't answering: the text stays open
+        }
+        function open() { aside.classList.remove('reading'); fit(); }
+        notes.addEventListener('focus', open);
+        notes.addEventListener('blur', function () { save(); render(); });
+        notes.addEventListener('input', fit);
+        aside.addEventListener('click', function (e) {
+            if (!aside.classList.contains('reading') || !e.target.closest('[data-notes-view]') || e.target.closest('a')) return;
+            if (String(getSelection()).length) return;   // selecting words to copy them
+            var line = e.target.closest('[data-end]'), at = line ? +line.dataset.end : notes.value.length;
+            open();
+            notes.focus();
+            notes.setSelectionRange(at, at);
+        });
+
+        // Formatting: the buttons over the note, and Ctrl+B / Ctrl+I, put marks in the text: **bold**, *italics*,
+        // "• " in front of a list item and "> " in front of a quote. Pressed again, they take the marks away.
+        function wrap(mark) {
+            var v = notes.value, a = notes.selectionStart, b = notes.selectionEnd, n = mark.length;
+            while (a < b && /\s/.test(v[a])) a++;   // a double-click also takes the space after a word
+            while (b > a && /\s/.test(v[b - 1])) b--;
+            var before = 0, after = 0;
+            while (v[a - 1 - before] === '*') before++;
+            while (v[b + after] === '*') after++;
+            var on = n === 2 ? before >= 2 && after >= 2 && before < 4 : before % 2 === 1 && after % 2 === 1;
+            if (on && a < b) replace(a - n, b + n, v.slice(a, b), a - n, b - n);
+            else replace(a, b, mark + v.slice(a, b) + mark, a + n, b + n);
+        }
+        var PREFIX = { list: { add: '• ', re: /^[•\-*][\t ]/ }, quote: { add: '> ', re: /^>[\t ]?/ } };
+        function prefix(kind) {
+            var p = PREFIX[kind], other = PREFIX[kind === 'list' ? 'quote' : 'list'];
+            var v = notes.value, a = notes.selectionStart, b = notes.selectionEnd;
+            var start = v.lastIndexOf('\n', a - 1) + 1;
+            var end = v.indexOf('\n', b > a && v[b - 1] === '\n' ? b - 1 : b);
+            if (end < 0) end = v.length;
+            var lines = v.slice(start, end).split('\n');
+            function split(l) { var indent = /^[\t ]*/.exec(l)[0]; return [indent, l.slice(indent.length)]; }
+            var all = lines.some(function (l) { return l.trim(); })
+                && lines.every(function (l) { var r = split(l)[1]; return !r.trim() || p.re.test(r); });
+            var shift = 0;
+            var text = lines.map(function (l, i) {
+                var x = split(l), rest = x[1], was = rest.length;
+                if (all) rest = rest.replace(p.re, '');
+                else if (rest.trim() || lines.length === 1) rest = p.add + rest.replace(other.re, '').replace(p.re, '');
+                if (i === 0) shift = rest.length - was;
+                return x[0] + rest;
+            }).join('\n');
+            if (lines.length > 1) replace(start, end, text, start, start + text.length);
+            else replace(start, end, text, Math.max(start, a + shift), Math.max(start, b + shift));
+        }
+        function format(kind) {
+            if (kind === 'bold') wrap('**');
+            else if (kind === 'italic') wrap('*');
+            else prefix(kind);
+        }
+        aside.querySelectorAll('[data-fmt]').forEach(function (btn) {
+            btn.addEventListener('mousedown', function (e) { e.preventDefault(); });   // the box keeps the cursor
+            btn.addEventListener('click', function () {
+                var kind = btn.dataset.fmt;
+                if (document.activeElement !== notes) {   // from the shown note: add at the end
+                    var n = notes.value.length;
+                    open();
+                    notes.focus();
+                    notes.setSelectionRange(n, n);
+                    if ((kind === 'list' || kind === 'quote') && n && notes.value[n - 1] !== '\n') replace(n, n, '\n', n + 1, n + 1);
+                }
+                format(kind);
+            });
+        });
+        notes.addEventListener('keydown', function (e) {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+            var k = e.key.toLowerCase();
+            if (k === 'b' || k === 'i') {
+                e.preventDefault();
+                format(k === 'b' ? 'bold' : 'italic');
+            }
+        });
+
+        // Focus on my notes: hides the interlinear and the note on the word, so the verse and your notes share the
+        // page. It stays on (for every verse) until it is pressed again; fragments.html sets it before the page draws.
+        var focusButton = document.querySelector('[data-notes-focus]'), FOCUS = 'bibleStudy.notesFocus';
+        function setFocus(on, keep) {
+            document.documentElement.classList.toggle('notes-focus', on);
+            focusButton.setAttribute('aria-pressed', String(on));
+            if (!keep) return;
+            try { if (on) localStorage.setItem(FOCUS, 'on'); else localStorage.removeItem(FOCUS); } catch (x) {}
+        }
+        setFocus(document.documentElement.classList.contains('notes-focus'));
+        focusButton.addEventListener('click', function () { setFocus(focusButton.getAttribute('aria-pressed') !== 'true', true); });
     }
     // The widths of the columns. Dragging a line between them (or focusing it and pressing ← →) moves width from
     // one column to its neighbour: the verse takes whatever the note and your notes leave. The widths are kept for
