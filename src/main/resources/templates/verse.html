@@ -7,19 +7,21 @@
      Hebrew or the LXX's Greek); the text (the English of the verses around it, the verse word by word, and under it
      the note on the selected word); and beside it your own notes on the verse (the user's choice of 2026-12-11). -->
 <main class="verse-page" th:fragment="page" th:attr="data-verse=${book.code + '.' + chapter + '.' + verse}">
-    <div class="margin">
-        <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:style="'--len:' + ${nameLen}" th:text="${book.name}">John</a>
-        <!-- "3:16" (user's request): the chapter number opens the whole chapter -->
+    <div class="margin m-fit" th:style="'--len:' + ${nameLen}">
+        <a class="m-label" th:href="@{/book/{b}(b=${book.code})}" th:text="${book.name}">John</a>
+        <script th:replace="~{fragments :: titleFit}"></script>
+        <!-- "3:16" (user's request), centred under the book's name: the chapter number opens the whole chapter -->
         <div class="m-big m-ref" th:style="'--n:' + ${#strings.length('' + chapter + verse)}"><a
                 th:href="@{/chapter/{b}/{c}(b=${book.code},c=${chapter})}" th:text="${chapter}" th:attr="aria-label=${book.name} + ' ' + ${chapter} + ', the whole chapter'">3</a><span class="m-sep">:</span><span
                 th:text="${verse}">16</span></div>
-        <!-- Hebrew or the LXX's Greek: their first letters, the chosen one bright over an accent line (the user's pick
-             "Letters" of seven on /test-showcase, 2026-12-11, with "LXX" under the Greek) -->
+        <!-- Hebrew or the LXX's Greek: their first and last letters, א/ת and Α/Ω (user's request, 2026-12-11), the
+             chosen one bright over an accent line (the user's pick "Letters" of seven on /test-showcase, with "LXX"
+             under the Greek). The Hebrew reads right to left, so its aleph stands on the right. -->
         <div class="m-group" th:if="${book.oldTestament}">
             <nav class="text-letters" aria-label="Which text to show">
-                <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" aria-hidden="true">א</b><span>Hebrew</span></a>
+                <a th:href="${ref.url}" th:attr="aria-current=${lxx} ? null : 'page'"><b lang="he" dir="rtl" aria-hidden="true">א/ת</b><span>Hebrew</span></a>
                 <a th:href="${ref.url} + '?text=lxx'" th:attr="aria-current=${lxx} ? 'page' : null"><b
-                        lang="grc" aria-hidden="true">Α</b><span>LXX</span></a>
+                        lang="grc" aria-hidden="true">Α/Ω</b><span>LXX</span></a>
             </nav>
         </div>
     </div>
@@ -112,12 +114,13 @@
 <!-- The previous and next verse in the window's bottom corners, folded over like a page about to turn (the user's pick
      "Page corners" of seven on /test-showcase, 2026-12-11). Another book's verse shows its code ("Gen 50:26"). -->
 <nav class="page-corners" aria-label="Previous and next verse">
+    <!-- As on the chapter page: the full book name, then chapter:verse on its own line (user's request, 2026-12-12) -->
     <a class="pc-prev" th:if="${prev}" th:href="${prev.url} + ${textParam}" rel="prev"
-       th:attr="aria-label='Previous verse, ' + ${prev.label}"
-       th:text="(${prev.book != book} ? ${prev.book.code} + ' ' : '') + ${prev.chapter} + ':' + ${prev.verse}">3:15</a>
+       th:attr="aria-label='Previous verse, ' + ${prev.label}"><span th:text="${prev.book.name}">John</span><span
+            th:text="${prev.chapter} + ':' + ${prev.verse}">3:15</span></a>
     <a class="pc-next" th:if="${next}" th:href="${next.url} + ${textParam}" rel="next"
-       th:attr="aria-label='Next verse, ' + ${next.label}"
-       th:text="(${next.book != book} ? ${next.book.code} + ' ' : '') + ${next.chapter} + ':' + ${next.verse}">3:17</a>
+       th:attr="aria-label='Next verse, ' + ${next.label}"><span th:text="${next.book.name}">John</span><span
+            th:text="${next.chapter} + ':' + ${next.verse}">3:17</span></a>
 </nav>
 <form th:replace="~{layouts :: wordPick(${lxx})}"></form>
 <footer th:replace="~{fragments :: footer}"></footer>

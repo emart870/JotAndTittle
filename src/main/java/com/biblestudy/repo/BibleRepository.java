@@ -523,7 +523,10 @@ public class BibleRepository {
         return n == null ? 0 : n;
     }
 
-    /** One page of verses containing the Strong's number, optionally limited to one book or chapter. */
+    /**
+     * One page of verses containing the Strong's number, optionally limited to one book or chapter; the books in the
+     * home page's order, as on the chart (user's request, 2026-12-11: the Hebrew Bible's order for the Old Testament).
+     */
     public List<Occurrence> occurrences(String strongs, Book bookFilter, Integer chapter, int limit, int offset) {
         return jdbc.query("""
                 SELECT ws.book_id, ws.chapter, ws.verse, v.text, v.tags,
@@ -535,7 +538,8 @@ public class BibleRepository {
                 LEFT JOIN verses v ON v.book_id = ws.book_id AND v.chapter = ws.chapter AND v.verse = ws.verse
                 WHERE ws.strongs = ? AND (? IS NULL OR ws.book_id = ?) AND (? IS NULL OR ws.chapter = ?)
                 GROUP BY ws.book_id, ws.chapter, ws.verse
-                ORDER BY ws.book_id, ws.chapter, ws.verse
+                ORDER BY """ + " " + BookGroups.homeOrderSql("ws.book_id") + """
+                , ws.chapter, ws.verse
                 LIMIT ? OFFSET ?""",
                 (rs, i) -> {
                     VerseRef ref = new VerseRef(Books.byId(rs.getInt(1)), rs.getInt(2), rs.getInt(3));
@@ -615,7 +619,7 @@ public class BibleRepository {
         return n == null ? 0 : n;
     }
 
-    /** One page of LXX verses containing the Strong's number, with their English (LXX2012/Brenton). */
+    /** One page of LXX verses containing the Strong's number, with their English (LXX2012/Brenton); books in the home page's order. */
     public List<Occurrence> lxxOccurrences(String strongs, Book bookFilter, Integer chapter, int limit, int offset) {
         return jdbc.query("""
                 SELECT r.book_id, r.chapter, r.verse, lw.book, lw.chapter, lw.verse, e.text,
@@ -629,7 +633,8 @@ public class BibleRepository {
                 LEFT JOIN lxx_english e ON e.book = lw.book AND e.chapter = lw.chapter AND e.verse = lw.verse
                 WHERE lw.strongs = ? AND (? IS NULL OR r.book_id = ?) AND (? IS NULL OR r.chapter = ?)
                 GROUP BY lw.book, lw.chapter, lw.verse
-                ORDER BY r.book_id, MIN(lw.id)
+                ORDER BY """ + " " + BookGroups.homeOrderSql("r.book_id") + """
+                , MIN(lw.id)
                 LIMIT ? OFFSET ?""",
                 (rs, i) -> {
                     Book book = Books.byId(rs.getInt(1));

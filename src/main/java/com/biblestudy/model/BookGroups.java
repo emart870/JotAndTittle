@@ -118,6 +118,18 @@ public final class BookGroups {
         return items.stream().sorted(java.util.Comparator.comparingInt(t -> HOME_ORDER.get(book.apply(t).id()))).toList();
     }
 
+    /**
+     * An SQL expression giving each book's place in the home page's order, for {@code ORDER BY}: the verses of a
+     * Strong's page in the order of its chart (the Hebrew Bible's for the Old Testament), not the English one.
+     * {@code column} holds a book id.
+     */
+    public static String homeOrderSql(String column) {
+        StringBuilder sql = new StringBuilder("CASE ").append(column);
+        HOME_ORDER.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(e -> sql.append(" WHEN ").append(e.getKey()).append(" THEN ").append(e.getValue()));
+        return sql.append(" END").toString();
+    }
+
     /** Every book in the home page's order (Genesis ... 2 Chronicles, Matthew ... Revelation). */
     private static final List<Integer> HOME_BOOKS = HOME_ORDER.entrySet().stream()
             .sorted(Map.Entry.comparingByValue()).map(Map.Entry::getKey).toList();

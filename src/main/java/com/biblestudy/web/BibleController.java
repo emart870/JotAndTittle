@@ -135,9 +135,30 @@ public class BibleController {
         model.addAttribute("verses", verses);
         model.addAttribute("topWords", WordCounts.top(verses.stream().map(BibleRepository.VerseText::text).toList(),
                 CHAPTER_WORDS));
-        model.addAttribute("prevChapter", chapter > 1 ? chapter - 1 : null);
-        model.addAttribute("nextChapter", chapter < chapters ? chapter + 1 : null);
+        model.addAttribute("nameLen", nameLen(b));
+        // The previous and next chapter, in the page's bottom corners; past either end of the book, the chapter of
+        // the book before or after it, in the home page's order (as the verse page's corners go)
+        model.addAttribute("prev", chapter > 1 ? new ChapterRef(b, chapter - 1)
+                : repo.previousVerse(b, chapter, verses.get(0).verse()).map(v -> new ChapterRef(v.book(), v.chapter())).orElse(null));
+        model.addAttribute("next", chapter < chapters ? new ChapterRef(b, chapter + 1)
+                : repo.nextVerse(b, chapter, verses.get(verses.size() - 1).verse()).map(v -> new ChapterRef(v.book(), v.chapter())).orElse(null));
         return "chapter";
+    }
+
+    /** A chapter to go to from a page corner (shown as the full book name over the chapter number). */
+    public record ChapterRef(Book book, int chapter) {
+        public String url() {
+            return "/chapter/" + book.code() + "/" + chapter;
+        }
+
+        public String label() {
+            return book.name() + " " + chapter;
+        }
+    }
+
+    /** Letters in the longest word of a book's name: the margin sets a long name smaller, so it fits its column. */
+    static int nameLen(Book b) {
+        return java.util.Arrays.stream(b.name().split(" ")).mapToInt(String::length).max().orElse(1);
     }
 
     /**
@@ -163,8 +184,7 @@ public class BibleController {
         model.addAttribute("chapter", chapter);
         model.addAttribute("verse", verse);
         model.addAttribute("ref", new BibleRepository.VerseRef(b, chapter, verse));
-        // Letters in the longest word of the book's name: the margin sets a long name smaller, so it fits its column
-        model.addAttribute("nameLen", java.util.Arrays.stream(b.name().split(" ")).mapToInt(String::length).max().orElse(1));
+        model.addAttribute("nameLen", nameLen(b));
         model.addAttribute("english", repo.verseText(b, chapter, verse).orElse(null));
         model.addAttribute("lxx", lxx);
         model.addAttribute("textParam", lxx ? "?text=lxx" : "");

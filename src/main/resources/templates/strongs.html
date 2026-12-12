@@ -10,7 +10,9 @@
 <main>
     <div class="margin">
         <div class="lbl" th:text="${hebrew} ? 'Hebrew lexicon' : 'Greek lexicon'">Greek lexicon</div>
-        <div class="m-num" th:text="${display}">G26</div>
+        <!-- The G or H set a little bigger, so it stands as tall as the digits (user's request, 2026-12-11) -->
+        <div class="m-num"><span class="m-num-l" th:classappend="${hebrew} ? 'h' : 'g'" th:text="${#strings.substring(display, 0, 1)}">G</span><th:block
+                th:text="${#strings.substring(display, 1)}">26</th:block></div>
     </div>
     <div class="body strongs-page">
         <div class="strongs-head" id="meaning">
