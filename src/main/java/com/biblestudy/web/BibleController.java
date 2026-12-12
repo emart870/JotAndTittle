@@ -111,6 +111,12 @@ public class BibleController {
     @GetMapping("/verse/{book}/{chapter}/{verse}")
     public String verse(@PathVariable String book, @PathVariable int chapter, @PathVariable int verse,
                         @RequestParam(name = "text", defaultValue = "") String text, Model model) {
+        verseModel(book, chapter, verse, text, model);
+        return "verse";
+    }
+
+    /** Everything the verse page shows (a /test-showcase round can use it to try another layout of the same page). */
+    public void verseModel(String book, int chapter, int verse, String text, Model model) {
         Book b = findBook(book);
         if (!repo.verseExists(b, chapter, verse)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -153,7 +159,6 @@ public class BibleController {
         model.addAttribute("notesFolder", notes.folder().toString());
         model.addAttribute("prev", repo.previousVerse(b, chapter, verse).orElse(null));
         model.addAttribute("next", repo.nextVerse(b, chapter, verse).orElse(null));
-        return "verse";
     }
 
     private void count(List<BibleRepository.Word> words, Map<String, Integer> counts, boolean lxx) {

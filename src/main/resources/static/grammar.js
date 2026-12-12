@@ -42,14 +42,8 @@
         document.querySelectorAll('.rl-word.on').forEach(function (w) { w.classList.remove('on'); });
         go.closest('.rl-word').classList.add('on');
         document.querySelectorAll('.wd').forEach(function (n) { n.hidden = n !== note; });
-        var box = note.closest('.note-word');
-        if (box) box.scrollTop = 0;
-        if (!keep) {
-            history.replaceState(history.state, '', '#w=' + note.id);
-            // When the note is under the verse (a narrow window) and out of sight, bring it into view.
-            var r = note.getBoundingClientRect();
-            if (r.top > innerHeight || r.bottom < 0) note.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        // The page doesn't move: the note shows under the verse, where you scroll to read it (user's request).
+        if (!keep) history.replaceState(history.state, '', '#w=' + note.id);
     }
     addEventListener('click', function (e) {
         if (!e.target.closest || e.target.closest('a, .rl-check')) return;
@@ -305,106 +299,83 @@
             }
         });
 
-        // Focus on my notes: hides the interlinear and the note on the word, so the verse and your notes share the
-        // page. It stays on (for every verse) until it is pressed again; fragments.html sets it before the page draws.
-        var focusButton = document.querySelector('[data-notes-focus]'), FOCUS = 'bibleStudy.notesFocus';
-        function setFocus(on, keep) {
-            document.documentElement.classList.toggle('notes-focus', on);
-            focusButton.setAttribute('aria-pressed', String(on));
-            if (!keep) return;
-            try { if (on) localStorage.setItem(FOCUS, 'on'); else localStorage.removeItem(FOCUS); } catch (x) {}
-        }
-        setFocus(document.documentElement.classList.contains('notes-focus'));
-        focusButton.addEventListener('click', function () { setFocus(focusButton.getAttribute('aria-pressed') !== 'true', true); });
+        // Focus on my notes was taken out (user's request, 2026-12-11): forget the old setting.
+        try { localStorage.removeItem('bibleStudy.notesFocus'); } catch (x) {}
     }
-    // The widths of the columns. Dragging a line between them (or focusing it and pressing ← →) moves width from
-    // one column to its neighbour: the verse takes whatever the note and your notes leave. The widths are kept for
-    // this tab while you stay on this verse (selecting other words, reloading, switching Hebrew / LXX), and are
-    // dropped when you open another verse, so coming back shows the usual widths. A double-click puts them back.
+    // The width of your notes. Dragging the line between the verse and your notes (or focusing it and pressing
+    // ← →, with Shift for bigger steps) moves width between the two, from the widths they have when the drag starts;
+    // the notes keep at least 300 px and the verse at least 420 px. The width is kept for this tab while you stay
+    // on this verse (selecting other words, reloading, switching Hebrew / LXX) and dropped when you open another
+    // verse, so coming back shows the usual width. A double-click puts it back.
     var page = document.querySelector('main[data-verse]');
-    if (page) {
-        var COLS = 'bibleStudy.verseColumns', MIN = { note: 240, notes: 220, side: 260, text: 360 };
-        var wide = matchMedia('(min-width: 1660px)');
-        function width(name) {
-            var el = { text: '.text', note: '.note-word', notes: '.notes', side: '.side' }[name];
-            return page.querySelector(el).getBoundingClientRect().width;
+    var handle = page && page.querySelector('[data-col-handle]');
+    if (handle) {
+        var COLS = 'bibleStudy.verseColumns', MIN_NOTES = 300, MIN_TEXT = 420;
+        var notesBox = page.querySelector('.notes'), textBox = page.querySelector('.text');
+        function widths() {
+            return { notes: notesBox.getBoundingClientRect().width, text: textBox.getBoundingClientRect().width };
         }
-        function set(widths, keep) {
-            ['note', 'notes', 'side'].forEach(function (k) {
-                if (widths && widths[k]) page.style.setProperty('--w-' + k, Math.round(widths[k]) + 'px');
-                else page.style.removeProperty('--w-' + k);
-            });
-            if (!keep) return;
-            try {
-                var now = {};
-                ['note', 'notes', 'side'].forEach(function (k) {
-                    var v = page.style.getPropertyValue('--w-' + k);
-                    if (v) now[k] = parseFloat(v);
-                });
-                sessionStorage.setItem(COLS, JSON.stringify({ verse: page.dataset.verse, widths: now }));
-            } catch (x) {}
+        // For screen readers: the notes' width, and how far it can go
+        function describe() {
+            var w = widths();
+            if (!w.notes) return;
+            handle.setAttribute('aria-valuemin', MIN_NOTES);
+            handle.setAttribute('aria-valuemax', Math.round(Math.max(MIN_NOTES, w.notes + w.text - MIN_TEXT)));
+            handle.setAttribute('aria-valuenow', Math.round(w.notes));
+            handle.setAttribute('aria-valuetext', 'Your notes ' + Math.round(w.notes) + ' pixels wide');
+        }
+        function setWidth(w, keep) {
+            if (w) page.style.setProperty('--notes-col', 'minmax(' + MIN_NOTES + 'px, ' + Math.round(w) + 'px)');
+            else page.style.removeProperty('--notes-col');
+            if (keep) {
+                try {
+                    if (w) sessionStorage.setItem(COLS, JSON.stringify({ verse: page.dataset.verse, notes: Math.round(w) }));
+                    else sessionStorage.removeItem(COLS);
+                } catch (x) {}
+            }
+            describe();
         }
         function restore() {
             var saved = null;
             try { saved = JSON.parse(sessionStorage.getItem(COLS)); } catch (x) {}
-            if (saved && saved.verse === page.dataset.verse) { set(saved.widths); return; }
-            set(null);
-            try { sessionStorage.removeItem(COLS); } catch (x) {}
+            if (saved && saved.verse === page.dataset.verse && typeof saved.notes === 'number') setWidth(saved.notes);
+            else setWidth(null, true);
         }
         restore();
         addEventListener('pageshow', function (e) { if (e.persisted) restore(); });
+        addEventListener('resize', describe);
 
-        // Move the line by dx pixels (to the right is positive), from the widths at the start.
-        function move(handle, start, dx) {
-            var widths = {};
-            ['note', 'notes', 'side'].forEach(function (k) {
-                var v = page.style.getPropertyValue('--w-' + k);
-                if (v) widths[k] = parseFloat(v);
-            });
-            if (handle === 'note') {   // between the note on the word and your notes
-                var both = start.note + start.notes;
-                widths.note = Math.max(MIN.note, Math.min(both - MIN.notes, start.note + dx));
-                widths.notes = both - widths.note;
-            } else {                   // between the verse and the column(s) beside it
-                var k = wide.matches ? 'note' : 'side';
-                widths[k] = Math.max(MIN[k], Math.min(start[k] + start.text - MIN.text, start[k] - dx));
-            }
-            set(widths, true);
+        // dx: how far the line has moved, to the right positive (the notes get narrower)
+        function move(from, dx) {
+            setWidth(Math.max(MIN_NOTES, Math.min(from.notes + from.text - MIN_TEXT, from.notes - dx)), true);
         }
-        function startWidths() {
-            return { text: width('text'), note: width('note'), notes: width('notes'), side: width('side') };
-        }
-        page.querySelectorAll('[data-col-handle]').forEach(function (h) {
-            var name = h.getAttribute('data-col-handle'), x0, start;
-            h.addEventListener('pointerdown', function (e) {
-                if (e.button !== 0) return;
-                x0 = e.clientX;
-                start = startWidths();
-                h.setPointerCapture(e.pointerId);
-                h.classList.add('dragging');
-                document.body.classList.add('resizing-columns');
-                e.preventDefault();
-            });
-            h.addEventListener('pointermove', function (e) {
-                if (start) move(name, start, e.clientX - x0);
-            });
-            function stop() {
-                start = null;
-                h.classList.remove('dragging');
-                document.body.classList.remove('resizing-columns');
-            }
-            h.addEventListener('pointerup', stop);
-            h.addEventListener('pointercancel', stop);
-            h.addEventListener('keydown', function (e) {
-                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-                move(name, startWidths(), (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 64 : 16));
-                e.preventDefault();
-            });
-            h.addEventListener('dblclick', function () {
-                set(null);
-                try { sessionStorage.removeItem(COLS); } catch (x) {}
-            });
+        var x0, start = null;
+        handle.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0) return;
+            x0 = e.clientX;
+            start = widths();
+            handle.setPointerCapture(e.pointerId);
+            handle.classList.add('dragging');
+            document.body.classList.add('resizing-columns');
+            e.preventDefault();
         });
+        handle.addEventListener('pointermove', function (e) {
+            if (start) move(start, e.clientX - x0);
+        });
+        function stop() {
+            start = null;
+            handle.classList.remove('dragging');
+            document.body.classList.remove('resizing-columns');
+        }
+        handle.addEventListener('pointerup', stop);
+        handle.addEventListener('pointercancel', stop);
+        handle.addEventListener('lostpointercapture', stop);
+        handle.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            move(widths(), (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 64 : 16));
+            e.preventDefault();
+        });
+        handle.addEventListener('dblclick', function () { setWidth(null, true); });
     }
 
     // Picking words on the reading line for the word search. With "Search Multiple Words" on (the class

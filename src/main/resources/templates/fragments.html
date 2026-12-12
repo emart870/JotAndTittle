@@ -10,9 +10,7 @@
     <script th:src="@{/gestures.js}" defer></script>
     <script th:src="@{/scrollbars.js}" defer></script>
     <!-- Before the page draws: if the grammar colours were turned off, keep them off (no flash of colour) -->
-    <!-- ... and if "Focus on my notes" was on (verse pages), keep it on -->
-    <script>try { if (localStorage.getItem('bibleStudy.grammarColours') === 'off') document.documentElement.classList.add('hl-off');
-        if (localStorage.getItem('bibleStudy.notesFocus') === 'on') document.documentElement.classList.add('notes-focus'); } catch (e) {}</script>
+    <script>try { if (localStorage.getItem('bibleStudy.grammarColours') === 'off') document.documentElement.classList.add('hl-off'); } catch (e) {}</script>
 </head>
 <body>
 

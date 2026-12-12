@@ -53,9 +53,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* A column that scrolls on its own shows its scrollbar only while it scrolls, then fades it out (user's request,
    2026-12-11): scrollbars.js marks it .scrolling, and --sb, a registered colour, fades between the two */
 @property --sb { syntax: "<color>"; inherits: true; initial-value: transparent; }
-.note-word, .notes, .side, .word-chart, .strongs-rail { scrollbar-color: var(--sb) transparent; transition: --sb 0.6s; }
+.notes, .word-chart, .strongs-rail { scrollbar-color: var(--sb) transparent; transition: --sb 0.6s; }
 .scrolling { --sb: var(--ink3); transition-duration: 0.12s; }
-@media (prefers-reduced-motion: reduce) { .note-word, .notes, .side, .word-chart, .strongs-rail { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .notes, .word-chart, .strongs-rail { transition: none; } }
 ::selection { background: rgba(224, 137, 90, 0.3); }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 2px; }
 
@@ -364,13 +364,15 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 
 /* ---------- a verse, word by word ---------- */
 
-/* The columns of a verse page, with a gutter track between each (where the drag handles sit). The text takes the
-   width left over; the note on the word and your notes have set widths (--w-note, --w-notes; one --w-side when the
-   two share a column), which dragging a handle changes for this verse (grammar.js). */
+/* The columns of a verse page: the margin, the text (the English, the interlinear and, under them, the note on the
+   selected word) and your notes, with a gutter track between (where the drag line sits). By default the verse and
+   your notes share the width left over, the notes 0.93 times the verse (the share in the user's screenshot of
+   2026-12-11: about 614 and 573 px in a 1477 px window). Dragging the line sets --notes-col to a width in pixels for
+   this verse (grammar.js). The notes never squeeze the text under 420 px, nor go under 300 px themselves. (The user's
+   choice of 2026-12-11, tried on /test-showcase: the word's note under the verse, so the notes have room.) */
 .verse-page {
-    --w-note: 320px; --w-notes: 340px; --w-side: 320px;
     column-gap: 0;
-    grid-template-columns: var(--margin) var(--gutter) minmax(360px, 1fr) var(--gutter) var(--w-note) var(--gutter) var(--w-notes);
+    grid-template-columns: var(--margin) var(--gutter) minmax(420px, 1fr) var(--gutter) var(--notes-col, minmax(300px, 0.93fr));
 }
 .verse-page > .margin { grid-column: 1; grid-row: 1; }
 /* The book's name bigger, "3:16" a little smaller (user's request, 2026-12-11); a long name is set smaller so its
@@ -497,25 +499,28 @@ body.picking { padding-bottom: 88px; }
 .rp-stepper input::-webkit-inner-spin-button, .rp-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .rp-unit { padding: 0 8px 0 5px; font: 14px var(--sans); color: var(--ink2); }
 
-/* ---------- a verse: the side column (the note on the selected word, and your notes) ---------- */
+/* ---------- a verse: the note on the selected word (under the verse), and your notes (beside it) ---------- */
 
 .side { display: contents; }
-.note-word, .notes { position: sticky; top: 32px; align-self: start; max-height: calc(100vh - 64px); overflow: auto; min-width: 0; padding: 4px 4px 8px 0; }
-.note-word { grid-column: 5; grid-row: 1; }
-.notes { grid-column: 7; grid-row: 1; }
+.note-word { grid-column: 3; grid-row: 2; min-width: 0; margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.note-word .wd { max-width: 720px; }
+/* Your notes stay in view, as tall as the window, while the verse and the word's note scroll */
+.notes {
+    grid-column: 5; grid-row: 1 / span 2; position: sticky; top: 32px; align-self: start;
+    max-height: calc(100vh - 64px); overflow: auto; min-width: 0; padding: 4px 4px 8px 0;
+}
 /* Room under the last line, so it can scroll clear of the page corner (the next verse) */
-.notes, .verse-page .side { scroll-padding-bottom: 96px; }
+.notes { scroll-padding-bottom: 96px; }
 .notes > :last-child { margin-bottom: 64px; }
 
-/* The lines between the columns: drag one to change the widths, or focus it and use the arrow keys; a double-click
-   puts the widths back. Each is a narrow strip in the middle of its gutter, with the hairline down its centre. */
+/* The line between the verse and your notes: drag it to change the widths, or focus it and use the arrow keys; a
+   double-click puts them back. A narrow strip in the middle of its gutter, with the hairline down its centre. */
 .col-handle {
-    position: sticky; top: 32px; grid-row: 1; align-self: start; justify-self: center;
+    position: sticky; top: 32px; grid-row: 1 / span 2; align-self: start; justify-self: center;
     display: flex; justify-content: center; width: 17px; height: calc(100vh - 64px);
     cursor: col-resize; touch-action: none;
 }
 .col-handle[data-col-handle="text"] { grid-column: 4; }
-.col-handle[data-col-handle="note"] { grid-column: 6; }
 .col-handle::before {
     content: ""; width: 1px; height: 100%; border-radius: 2px; background: var(--rule);
     transition: background-color 0.15s, width 0.15s;
@@ -524,26 +529,15 @@ body.picking { padding-bottom: 88px; }
 .col-handle:focus-visible { outline: none; }
 body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; user-select: none; }
 
-/* Narrower: the notes go under the note on the word, in one column that scrolls as one */
-@media (max-width: 1659px) {
-    .verse-page { grid-template-columns: var(--margin) var(--gutter) minmax(360px, 1fr) var(--gutter) var(--w-side); }
-    .side {
-        display: block; grid-column: 5; grid-row: 1; position: sticky; top: 32px; align-self: start;
-        max-height: calc(100vh - 64px); overflow: auto; min-width: 0; padding: 4px 4px 8px 0;
-    }
-    .note-word, .notes { position: static; max-height: none; overflow: visible; padding: 0; }
-    .notes { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--rule); }
-    .col-handle[data-col-handle="note"] { display: none; }
-}
-/* Narrower still: the side column goes under the verse, and the widths are fixed */
+/* Narrower: your notes go under the word's note, and the widths are fixed */
 @media (max-width: 1180px) {
     .verse-page { grid-template-columns: var(--margin) var(--gutter) minmax(0, 1fr); }
-    .side { grid-column: 3; grid-row: 2; position: static; max-height: none; overflow: visible; margin-top: 64px; padding: 32px 0 0; border-top: 1px solid var(--rule); }
+    .notes { grid-column: 3; grid-row: 3; position: static; max-height: none; overflow: visible; margin-top: 64px; padding: 32px 0 0; border-top: 1px solid var(--rule); }
     .col-handle { display: none; }
 }
 @media (max-width: 900px) {
     .verse-page { grid-template-columns: minmax(0, 1fr); }
-    .verse-page > .margin, .verse-page > .text, .side { grid-column: 1; grid-row: auto; }
+    .verse-page > .margin, .verse-page > .text, .note-word, .notes { grid-column: 1; grid-row: auto; }
 }
 
 /* The note on the selected word */
@@ -641,7 +635,7 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .n-pop .w:lang(he) { font-family: var(--hebrew-font); }
 .n-sl:hover .n-pop, .n-sl:focus-within .n-pop { display: block; }
 
-/* The buttons over the note: formatting (they add the marks to the text), and Focus on my notes */
+/* The buttons over the note: formatting (they add the marks to the text) */
 .notes-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
 .nb-group { display: flex; gap: 6px; }
 .nb {
@@ -669,21 +663,6 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .notes-tools { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; font: 12px/1.5 var(--sans); }
 .notes-tools a, .notes-tools button { padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink2); }
 .notes-tools a:hover, .notes-tools button:hover { color: var(--acc); text-decoration: none; }
-
-/* Focus on my notes (html.notes-focus, kept for every verse): the interlinear and the note on the word are hidden,
-   and the verse and your notes share the page, the notes wider */
-.notes-focus .verse-page .text .rule, .notes-focus .verse-page .rl-line, .notes-focus .note-word,
-.notes-focus .col-handle { display: none; }
-@media (min-width: 1181px) {
-    .notes-focus .verse-page { grid-template-columns: var(--margin) var(--gutter) minmax(300px, 2fr) var(--gutter) minmax(380px, 3fr); }
-    .notes-focus .side {
-        display: block; grid-column: 5; grid-row: 1; position: sticky; top: 32px; align-self: start;
-        max-height: calc(100vh - 64px); overflow: auto; min-width: 0; padding: 4px 4px 8px 0;
-    }
-    .notes-focus .notes { position: static; max-width: 760px; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; }
-    .notes-focus .notes-text, .notes-focus .notes-view { min-height: max(320px, calc(100vh - 300px)); }
-}
-@media (max-width: 1180px) { .notes-focus .side { margin-top: 32px; } }
 
 /* ---------- Your notes: every note, searched ---------- */
 .notes-page .m-big { font-size: min(80px, calc(98px / (var(--n, 1) * 0.5 + 0.28))); margin-bottom: 2px; }
