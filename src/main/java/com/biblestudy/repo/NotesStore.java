@@ -94,6 +94,18 @@ public class NotesStore {
         return read(book).getOrDefault(chapter + ":" + verse, "");
     }
 
+    /** A chapter's notes: verse number to its note (verses with none left out). */
+    public synchronized Map<Integer, String> chapter(Book book, int chapter) {
+        Map<Integer, String> out = new TreeMap<>();
+        String prefix = chapter + ":";
+        read(book).forEach((key, text) -> {
+            if (key.startsWith(prefix)) {
+                out.put(Integer.parseInt(key.substring(prefix.length())), text);
+            }
+        });
+        return out;
+    }
+
     /** Saves the note on a verse; an empty note is removed (and a book with no notes left loses its file). */
     public synchronized void put(Book book, int chapter, int verse, String text) throws IOException {
         Map<String, String> notes = read(book);
@@ -274,7 +286,7 @@ public class NotesStore {
     }
 
     /** Writes a whole new file and then swaps it in, so a half-written file is never seen (or synced). */
-    private static void writeAtomically(Path file, String text) throws IOException {
+    static void writeAtomically(Path file, String text) throws IOException {
         Path temp = file.resolveSibling(file.getFileName() + ".saving");
         Files.writeString(temp, text, StandardCharsets.UTF_8);
         try {
@@ -306,7 +318,7 @@ public class NotesStore {
     }
 
     /** "3:9" before "3:16" before "10:1". */
-    private static final Comparator<String> BY_VERSE = (a, b) -> {
+    static final Comparator<String> BY_VERSE = (a, b) -> {
         Matcher x = VERSE.matcher(a), y = VERSE.matcher(b);
         if (x.matches() && y.matches()) {
             int c = Integer.compare(Integer.parseInt(x.group(1)), Integer.parseInt(y.group(1)));

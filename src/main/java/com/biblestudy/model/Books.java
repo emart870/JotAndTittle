@@ -143,6 +143,36 @@ public final class Books {
         return Optional.ofNullable(match);
     }
 
+    /** Text that is still only (the start of) a book's name: "Psa", "1 jo", "song of"; not "Psa 23". */
+    private static final Pattern BOOK_SO_FAR = Pattern.compile("^\\s*(?:[1-3]\\s*)?\\p{L}[\\p{L} .]*$");
+
+    /**
+     * Books to suggest while a book's name is being typed (the cross-reference field): first the book it is a code or
+     * short form of ("jn": John), then those whose name starts with it ("Psa": Psalms), then those with a code or
+     * short form that does ("jnh": Jonah), then those whose name has it inside ("john": 1 John, 2 John, 3 John), each
+     * group in Bible order. Nothing once a chapter is typed.
+     */
+    public static List<Book> suggest(String text, int max) {
+        if (text == null || !BOOK_SO_FAR.matcher(text).matches()) {
+            return List.of();
+        }
+        String key = normalize(text);
+        Book exact = BY_KEY.get(key); // "jn" is John's own short form, ahead of Jonah's "jnh"
+        List<List<Book>> groups = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        for (Book book : ALL) {
+            if (book == exact) {
+                groups.get(0).add(book);
+            } else if (normalize(book.name()).startsWith(key) || normalize(book.bsbName()).startsWith(key)) {
+                groups.get(1).add(book);
+            } else if (BY_KEY.entrySet().stream().anyMatch(e -> e.getValue() == book && e.getKey().startsWith(key))) {
+                groups.get(2).add(book);
+            } else if (normalize(book.name()).contains(key)) {
+                groups.get(3).add(book);
+            }
+        }
+        return groups.stream().flatMap(List::stream).limit(max).toList();
+    }
+
     /** A parsed reference. chapter and verse may be null when the user typed only a book or a chapter. */
     public record Reference(Book book, Integer chapter, Integer verse) {
     }
