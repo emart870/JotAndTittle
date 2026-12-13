@@ -358,8 +358,162 @@ a.m-big:hover { color: var(--acc); text-decoration: none; }
 .verse-list .verse-text { padding-left: 14px; border-left: 2px solid var(--rule-2); transition: border-color 0.15s; }
 .verse-list li:has(.verse-num:hover) .verse-text, .verse-list li:has(.verse-num:focus-visible) .verse-text,
 .verse-list li:target .verse-text { border-left-color: var(--acc); }
+/* A verse page: the verses around it are quieter, the verse itself has its bar and number in the accent (and its
+   number is not a link); pointing at another verse's number lights it as on the chapter page */
+.verse-page .verse-list { max-width: none; }
+.verse-list.around li:not(.cur) .vt, .verse-list.around li:not(.cur) .verse-num { color: var(--ink3); }
+.verse-list.around li:not(.cur):has(.verse-num:hover) .vt, .verse-list.around li:not(.cur):has(.verse-num:focus-visible) .vt { color: var(--ink); }
+.verse-list.around li:not(.cur) .verse-num:hover, .verse-list.around li:not(.cur) .verse-num:focus-visible { color: var(--acc); }
+.verse-list.around li.cur .verse-text { border-left-color: var(--acc); }
 @media (prefers-reduced-motion: reduce) { .verse-list li, .verse-list .verse-text { transition: none; } }
 @media (max-width: 460px) { .verse-list li { --vn: 38px; --vgap: 6px; font-size: 18px; } }
+/* Your cross-references (the user's picks on /test-showcase, 2026-12-12). After a word that has some, a small raised
+   letter (a, b, c… through the chapter; its circle was taken off at the user's request, 2026-12-12); clicking it unfolds the verses it points to under the verse, with their
+   text. Ctrl+right-click on a word opens the box for adding. */
+/* A word, its letter and its marks stay on one line (a line may break before a button otherwise) */
+.xr-wm { white-space: nowrap; }
+/* The letter is the button (its padding makes it easier to click); underlined while its verses are unfolded */
+.xr-mark {
+    display: inline-block; margin: 0 1px; padding: 1px 3px 2px; border: 0; border-radius: 4px; background: none;
+    font: italic 600 14px/1 var(--serif); color: var(--acc); vertical-align: 0.5em; cursor: pointer;
+    text-decoration: underline transparent; text-underline-offset: 3px; text-decoration-thickness: 1.5px;
+}
+.xr-mark:hover { background: var(--acc-soft); }
+.xr-mark[aria-expanded="true"] { text-decoration-color: var(--acc); }
+/* A verse's own cross-references on a verse page (the user's pick, "A mark at the verse's end", 2026-12-12): a →
+   after the verse, bigger than a letter and on the middle of the line rather than raised */
+.xr-mark.xr-whole { margin-left: 2px; padding: 0 5px 5px 4px; font: 400 21px/1 var(--sans); vertical-align: -1px; }
+/* its fold-out: no heading, only Edit (user's request, 2026-12-12); in Edit each verse's name is struck out by a click
+   and its text with it, as in the chapter page's side column */
+.xr-whole-head .xr-edit { margin-left: 0; }
+.xr-panel .xr-strike { font-size: 14px; }
+.xr-panel p:has(> .xr-strike[aria-pressed="true"]) .xr-q { text-decoration: line-through; color: var(--ink3); }
+/* Your notes on words (the user's picks, 2026-12-12): a small raised number after the word (1, 2, 3… through the
+   chapter), in Palatino and upright, so it reads apart from the italic letters even with colour off; it unfolds the
+   lines under the word's heading in your note on the verse ("world" 2:). */
+.wn-mark {
+    display: inline-block; margin: 0 1px; padding: 1px 3px 2px; border: 0; border-radius: 4px; background: none;
+    font: 600 13px/1 var(--palatino); color: var(--ink2); vertical-align: 0.55em; cursor: pointer;
+    text-decoration: underline transparent; text-underline-offset: 3px; text-decoration-thickness: 1.5px;
+}
+.wn-mark:hover { background: var(--acc-soft); color: var(--ink); }
+.wn-mark[aria-expanded="true"] { color: var(--ink); text-decoration-color: currentColor; }
+/* A letter and a number on one word: the letter first, then a comma, then the number (user's request, 2026-12-12) */
+.mk-sep { margin: 0 -1px 0 -2px; font: 600 13px/1 var(--palatino); color: var(--ink3); vertical-align: 0.55em; }
+
+/* A verse as a whole (the user's pick of seven on /test-showcase, "A side column", 2026-12-12): beside each verse, as
+   in a study Bible's margin, its own cross-references and your note on it. The
+   column sits beside the verses on the page's full width. */
+.verse-list:has(.va-side) { max-width: 1020px; }
+.verse-list li:has(.va-side) { grid-template-columns: var(--vn) minmax(0, 1fr) 230px; }
+.va-side { grid-column: 3; grid-row: 1; align-self: stretch; min-width: 0; margin-left: 14px; padding: 6px 0 4px 14px;
+    border-left: 2px solid var(--rule-2); font: 13px/1.5 var(--sans); color: var(--ink2); overflow-wrap: anywhere;
+    transition: border-color 0.15s; }
+/* its line lights with the verse's own when the verse number is pointed at (user's request, 2026-12-12) */
+.verse-list li:has(.verse-num:hover) .va-side, .verse-list li:has(.verse-num:focus-visible) .va-side,
+.verse-list li:target .va-side { border-left-color: var(--acc); }
+@media (prefers-reduced-motion: reduce) { .va-side { transition: none; } }
+.va-side p { margin: 0 0 4px; }
+.va-refs a { font-weight: 600; }
+.va-sn { font: italic 14.5px/1.5 var(--serif); white-space: pre-line; }
+/* Editing (the user's picks, 2026-12-12): the verses one to a line, each struck out by a click (the → again removes
+   it) and moved by its grip, and a field under them */
+/* the → before them is the button that edits them (user's request, 2026-12-12); a verse with none shows it only while
+   editing */
+.va-arrow { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 22px;
+    margin: 0 4px 0 -4px; padding: 0 1px 6px 0; border: 0; border-radius: 4px; background: none; cursor: pointer;
+    font: 22px/1 var(--sans); color: var(--acc); vertical-align: -5px; }
+.va-arrow:hover, .va-arrow[aria-pressed="true"] { background: var(--acc-soft); }
+.va-side:not(.va-editing) .va-empty { display: none; }
+.va-editing .va-links, .va-editing .va-sn { display: none; }
+.va-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 1px; }
+.verse-list .va-list > li { display: flex; align-items: center; gap: 4px; min-height: 26px; margin: 0; padding: 0 2px;
+    border-radius: 4px; font: 13px/1.5 var(--sans); }
+.verse-list .va-list > li.xr-dragging { background: var(--acc-soft); }
+.va-strike { padding: 0; border: 0; background: none; cursor: pointer; font: 600 13px/1.5 var(--sans); color: var(--acc); text-align: left; }
+.va-strike:hover { text-decoration: underline; }
+.va-strike[aria-pressed="true"] { text-decoration: line-through; color: var(--ink3); font-weight: 400; }
+.va-addf { display: flex; gap: 6px; align-items: center; margin: 2px 0 8px; }
+.va-addf .xr-field { flex: 1; min-width: 0; }
+.va-addf .xr-input { min-width: 0; font-size: 14px; }
+.va-addf .nb { flex: none; }
+.va-ed .xr-err { margin: 0 0 6px; }
+.xr-panel-head .wn-mark { margin: 0 4px 0 0; padding: 0; vertical-align: 0.1em; cursor: default; }
+.xr-panel .wn-note { white-space: pre-line; color: var(--ink2); }
+.xr-panel .wn-empty { font: italic 14px var(--serif); color: var(--ink3); }
+.xr-panel .xr-tbtn { margin-top: 8px; }
+.xr-panel { margin: 10px 0 6px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.xr-panel-head { font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+.xr-panel-head .xr-mark { margin: 0 4px 0 0; padding: 0; vertical-align: 0.1em; cursor: default; }
+.xr-panel-head i { font: italic 15px var(--serif); color: var(--ink); }
+.xr-panel p { margin: 6px 0 0; font-size: 16.5px; line-height: 1.55; }
+.xr-panel a { margin-right: 6px; font: 600 13px var(--sans); white-space: nowrap; }
+.xr-q { color: var(--ink2); }
+.xr-q::before { content: "“"; }
+.xr-q::after { content: "”"; }
+/* At a verse's end: the verses pointing to it, each with the word it was added on */
+.xr-on { margin-right: 6px; font: 12.5px var(--sans); color: var(--ink3); }
+/* While Ctrl is held (crossrefs.js), the word under the mouse lights up: Ctrl+click writes a note on it, Ctrl+right-click
+   adds a cross-reference (user's request, 2026-12-12). Not without Ctrl. */
+.xr-ctrl .verse-list .vt [data-w]:hover {
+    background: var(--acc-soft); color: var(--ink); border-radius: 3px; cursor: pointer;
+    box-shadow: 0 0 0 2px var(--acc-soft);
+}
+/* While Ctrl is held, the hand stays over the whole verse list, between the words too (user's request, 2026-12-12) */
+.xr-ctrl .verse-list .verse-text, .xr-ctrl .verse-list .verse-text * { cursor: pointer; }
+/* Edit in a fold-out (the user's pick, 2026-12-12: "An Edit switch"): a × after each verse, and a grip (⠿) to drag a
+   verse to a new place or move it with ↑ ↓; a removed verse leaves a line with Undo */
+.xr-edit { margin-left: 10px; }
+.xr-edit[aria-pressed="true"] { color: var(--acc); font-weight: 600; }
+.xr-panel .xr-x { margin: 0 6px 0 -4px; vertical-align: 0.05em; }
+.xr-x:hover { background: var(--acc-soft); }
+.xr-grip {
+    margin: 0 6px 0 -4px; padding: 0 4px; border: 0; border-radius: 4px; background: none; cursor: grab; touch-action: none;
+    font: 15px/1 var(--sans); color: var(--ink3); vertical-align: 0.05em;
+}
+.xr-grip:hover { color: var(--ink); background: var(--acc-soft); }
+.xr-dragging { background: var(--acc-soft); outline: 1px dashed var(--rule-2); outline-offset: 2px; }
+.xr-dragging .xr-grip { cursor: grabbing; }
+.xr-more { margin-top: 10px; }
+.xr-more .xr-add-row { margin-top: 0; }
+/* The box for adding: the word, its cross-references (× takes one away), a verse to type */
+.xr-add {
+    position: relative;
+    max-width: 560px; margin: 12px 0 6px; padding: 12px 16px; border: 1px solid var(--rule-2); border-radius: 6px;
+    background: var(--surface); font: 13px/1.5 var(--sans); color: var(--ink2);
+}
+.xr-add-head { padding-right: 32px; }
+.xr-add-head b { font: italic 16px var(--serif); color: var(--ink); }
+/* The box's close button, in its top right corner over the Add button, so the field and Add reach the box's right
+   edge (in place of Done; user's requests, 2026-12-12) */
+.xr-close {
+    position: absolute; top: 6px; right: 16px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px;
+    background: none; cursor: pointer; font: 18px/1 var(--sans); color: var(--ink3);
+}
+.xr-close:hover { color: var(--ink); background: var(--acc-soft); }
+.xr-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+/* The field and, under it while a book's name is typed, the books it could be (user's request, 2026-12-12) */
+.xr-field { position: relative; display: flex; flex: 1; min-width: 180px; }
+.xr-sug {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; margin: 0; padding: 4px 0; list-style: none;
+    border: 1px solid var(--rule-2); border-radius: 6px; background: var(--surface);
+}
+.xr-sug li { padding: 4px 12px; font: 15.5px/1.4 var(--serif); color: var(--ink2); cursor: pointer; }
+.xr-sug li:hover, .xr-sug li[aria-selected="true"] { background: var(--acc-soft); color: var(--ink); }
+.xr-input {
+    flex: 1; min-width: 0; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule-2); outline: 0; background: none;
+    font: italic 15.5px var(--palatino); color: var(--ink);
+}
+.xr-input:focus { border-bottom-color: var(--acc); }
+.xr-input::placeholder { color: var(--ink3); }
+.xr-err { margin: 6px 0 0; color: var(--error); }
+.xr-err:empty { display: none; }
+.xr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.xr-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 10px; border: 1px solid var(--rule-2); border-radius: 999px; color: var(--ink); }
+.xr-x { padding: 1px 6px; border: 0; border-radius: 999px; background: none; cursor: pointer; font: 14px/1 var(--sans); color: var(--ink3); }
+.xr-x:hover { color: var(--acc); }
+.xr-tbtn { padding: 0; border: 0; background: none; cursor: pointer; font: 12.5px/1.5 var(--sans); color: var(--ink2); }
+.xr-tbtn:hover { color: var(--acc); }
 /* A verse page: the verses around it are quieter */
 .context .v { color: var(--ink3); }
 .context .v.cur { color: var(--ink); }

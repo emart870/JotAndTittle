@@ -28,16 +28,18 @@ import java.util.Optional;
 public class BibleController {
 
     /** How many words the "Most used words" chart shows on a book page and on a chapter page. */
-    static final int BOOK_WORDS = 20, CHAPTER_WORDS = 20;
+    static final int BOOK_WORDS = 20;
 
     private final BibleRepository repo;
     private final NotesStore notes;
     private final NoteViews noteViews;
+    private final CrossRefViews crossRefs;
 
-    public BibleController(BibleRepository repo, NotesStore notes, NoteViews noteViews) {
+    public BibleController(BibleRepository repo, NotesStore notes, NoteViews noteViews, CrossRefViews crossRefs) {
         this.repo = repo;
         this.notes = notes;
         this.noteViews = noteViews;
+        this.crossRefs = crossRefs;
     }
 
     @GetMapping("/")
@@ -132,9 +134,8 @@ public class BibleController {
         int chapters = repo.chapterCount(b);
         model.addAttribute("book", b);
         model.addAttribute("chapter", chapter);
-        model.addAttribute("verses", verses);
-        model.addAttribute("topWords", WordCounts.top(verses.stream().map(BibleRepository.VerseText::text).toList(),
-                CHAPTER_WORDS));
+        // each verse word by word, with your cross-references as lettered footnotes (CrossRefViews)
+        model.addAttribute("rows", crossRefs.rows(b, chapter, verses));
         model.addAttribute("nameLen", nameLen(b));
         // The previous and next chapter, in the page's bottom corners; past either end of the book, the chapter of
         // the book before or after it, in the home page's order (as the verse page's corners go)
@@ -200,9 +201,10 @@ public class BibleController {
             List<BibleRepository.Word> words = repo.words(b, chapter, verse);
             model.addAttribute("words", words);
             count(words, counts, false);
-            // The verses around it, in English, read as one passage above the interlinear
-            model.addAttribute("chapterVerses", repo.chapter(b, chapter).stream()
-                    .filter(v -> Math.abs(v.verse() - verse) <= 2).toList());
+            // The verses around it, in English, each on its own line as on the chapter page, with your
+            // cross-references lettered as there (user's request, 2026-12-12)
+            model.addAttribute("rows", crossRefs.around(b, chapter, verse));
+            model.addAttribute("around", verse);
         }
         model.addAttribute("counts", counts);
         // Your notes on the verse, from the notes folder (NotesStore), and where that folder is

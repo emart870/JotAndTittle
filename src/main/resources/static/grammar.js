@@ -94,6 +94,8 @@
             }).then(function (r) {
                 if (!r.ok) throw new Error(r.status);
                 if (!pending) status('Saved in ' + place);
+                // the verse list draws its notes on words again (crossrefs.js)
+                document.dispatchEvent(new CustomEvent('notes-saved'));
             }).catch(function () {
                 pending = true;
                 status('Not saved yet: the app isn’t answering. Your text is still here; it will try again.', true);
@@ -234,6 +236,54 @@
             open();
             notes.focus();
             notes.setSelectionRange(at, at);
+        });
+
+        // Words highlighted in the shown note, then Backspace, Delete, Enter, Ctrl+X or a key that types: the box
+        // opens and the key acts on the same words in the text (user's request, 2026-12-12; before, the key did
+        // nothing, the shown note being only a picture of the text). The shown text is the written text without its
+        // marks (**, *, "• ", "> "), so a place in it is found by matching the shown letters to the written ones.
+        function shownOf(node) {   // a piece of a shown line as text, without the Strong's numbers' pop-ups
+            if (node.querySelectorAll) node.querySelectorAll('.n-pop').forEach(function (p) { p.remove(); });
+            return node.textContent;
+        }
+        function textPlace(node, offset, isStart) {
+            var el = node.nodeType === 1 ? node : node.parentNode, line = el.closest('[data-end]');
+            if (!line || !aside.contains(line)) return null;
+            var prev = line.previousElementSibling, from = prev && prev.dataset.end ? +prev.dataset.end + 1 : 0;
+            var src = notes.value.slice(from, +line.dataset.end);
+            var r = document.createRange();
+            r.selectNodeContents(line);
+            var all = shownOf(r.cloneContents());
+            r.setEnd(node, offset);
+            var k = shownOf(r.cloneContents()).length, i = 0;
+            for (var j = 0; j < k && i < src.length; j++, i++) {
+                while (i < src.length && src[i] !== all[j]) i++;   // past the marks
+            }
+            if (isStart && k < all.length) while (i < src.length && src[i] !== all[k]) i++;
+            return from + Math.min(i, src.length);
+        }
+        document.addEventListener('keydown', function (e) {
+            if (!aside.classList.contains('reading') || e.altKey || e.metaKey) return;
+            var cut = e.ctrlKey && e.key.toLowerCase() === 'x';
+            var typed = !e.ctrlKey && e.key.length === 1 ? e.key : e.key === 'Enter' && !e.ctrlKey ? '\n' : '';
+            if (!cut && !typed && e.key !== 'Backspace' && e.key !== 'Delete') return;
+            var sel = getSelection();
+            if (!sel.rangeCount || sel.isCollapsed) return;
+            var view = aside.querySelector('[data-notes-view]'), r = sel.getRangeAt(0);
+            if (!view || !view.contains(r.startContainer) || !view.contains(r.endContainer)) return;
+            var a = textPlace(r.startContainer, r.startOffset, true), b = textPlace(r.endContainer, r.endOffset, false);
+            if (a === null || b === null || b < a) return;
+            var v = notes.value;
+            // the whole of a bold or italic stretch: its marks go with it
+            if (v[a - 1] === '*' && v[b] === '*') {
+                while (v[a - 1] === '*' && v[b] === '*') { a--; b++; }
+            }
+            e.preventDefault();
+            if (cut && navigator.clipboard) navigator.clipboard.writeText(String(sel)).catch(function () {});
+            sel.removeAllRanges();
+            open();
+            notes.focus();
+            replace(a, b, typed, a + typed.length, a + typed.length);
         });
 
         // Formatting: the buttons over the note, and Ctrl+B / Ctrl+I, put marks in the text: **bold**, *italics*,

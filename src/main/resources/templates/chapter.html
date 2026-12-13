@@ -13,20 +13,10 @@
     </div>
     <div class="body">
         <h1 class="visually-hidden" th:text="${book.name} + ' ' + ${chapter}">Genesis 1</h1>
-        <div class="reading-cols">
-        <div>
-        <!-- Each verse on its own line; its number (big, easy to click) opens the verse word by word -->
-        <ol class="verse-list">
-            <li th:each="v : ${verses}" th:id="'v' + ${v.verse}">
-                <a class="verse-num" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"
-                   th:text="${v.verse}" th:attr="aria-label=${book.name} + ' ' + ${chapter} + ':' + ${v.verse} + ', word by word'">1</a>
-                <span class="verse-text" th:text="${v.text}">In the beginning...</span>
-            </li>
-        </ol>
-        <p class="source">Berean Standard Bible</p>
-        </div>
-        <aside th:replace="~{fragments :: wordChart(${topWords}, 'Most Used Words In The Chapter')}"></aside>
-        </div>
+        <!-- Your cross-references (crossrefs.js, CrossRefController): Ctrl+right-click a word to add one (the "Add
+             Cross-References" switch and the "Most used words" chart were taken off this page at the user's request,
+             2026-12-12) -->
+        <ol th:replace="~{chapter :: verses}"></ol>
     </div>
 </main>
 <!-- The previous and next chapter, folded-over corners of the page as on the verse page (user's request, 2026-12-11;
@@ -43,5 +33,74 @@
             th:text="${next.chapter}">1</span></a>
 </nav>
 <footer th:replace="~{fragments :: footer}"></footer>
+<script th:src="@{/crossrefs.js}" defer></script>
+
+<th:block th:if="${false}">
+<!-- Each verse on its own line; its number (big, easy to click) opens the verse word by word. Every word is a span
+     (data-w: its place, VerseWords), which crossrefs.js turns into a button while Add Cross-References is on. A word
+     with cross-references has a small raised letter after it (a, b, c… through the chapter); clicking it unfolds, under
+     the verse, the verses it points to with their text. A verse that others point to has one more letter at its end
+     (cross-references go both ways, user's request 2026-12-12), unfolding the verses that point to it and the word
+     each was added on. A word with a letter is held together with it and its marks (span.xr-wm, no line break inside). Drawn again by
+     CrossRefController after each change.
+     A verse page (around: its verse) shows the same list for the verses around it, its own verse marked and
+     not a link (user's request, 2026-12-12). -->
+<ol th:fragment="verses" class="verse-list" data-xr-list th:classappend="${around != null} ? 'around'"
+    th:attr="data-xr=@{/cross-refs/{b}/{c}(b=${book.code},c=${chapter})},data-around=${around}">
+    <li th:each="r : ${rows}" th:id="'v' + ${r.verse}" th:classappend="${r.verse == around} ? 'cur'"
+        th:attr="data-v=${r.verse},aria-current=${r.verse == around} ? 'true' : null">
+        <span class="verse-num" th:if="${r.verse == around}" th:text="${r.verse}">16</span>
+        <a class="verse-num" th:unless="${r.verse == around}" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${r.verse})}"
+           th:text="${r.verse}" th:attr="aria-label=${book.name} + ' ' + ${chapter} + ':' + ${r.verse} + ', word by word'">1</a>
+        <div class="verse-text"><span class="vt"><th:block th:each="p, ps : ${r.pieces}">[[${p.token.pre}]]<span class="xr-wm" th:remove="${p.marked() or (ps.last and r.end != null)} ? none : tag"><span class="w" th:if="${p.token.hasWord()}" th:attr="data-w=${p.index}" th:text="${p.token.word}">In</span><button type="button" class="xr-mark" th:if="${p.note}" th:text="${p.note.letter}" th:attr="aria-expanded='false',aria-controls=${'xr-' + r.verse + '-' + p.note.letter},aria-label=${'Cross-references for “' + p.token.word + '”'}">a</button><th:block th:each="n, ns : ${p.wordNotes}"><span class="mk-sep" aria-hidden="true" th:if="${p.note != null or !ns.first}">,</span><button type="button" class="wn-mark" th:text="${n.n}" th:attr="aria-expanded='false',aria-controls=${'wn-' + r.verse + '-' + n.n},aria-label=${'Your note on “' + n.words + '”'}">1</button></th:block>[[${p.token.post}]]<button type="button" class="xr-mark xr-end" th:if="${ps.last and r.end != null}" th:text="${r.end.letter}" th:attr="aria-expanded='false',aria-controls=${'xr-' + r.verse + '-' + r.end.letter},aria-label=${'Verses that point to verse ' + r.verse}">c</button></span>[[${p.token.space}]]</th:block><th:block
+                th:if="${around != null and !r.verseRefs.isEmpty()}">&#160;<button type="button" class="xr-mark xr-whole" th:attr="aria-expanded='false',aria-controls=${'xr-' + r.verse + '-whole'},aria-label=${'Verse ' + r.verse + '’s own cross-references'}">→</button></th:block></span>
+            <div class="xr-panel" th:each="f : ${r.notes}" th:id="'xr-' + ${r.verse} + '-' + ${f.letter}" th:attr="data-w=${f.end ? 'end' : f.word}" hidden>
+                <div class="xr-panel-head" th:unless="${f.end}"><span class="xr-mark" aria-hidden="true" th:text="${f.letter}">a</span><i
+                        th:text="'“' + ${f.text} + '”'">“loved”</i><button
+                        type="button" class="xr-tbtn xr-edit" aria-pressed="false">Edit</button></div>
+                <div class="xr-panel-head" th:if="${f.end}"><span class="xr-mark" aria-hidden="true" th:text="${f.letter}">c</span><i
+                        th:text="'Verse ' + ${r.verse}">Verse 16</i> · pointed to by <th:block th:text="${#lists.size(f.backs)} + (${#lists.size(f.backs) == 1} ? ' verse' : ' verses')">1 verse</th:block><button
+                        type="button" class="xr-tbtn xr-edit" aria-pressed="false">Edit</button></div>
+                <p th:each="b : ${f.backs}" th:attr="data-back=${b.at},data-back-w=${b.index},data-ref=${b.ref},data-label=${b.from.label}"><a th:href="${b.from.url}" th:text="${b.from.label}">Psalms 1:2</a>
+                    <span class="xr-on" th:text="${#strings.isEmpty(b.word)} ? 'from the whole verse' : 'from “' + ${b.word} + '”'">from “delight”</span>
+                    <span class="xr-q" th:text="${b.from.text}">But his delight is in the law of the LORD…</span></p>
+                <p th:each="x : ${f.refs}" th:attr="data-ref=${x.ref},data-label=${x.label}"><a th:href="${x.url}" th:text="${x.label}">Romans 5:8</a>
+                    <span class="xr-q" th:text="${x.text}">But God proves His love for us in this…</span></p>
+            </div>
+            <!-- On a verse page, the verse's own cross-references (word -1): a → at the verse's end unfolds them (the
+                 user's pick of seven, "A mark at the verse's end", 2026-12-12; its "Verse N · the whole verse" heading
+                 taken off at the user's request, leaving Edit). Always drawn, so Ctrl+right-click on the verse's number
+                 can open it to add the first one. -->
+            <div class="xr-panel" th:if="${around != null}" th:id="'xr-' + ${r.verse} + '-whole'" data-w="-1" hidden>
+                <div class="xr-panel-head xr-whole-head"><button type="button" class="xr-tbtn xr-edit" aria-pressed="false">Edit</button></div>
+                <p th:each="x : ${r.verseRefs}" th:attr="data-ref=${x.ref},data-label=${x.label}"><a th:href="${x.url}" th:text="${x.label}">Romans 5:8</a>
+                    <span class="xr-q" th:text="${x.text}">But God proves His love for us in this…</span></p>
+            </div>
+            <div class="xr-panel wn-panel" th:each="n : ${r.wordNotes}" th:id="'wn-' + ${r.verse} + '-' + ${n.n}" hidden>
+                <div class="xr-panel-head"><span class="wn-mark" aria-hidden="true" th:text="${n.n}">1</span><i
+                        th:text="'“' + ${n.words} + '”'">“world”</i><th:block th:if="${n.of > 1}" th:text="' · the ' + ${n.ordinal()} + ' of ' + ${n.of}"> · the 2nd of 3</th:block> · your note</div>
+                <p class="wn-note" th:if="${!#strings.isEmpty(n.text)}" th:text="${n.text}">The world He came into.</p>
+                <p class="wn-note wn-empty" th:if="${#strings.isEmpty(n.text)}">Nothing written under it yet.</p>
+                <button type="button" class="xr-tbtn" th:if="${r.verse == around}" th:attr="data-wn-edit=${n.first + '-' + n.last}">Write in it</button>
+                <a class="xr-tbtn" th:unless="${r.verse == around}"
+                   th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${r.verse},note=${n.first + '-' + n.last})}"
+                   th:text="'Open it in your note on ' + ${chapter} + ':' + ${r.verse}">Open it in your note on 3:17</a>
+            </div>
+        </div>
+        <!-- Beside the verse (the user's pick, "A side column", 2026-12-12): its own cross-references (word -1) and your
+             note on it. The → before them is the button that edits them (user's request, 2026-12-12, in place of
+             "Notes" and "Cross-Refs"); a verse with none shows it only while editing (Ctrl+right-click on its number). -->
+        <div class="va-side" th:if="${around == null}">
+            <p class="va-refs" th:classappend="${r.verseRefs.isEmpty()} ? 'va-empty'"><button type="button" class="va-arrow"
+                    aria-pressed="false" title="Edit these cross-references"
+                    th:attr="aria-label=${'Edit verse ' + r.verse + '’s cross-references'}">→</button><span class="va-links"><th:block
+                    th:each="x, xs : ${r.verseRefs}"><a th:href="${x.url}" th:attr="data-ref=${x.ref}" th:text="${x.label}">Romans 5:8</a><th:block
+                    th:unless="${xs.last}">, </th:block></th:block></span></p>
+            <p class="va-sn" th:unless="${#strings.isEmpty(r.note)}" th:text="${r.note}">The whole gospel in one sentence.</p>
+        </div>
+    </li>
+</ol>
+<p th:fragment="xrError" th:text="${message}">Type a verse, such as Romans 5:8.</p>
+</th:block>
 </body>
 </html>

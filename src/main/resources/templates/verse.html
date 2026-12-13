@@ -29,13 +29,10 @@
     <div class="text">
         <!-- ============================================================ Hebrew or New Testament Greek -->
         <th:block th:unless="${lxx}">
-            <!-- The verses around it; point at one to light it, click it to open it word by word (user's request) -->
-            <p class="prose context"><th:block th:each="v : ${chapterVerses}"><span class="v cur" th:if="${v.verse == verse}"
-                    aria-current="true"><sup th:text="${v.verse}">16</sup><th:block th:text="${v.text}">For God so loved the world…</th:block></span><a
-                    class="v" th:unless="${v.verse == verse}" th:href="@{/verse/{b}/{c}/{v}(b=${book.code},c=${chapter},v=${v.verse})}"><sup th:text="${v.verse}">15</sup><th:block
-                    th:text="${v.text}">…</th:block></a> </th:block></p>
+            <!-- The verses around it, each on its own line as on the chapter page, with your cross-references (the same
+                 ones, lettered the same, as there; user's request, 2026-12-12). The other verses' numbers open them. -->
+            <ol th:replace="~{chapter :: verses}"></ol>
             <p class="hint" th:unless="${english}">No English text for this verse in the Berean Standard Bible.</p>
-            <p class="source">Berean Standard Bible</p>
 
             <div th:replace="~{verse :: interlinearHead('The ' + ${book.language} + ' of verse ' + ${verse})}"></div>
             <p th:if="${#lists.isEmpty(words)}" class="muted" th:text="'No ' + ${book.language} + ' words are recorded for this verse.'">No Greek words are recorded for this verse.</p>
@@ -126,6 +123,7 @@
 <footer th:replace="~{fragments :: footer}"></footer>
 <script th:src="@{/grammar.js}" defer></script>
 <script th:src="@{/stepper.js}" defer></script>
+<script th:src="@{/crossrefs.js}" defer></script>
 
 <!-- The line that opens the interlinear ("THE GREEK OF VERSE 16 ———") with a switch at its end (grammar.js):
      Search Multiple Words, which makes clicking a word pick it for the word search instead of showing its note. -->

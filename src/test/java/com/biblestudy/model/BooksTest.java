@@ -71,4 +71,25 @@ class BooksTest {
         assertEquals("G26", BibleRepository.displayStrongs("G0026"));
         assertTrue(BibleRepository.normalizeStrongs("John").isEmpty());
     }
+
+    private static java.util.List<String> names(String typed) {
+        return Books.suggest(typed, 8).stream().map(Book::name).toList();
+    }
+
+    @Test
+    void suggestsBooksWhileTheirNameIsTyped() {
+        assertEquals(java.util.List.of("Psalms"), names("Psa"));
+        assertEquals(java.util.List.of("Psalms"), names("psalm "));
+        // names first, then abbreviations, then names that have it inside, each in Bible order
+        assertEquals(java.util.List.of("John", "1 John", "2 John", "3 John"), names("john"));
+        assertEquals(java.util.List.of("1 Corinthians"), names("1 cor"));
+        assertEquals(java.util.List.of("Joshua", "Job", "Joel", "Jonah", "John"), names("jo").subList(0, 5));
+        assertEquals("John", names("jn").get(0));
+        assertEquals("Song of Solomon", names("song of").get(0));
+        // once a chapter is typed, or for nothing, there is nothing to suggest
+        assertTrue(names("Psa 23").isEmpty());
+        assertTrue(names("").isEmpty());
+        assertTrue(names("12").isEmpty());
+        assertTrue(names("xyz").isEmpty());
+    }
 }
