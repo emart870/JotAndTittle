@@ -79,4 +79,8 @@ For every other change:
    a content-hash URL.
 3. Reinstall the desktop app (stop "Jot & Tittle", run `build-desktop.ps1`, start it, wait for http://127.0.0.1:8080),
    in the user's Terminal panel (`run_in_terminal`), so `%LOCALAPPDATA%` changes are the real ones.
+   - The exact command (plain `.\build-desktop.ps1` is refused: Windows has scripts turned off on this computer):
+     `powershell -NoProfile -ExecutionPolicy Bypass -File .\build-desktop.ps1`
+   - Read the terminal right after starting it (`read_terminal`), to see that it really is building, before waiting for
+     the app.
 4. Update `HANDOFF.md` (and `README.md` if a feature changed), then report briefly what changed.
