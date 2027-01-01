@@ -54,4 +54,31 @@ class CrossRefTest {
         assertThat(CrossRef.stored("Jhn 1").orElseThrow().whole()).isTrue();
         assertThat(CrossRef.stored("nonsense")).isEmpty();
     }
+
+    @Test
+    void pointsToOneWordOfAVerse() {
+        CrossRef.Target love = CrossRef.stored("Rom 5:8 @4 love").orElseThrow();
+        assertThat(love.word()).isEqualTo(4);
+        assertThat(love.text()).isEqualTo("love");
+        assertThat(love.code()).isEqualTo("Rom 5:8 @4 love");
+        assertThat(love.label()).isEqualTo("Romans 5:8");
+        assertThat(love.name()).isEqualTo("Romans 5:8 “love”");
+        assertThat(love.url()).isEqualTo("/verse/Rom/5/8");
+        // one kept before words could be pointed to is the whole verse
+        assertThat(CrossRef.stored("Rom 5:8").orElseThrow().word()).isNull();
+        assertThat(CrossRef.stored("Rom 5:8").orElseThrow().name()).isEqualTo("Romans 5:8");
+        // a range or a chapter has no one word
+        assertThat(CrossRef.stored("1Jn 4:9-10 @2 love").orElseThrow().code()).isEqualTo("1Jn 4:9-10");
+        assertThat(CrossRef.stored("Jhn 1 @2 love").orElseThrow().code()).isEqualTo("Jhn 1");
+    }
+
+    /** The page sends a verse back as the card named it ("1 John 4:9"), or as it is kept ("1Jn 4:9"). */
+    @Test
+    void readsItsOwnNamesForEveryBook() {
+        for (Book b : Books.all()) {
+            CrossRef.Target t = new CrossRef.Target(b, 1, 2, null);
+            assertThat(CrossRef.typed(t.label())).as(t.label()).contains(t);
+            assertThat(CrossRef.typed(t.code())).as(t.code()).contains(t);
+        }
+    }
 }

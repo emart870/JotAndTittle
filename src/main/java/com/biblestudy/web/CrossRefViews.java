@@ -21,13 +21,19 @@ import java.util.Optional;
  * ({@link VerseWords}), a letter after each word that has cross-references (a, b, c… through the chapter, as in a
  * printed study Bible) and, for each letter, the verses it points to with their text. Every cross-reference also goes
  * the other way (user's request, 2026-12-12): a verse that others point to has one more letter at its end, listing
- * them (worked out from what is kept, {@link CrossRefStore#pointingInto}, so taking one away takes away both).
+ * them (worked out from what is kept, {@link CrossRefStore#pointingInto}, so taking one away takes away both). One that
+ * points to a single word of the verse is listed at that word instead (the user's request, 2026-12-30), under the one
+ * letter the word has for its own cross-references too.
  */
 @Component
 public class CrossRefViews {
 
-    /** A verse a footnote points to: as kept ("Rom 5:8"), as shown ("Romans 5:8"), its page, and its English. */
-    public record RefView(String ref, String label, String url, String text) {
+    /**
+     * A verse a footnote points to: as kept ("Rom 5:8 @4 love"), as shown ("Romans 5:8"), with the word it points to
+     * ("Romans 5:8 “love”"), its page, and its English, cut around that word; with no word (null), all of it is
+     * {@code before}.
+     */
+    public record RefView(String ref, String label, String name, String url, String before, String word, String after) {
     }
 
     /**
@@ -38,8 +44,8 @@ public class CrossRefViews {
     }
 
     /**
-     * One word's footnote: its letter, the word's place and the word, and where it points; or (word -1, no text) the
-     * footnote at a verse's end, with the verses pointing to it ({@code backs}).
+     * One word's footnote: its letter, the word's place and the word, where it points and the verses pointing to it
+     * ({@code backs}); or (word -1, no text) the footnote at a verse's end, with those pointing to the whole verse.
      */
     public record Footnote(String letter, int word, String text, List<RefView> refs, List<BackView> backs) {
         public boolean isEnd() {
@@ -129,23 +135,27 @@ public class CrossRefViews {
                     taken[i] = true;
                 }
             }
-            placed.sort(Comparator.comparingInt(p -> p[0]));
-            for (int[] p : placed) {
-                List<RefView> views = refs.get(p[1]).refs().stream().map(this::view).flatMap(Optional::stream).toList();
-                if (views.isEmpty()) {
+            Map<Integer, CrossRef> own = new HashMap<>();
+            placed.forEach(p -> own.put(p[0], refs.get(p[1])));
+            // the verses pointing here, each at the word it points to (or -1: the whole verse, or a word that isn't
+            // there any more)
+            Map<Integer, List<CrossRefStore.Back>> here = new HashMap<>();
+            for (CrossRefStore.Back b : backs.getOrDefault(v.verse(), List.of())) {
+                here.computeIfAbsent(b.target().word() == null ? -1
+                        : place(tokens, b.target().word(), b.target().text()), k -> new ArrayList<>()).add(b);
+            }
+            // a letter for each word that points somewhere, is pointed to, or both
+            for (int i = 0; i < tokens.size(); i++) {
+                List<String> mine = own.containsKey(i) ? own.get(i).refs() : List.of();
+                List<RefView> views = mine.stream().map(this::view).flatMap(Optional::stream).toList();
+                List<BackView> from = pointing(here.get(i), mine);
+                if (views.isEmpty() && from.isEmpty()) {
                     continue;
                 }
-                Footnote f = new Footnote(letter(count++), p[0], tokens.get(p[0]).word(), views, List.of());
-                at[p[0]] = f;
-                notes.add(f);
+                at[i] = new Footnote(letter(count++), i, tokens.get(i).word(), views, from);
+                notes.add(at[i]);
             }
-            // the verses pointing here, less those this verse already points back to
-            List<BackView> from = backs.getOrDefault(v.verse(), List.of()).stream()
-                    .filter(b -> refs.stream().flatMap(r -> r.refs().stream()).map(CrossRef::stored).flatMap(Optional::stream)
-                            .noneMatch(t -> covers(t, b)))
-                    .map(b -> view(new CrossRef.Target(b.book(), b.chapter(), b.verse(), null).code())
-                            .map(r -> new BackView(r, b.word(), b.book().code() + "/" + b.chapter() + "/" + b.verse(), b.index(), b.ref())))
-                    .flatMap(Optional::stream).distinct().toList();
+            List<BackView> from = pointing(here.get(-1), refs.stream().flatMap(r -> r.refs().stream()).toList());
             Footnote end = null;
             if (!from.isEmpty()) {
                 end = new Footnote(letter(count++), -1, null, List.of(), from);
@@ -181,6 +191,24 @@ public class CrossRefViews {
         return rows;
     }
 
+    /** The verses pointing to a word or a verse, less those its own references ({@code mine}) already point back to. */
+    private List<BackView> pointing(List<CrossRefStore.Back> backs, List<String> mine) {
+        if (backs == null) {
+            return List.of();
+        }
+        List<CrossRef.Target> own = mine.stream().map(CrossRef::stored).flatMap(Optional::stream).toList();
+        return backs.stream().filter(b -> own.stream().noneMatch(t -> covers(t, b)))
+                .map(b -> view(source(b)).map(r -> new BackView(r, b.word(),
+                        b.book().code() + "/" + b.chapter() + "/" + b.verse(), b.index(), b.ref())))
+                .flatMap(Optional::stream).distinct().toList();
+    }
+
+    /** Where a cross-reference was added: its verse, at its word (if it is on one). */
+    private static CrossRef.Target source(CrossRefStore.Back b) {
+        CrossRef.Target verse = new CrossRef.Target(b.book(), b.chapter(), b.verse(), null);
+        return b.index() < 0 ? verse : verse.at(b.index(), b.word());
+    }
+
     /** Which of the same words in the verse a word note is on, and of how many: {2, 3}; {0, 1} if they are there once. */
     static int[] which(List<VerseWords.Token> tokens, WordNotes.Section s) {
         int len = s.last() - s.first() + 1, seen = 0, mine = 0;
@@ -199,18 +227,26 @@ public class CrossRefViews {
         return seen > 1 ? new int[] {mine, seen} : new int[] {0, 1};
     }
 
-    /** Whether a reference points to (a range including) the verse a cross-reference was added on. */
+    /**
+     * Whether a reference points to (a range including) the verse a cross-reference was added on; one that points to a
+     * word, only if it was added on that word.
+     */
     static boolean covers(CrossRef.Target t, CrossRefStore.Back b) {
-        return t.book().equals(b.book()) && t.chapter() == b.chapter() && t.first() <= b.verse() && b.verse() <= t.last();
+        return t.book().equals(b.book()) && t.chapter() == b.chapter() && t.first() <= b.verse() && b.verse() <= t.last()
+                && (t.word() == null || t.word() == b.index() && t.text().equals(b.word()));
     }
 
     /** Where a kept word is in the verse: at its place if the word is still there, else the first word spelt the same. */
     static int place(List<VerseWords.Token> tokens, CrossRef ref) {
-        if (ref.word() >= 0 && ref.word() < tokens.size() && tokens.get(ref.word()).word().equals(ref.text())) {
-            return ref.word();
+        return place(tokens, ref.word(), ref.text());
+    }
+
+    static int place(List<VerseWords.Token> tokens, int word, String text) {
+        if (word >= 0 && word < tokens.size() && tokens.get(word).word().equals(text)) {
+            return word;
         }
         for (int i = 0; i < tokens.size(); i++) {
-            if (tokens.get(i).hasWord() && tokens.get(i).word().equals(ref.text())) {
+            if (tokens.get(i).hasWord() && tokens.get(i).word().equals(text)) {
                 return i;
             }
         }
@@ -219,7 +255,28 @@ public class CrossRefViews {
 
     /** A kept reference with its label and English; empty if the verse isn't in the Bible. */
     public Optional<RefView> view(String code) {
-        return CrossRef.stored(code).flatMap(t -> text(t).map(text -> new RefView(t.code(), t.label(), t.url(), text)));
+        return CrossRef.stored(code).flatMap(this::view);
+    }
+
+    private Optional<RefView> view(CrossRef.Target t) {
+        return text(t).map(text -> {
+            List<VerseWords.Token> tokens = t.word() == null ? List.of() : VerseWords.split(text);
+            int i = t.word() == null ? -1 : place(tokens, t.word(), t.text());
+            if (i < 0) {
+                return new RefView(t.code(), t.label(), t.name(), t.url(), text, null, "");
+            }
+            StringBuilder before = new StringBuilder(), after = new StringBuilder();
+            for (int k = 0; k < tokens.size(); k++) {
+                VerseWords.Token w = tokens.get(k);
+                if (k == i) {
+                    before.append(w.pre());
+                    after.append(w.post()).append(w.space());
+                } else {
+                    (k < i ? before : after).append(w.pre()).append(w.word()).append(w.post()).append(w.space());
+                }
+            }
+            return new RefView(t.code(), t.label(), t.name(), t.url(), before.toString(), tokens.get(i).word(), after.toString());
+        });
     }
 
     /**

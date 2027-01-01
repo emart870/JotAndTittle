@@ -8,6 +8,7 @@ import com.biblestudy.model.ChapterSummary;
 import com.biblestudy.model.GrammarCode;
 import com.biblestudy.model.LxxBooks;
 import com.biblestudy.model.LxxGrammar;
+import com.biblestudy.model.WordCounts;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -169,10 +170,14 @@ public class BibleRepository {
                 (rs, i) -> ChapterSummary.of(rs.getInt(1), rs.getInt(2), rs.getString(3)), book.id());
     }
 
-    /** The English text of every verse in a book, in order (for its most used words). */
-    public List<String> bookText(Book book) {
-        return jdbc.queryForList("SELECT text FROM verses WHERE book_id = ? ORDER BY chapter, verse", String.class,
-                book.id());
+    /** Every Hebrew or Greek word of a book, by dictionary word and grammar (for its most used words). */
+    public List<WordCounts.Use> bookWords(Book book) {
+        return jdbc.query("""
+                SELECT strongs, grammar, lemma, lemma_gloss, COUNT(*), MIN(id) FROM words
+                WHERE book_id = ? AND strongs IS NOT NULL
+                GROUP BY strongs, grammar, lemma, lemma_gloss""",
+                (rs, i) -> new WordCounts.Use(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getInt(5), rs.getInt(6)), book.id());
     }
 
     public List<VerseText> chapter(Book book, int chapter) {

@@ -32,9 +32,22 @@ import java.util.Optional;
 @Controller
 public class CrossRefController {
 
-    /** What the page sends to add one: the word's place in the verse, the verse as typed, and where in the word's list
-     *  (left out: last; Undo puts one back where it was). */
-    public record Add(int word, String ref, Integer at) {
+    /** What the page sends to add one: the word's place in the verse, the verse as typed, where in the word's list
+     *  (left out: last), and the place of the word to point to in that verse (left out: the whole verse). */
+    public record Add(int word, String ref, Integer at, Integer targetWord) {
+    }
+
+    /** What the page sends to point a reference at another word of its verse: the word it is on, the reference as kept,
+     *  and the place of the other word (left out: the whole verse). */
+    public record Change(int word, String ref, Integer targetWord) {
+    }
+
+    /**
+     * A verse looked up for the card under the field (the user's pick of five, 2026-12-30): its reference as kept and
+     * as shown, whether it is one "verse", a "range" or a "chapter", and its English cut into words. When it isn't one,
+     * only {@code error}: what is wrong ("" while it is unfinished).
+     */
+    public record Found(String error, String ref, String label, String kind, List<VerseWords.Token> words) {
     }
 
     /** What the page sends to rearrange a word's references: the word's place, and its references in the new order. */
@@ -56,6 +69,20 @@ public class CrossRefController {
     @ResponseBody
     public List<String> books(@RequestParam(defaultValue = "") String q) {
         return Books.suggest(q, 8).stream().map(Book::name).toList();
+    }
+
+    /** Reads a verse as typed so far and gives its words; always answers 200, since it is asked while typing. */
+    @GetMapping("/cross-refs/verse")
+    @ResponseBody
+    public Found verse(@RequestParam(defaultValue = "") String q) {
+        Optional<CrossRef.Target> typed = CrossRef.typed(q);
+        if (typed.isEmpty()) {
+            return new Found("", null, null, null, List.of());
+        }
+        CrossRef.Target t = typed.get();
+        return views.text(t)
+                .map(text -> new Found(null, t.code(), t.label(), t.whole() ? "chapter" : t.single() ? "verse" : "range", VerseWords.split(text)))
+                .orElseGet(() -> new Found(missing(t), null, null, null, List.of()));
     }
 
     /** The verse list drawn again (after your note on a verse was saved, so its word notes' numbers are new). */
@@ -82,15 +109,86 @@ public class CrossRefController {
         }
         CrossRef.Target t = target.get();
         if (views.text(t).isEmpty()) {
-            return error(t.label() + " isn't in the Bible.");
+            return error(missing(t));
         }
-        if (t.book().equals(b) && t.chapter() == chapter && t.first() <= verse && verse <= t.last()) {
-            return error(t.whole() ? "That is this verse's own chapter." : "That is this verse.");
+        Optional<CrossRef.Target> pointed = at(t, add.targetWord());
+        if (pointed.isEmpty()) {
+            return error("That word isn't in " + t.label() + ".");
+        }
+        t = pointed.get();
+        String refused = own(b, chapter, verse, add.word(), t);
+        if (refused != null) {
+            return error(refused);
         }
         if (!store.add(b, chapter, verse, add.word(), whole ? "" : tokens.get(add.word()).word(), t.code(), add.at() == null ? -1 : add.at())) {
-            return error(t.label() + " is already there.");
+            return error(t.name() + " is already there.");
         }
         return shown(in, b, chapter, around);
+    }
+
+    /** Points a reference that is there at another word of its verse, or at the whole verse. */
+    @PutMapping(value = "/cross-refs/{book}/{chapter}/{verse}/word", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ModelAndView change(@PathVariable String book, @PathVariable int chapter, @PathVariable int verse,
+                               @RequestParam(required = false) Integer around, @RequestBody Change change) throws IOException {
+        Book b = book(book);
+        tokens(b, chapter, verse);
+        Optional<CrossRef.Target> old = CrossRef.stored(change.ref());
+        if (old.isEmpty() || !old.get().single()) {
+            return error("Only a single verse can be pointed to at a word.");
+        }
+        CrossRef.Target whole = new CrossRef.Target(old.get().book(), old.get().chapter(), old.get().verse(), null);
+        Optional<CrossRef.Target> pointed = at(whole, change.targetWord());
+        if (pointed.isEmpty()) {
+            return error("That word isn't in " + whole.label() + ".");
+        }
+        CrossRef.Target t = pointed.get();
+        String refused = own(b, chapter, verse, change.word(), t);
+        if (refused != null) {
+            return error(refused);
+        }
+        if (!t.code().equals(change.ref()) && !store.replace(b, chapter, verse, change.word(), change.ref(), t.code())) {
+            return error(store.verse(b, chapter, verse).stream().anyMatch(r -> r.word() == change.word() && r.refs().contains(t.code()))
+                    ? t.name() + " is already there." : "That cross-reference has changed meanwhile: look again.");
+        }
+        return verses(b, chapter, around);
+    }
+
+    /** A verse pointed to at one of its words, or as a whole (null); empty if it has no such word. */
+    private Optional<CrossRef.Target> at(CrossRef.Target t, Integer word) {
+        if (word == null) {
+            return Optional.of(t);
+        }
+        if (!t.single()) {
+            return Optional.empty();
+        }
+        List<VerseWords.Token> words = views.text(t).map(VerseWords::split).orElse(List.of());
+        return word < 0 || word >= words.size() || !words.get(word).hasWord() ? Optional.empty()
+                : Optional.of(t.at(word, words.get(word).word()));
+    }
+
+    /**
+     * Why a word of a verse (or, -1, the whole verse) can't point to a place in that same verse, or null. A word may
+     * point to another word of its own verse.
+     */
+    static String own(Book b, int chapter, int verse, int word, CrossRef.Target t) {
+        if (!t.book().equals(b) || t.chapter() != chapter || verse < t.first() || verse > t.last()) {
+            return null;
+        }
+        if (t.whole()) {
+            return "That is this verse's own chapter.";
+        }
+        if (!t.single()) {
+            return "Those verses have this one among them.";
+        }
+        if (word == -1) {
+            return "That is this verse.";
+        }
+        return t.word() == null ? "That is this verse. You can point to another word in it."
+                : t.word() == word ? "That is the word itself: pick another." : null;
+    }
+
+    private static String missing(CrossRef.Target t) {
+        return t.label() + " isn't in the Bible.";
     }
 
     @PutMapping(value = "/cross-refs/{book}/{chapter}/{verse}/order", consumes = MediaType.APPLICATION_JSON_VALUE)

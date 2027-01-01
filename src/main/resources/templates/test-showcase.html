@@ -1,17 +1,925 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- The test showcase (/test-showcase): a page for trying out options side by side before one goes into the app.
-     Empty between rounds; earlier rounds are in git history. Built by TestShowcaseController. -->
+     Round of 2026-12-30: five ways to point a cross-reference at one word of a verse (not only the verse as a whole).
+     Every demo draws the chapter page's own markup (verse-list, xr-mark, xr-panel, xr-add) and keeps what is added in
+     the page: nothing is saved, and the app's /cross-refs addresses are used only for the book suggestions. Verses are
+     looked up by TestShowcaseController (/test-showcase/verse). Clear it between rounds; earlier rounds are in git
+     history. -->
 <head th:replace="~{fragments :: head('Test showcase')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
+<style>
+/* ===== This page only ===== */
+.sc-lead { max-width: 940px; margin: 0 0 10px; font: 17px/1.6 var(--serif); color: var(--ink2); }
+.sc-lead b { font-weight: 600; color: var(--ink); }
+.sc-tabs { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 24px 0 26px; border-bottom: 1px solid var(--rule-2); }
+.sc-tabs button {
+    margin-bottom: -1px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+    font: 13.5px/1.4 var(--sans); color: var(--ink2); white-space: nowrap;
+}
+.sc-tabs button b { margin-right: 5px; font: 17px/1 var(--display); color: var(--acc); }
+.sc-tabs button:hover { color: var(--ink); }
+.sc-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--acc); }
+.sc-design h2 { margin: 0 0 6px; font-size: 27px; }
+.sc-design h2 .n { margin-right: 10px; color: var(--acc); }
+.sc-design h2 .rec { margin-left: 12px; padding: 2px 9px; border: 1px solid var(--acc); border-radius: 999px;
+    font: 12px/1.4 var(--sans); color: var(--acc); vertical-align: 4px; }
+.sc-how { max-width: 940px; margin: 0 0 16px; font: 16px/1.6 var(--serif); color: var(--ink2); }
+.sc-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.sc-demo { padding: 22px 0 28px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.sc-demo .lbl { margin: 0 0 8px; }
+.sc-demo .lbl:not(:first-child) { margin-top: 30px; }
+.sc-place { margin: 0 0 2px 62px; font: 13px/1.5 var(--sans); color: var(--ink3); }
+.sc-other .verse-list + .sc-place { margin-top: 16px; }
+.sc-empty { margin: 0 0 0 62px; font: italic 16px/1.6 var(--serif); color: var(--ink3); }
+.sc-demo .xr-panel .xr-x { margin: 0 6px 0 0; }
+.sc-hint { font: 12.5px/1.5 var(--sans); color: var(--ink2); }
+.sc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; max-width: 1020px; margin: 22px 0 0; }
+.sc-two h3 { margin: 0 0 6px; font: 600 13px/1.5 var(--sans); color: var(--ink); }
+.sc-two ul { margin: 0; padding: 0 0 0 18px; font: 14px/1.6 var(--sans); color: var(--ink2); }
+.sc-table { width: 100%; max-width: 1020px; margin: 0; border-collapse: collapse; font: 13.5px/1.5 var(--sans); color: var(--ink2); }
+.sc-table th, .sc-table td { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.sc-table th { font-weight: 600; color: var(--ink); }
+.sc-table tbody th { white-space: nowrap; }
+.sc-table thead th { font-weight: 400; color: var(--ink3); }
+.sc-compare { margin: 64px 0 0; }
+
+/* A verse whose words can be clicked: every word a button that looks like text */
+.sc-w {
+    display: inline-block; margin: 0 -2px; padding: 0 2px; border: 0; border-radius: 3px; background: none; cursor: pointer;
+    font: inherit; line-height: 1.4; color: inherit; text-decoration: underline 2px transparent; text-underline-offset: 5px;
+}
+.sc-w:hover:not(:disabled) { background: var(--acc-soft); color: var(--ink); box-shadow: 0 0 0 2px var(--acc-soft); }
+.sc-w[aria-pressed="true"] { color: var(--ink); background: var(--acc-soft); text-decoration-color: var(--acc); }
+.sc-w:disabled { color: var(--ink3); cursor: default; }
+/* The picked word in a verse that is only shown */
+.sc-mark { color: var(--ink); font-weight: 600; text-decoration: underline 2px var(--acc); text-underline-offset: 4px; }
+
+/* 1 · A card under the field */
+.sc-card {
+    position: absolute; top: calc(100% + 10px); left: -17px; z-index: 6; width: 600px; padding: 14px 18px 14px;
+    border: 1px solid var(--ink3); border-radius: 8px; background: var(--surface-2);
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--bg) 85%, transparent);
+    font: 13px/1.5 var(--sans); color: var(--ink2); white-space: normal;
+}
+.sc-card-head { display: flex; justify-content: space-between; gap: 16px; }
+.sc-card-head b { font: 600 13.5px/1.5 var(--sans); color: var(--ink); }
+.sc-card .sc-card-text { margin: 8px 0 12px; font: 20px/1.75 var(--serif); color: var(--ink); text-wrap: pretty; }
+.sc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 10px; border-top: 1px solid var(--rule-2); }
+.xr-panel p.sc-anchor { position: relative; }
+.xr-panel p.sc-anchor .sc-card { left: 0; }
+
+/* 2 · A window of its own */
+.sc-win { width: 760px; max-width: calc(100vw - 80px); max-height: calc(100vh - 60px); padding: 0; border: 1px solid var(--rule-2); border-radius: 10px;
+    background: var(--surface); color: var(--ink); overflow: auto; }
+.sc-win::backdrop { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.sc-win-in { padding: 26px 32px 24px; }
+.sc-win h2 { margin: 0 0 18px; }
+.sc-win .sc-side { margin: 0 0 4px; font: 600 13px/1.5 var(--sans); color: var(--ink2); }
+.sc-win .sc-from { margin: 0 0 20px; font: 16px/1.6 var(--serif); color: var(--ink2); }
+.sc-win .sc-to { margin: 0 0 18px; font: 25px/1.7 var(--serif); text-wrap: pretty; }
+.sc-win-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid var(--rule-2); }
+.sc-win-foot .sc-state { flex: 1; margin: 0; font: italic 17px/1.5 var(--serif); }
+.sc-go { padding: 7px 14px; font-size: 13.5px; }
+.sc-go.main { border-color: var(--acc); background: var(--acc); color: var(--acc-ink); font-weight: 600; }
+.sc-go.main:hover { color: var(--acc-ink); }
+.sc-chip { margin-right: 8px; padding: 1px 9px 2px; border: 1px solid var(--rule-2); border-radius: 999px; font: italic 14.5px/1.4 var(--serif); color: var(--ink); white-space: nowrap; }
+
+/* 3 · Both verses, joined by a line */
+#d3 .verse-list { max-width: 1020px; }
+#d3 .xr-add { max-width: none; }
+.sc-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 72px; margin: 14px 0 6px; }
+.sc-pair svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sc-pair path { fill: none; stroke: var(--acc); stroke-width: 1.25; }
+.sc-pair path.ends { stroke-width: 2.5; }
+.sc-pair.look path.join { stroke-dasharray: 4 4; }
+.sc-col { position: relative; min-width: 0; }
+.sc-col .sc-ph { margin: 0 0 8px; font: 13px/1.6 var(--sans); color: var(--ink2); }
+.sc-pname { font: 600 13px/1.6 var(--sans); color: var(--ink); }
+.xr-panel .sc-ph a.sc-pname { margin: 0; color: var(--acc); }
+button.sc-pname { margin: 0 6px 0 0; padding: 1px 4px; border: 0; border-radius: 3px; background: none; cursor: pointer; }
+button.sc-pname:hover, button.sc-pname[aria-pressed="true"] { background: var(--acc-soft); }
+.sc-col .sc-pt { margin: 0; font: 18px/1.8 var(--serif); color: var(--ink2); text-wrap: pretty; }
+.sc-pair .sc-mark, .sc-pair .sc-w[aria-pressed="true"] { text-decoration: none; }
+.sc-line + .sc-line { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--rule); }
+
+/* 4 · Add first, pick after */
+.sc-wholebtn { margin-right: 8px; padding: 1px 8px; border: 1px solid var(--rule-2); border-radius: 999px; background: none; cursor: pointer; font: 12.5px/1.5 var(--sans); color: var(--ink2); }
+.sc-wholebtn:hover { border-color: var(--acc); color: var(--ink); }
+.sc-wholebtn[aria-pressed="true"] { border-color: var(--acc); background: var(--acc-soft); color: var(--ink); text-decoration: underline 1.5px var(--acc); text-underline-offset: 3px; }
+.xr-editing > .sc-hint { margin-top: 2px; }
+#d4 .xr-editing .xr-q { font-size: 18px; line-height: 1.75; color: var(--ink); }
+
+/* 5 · Type the word too */
+.sc-inline { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule-2); }
+.sc-inline .sc-it { margin: 0 0 8px; font: 18px/1.75 var(--serif); color: var(--ink2); text-wrap: pretty; }
+.sc-inline .sc-hit { color: var(--ink); text-decoration: underline 1.5px dotted var(--ink3); }
+.sc-inline .sc-hit[aria-pressed="true"] { text-decoration: underline 2px solid var(--acc); }
+.sc-inline .sc-state { margin: 0; font: 13px/1.5 var(--sans); color: var(--ink2); }
+.sc-inline .sc-state b { font: italic 16px var(--serif); color: var(--ink); }
+</style>
 <main>
     <div class="margin"><span class="m-label">Test showcase</span></div>
     <div class="body">
-        <h1>Test showcase</h1>
-        <p class="sc-intro">Nothing to try out right now.</p>
+        <h1>Point to one word</h1>
+        <p class="sc-lead">Five ways to point a cross-reference at a single word of a verse, not only at the verse. Each
+            one starts with the box open on “loved” in John&nbsp;3:16, as after Ctrl+right-click. Type any verse, choose a
+            word, and see both ends: the word you came from, and the word you pointed to. Nothing here is saved.</p>
+        <p class="sc-lead"><b>I recommend 1, a card under the field.</b> The verse pops up while you type it and one click on
+            a word finishes the job, while pressing Enter still points to the whole verse, just as it does today.</p>
+
+        <div class="sc-tabs" role="tablist" aria-label="The five designs">
+            <button type="button" role="tab" id="t1" aria-controls="d1"><b>1</b>A card under the field</button>
+            <button type="button" role="tab" id="t2" aria-controls="d2"><b>2</b>A window of its own</button>
+            <button type="button" role="tab" id="t3" aria-controls="d3"><b>3</b>Two verses and a line</button>
+            <button type="button" role="tab" id="t4" aria-controls="d4"><b>4</b>Add first, pick after</button>
+            <button type="button" role="tab" id="t5" aria-controls="d5"><b>5</b>Type the word too</button>
+        </div>
+
+        <section class="sc-design" id="d1" role="tabpanel" aria-labelledby="t1" hidden>
+            <h2><span class="n">1</span>A card under the field <span class="rec">Recommended</span></h2>
+            <p class="sc-how">As soon as you have typed a verse, it pops up on a card under the field. Click a word and the
+                cross-reference is added to that word; press Enter, or “The whole verse”, for the verse as a whole.
+                Afterwards the word is underlined where the verse is quoted.</p>
+            <div class="sc-demo"></div>
+            <div class="sc-two">
+                <div><h3>Good</h3><ul>
+                    <li>The fewest steps: type, click, done.</li>
+                    <li>Adding a whole verse stays exactly as it is now.</li>
+                    <li>The fold-out keeps its look; only an underline is new.</li></ul></div>
+                <div><h3>Not so good</h3><ul>
+                    <li>The card covers the verses below it while it is open.</li>
+                    <li>A wrong click adds the wrong word (Edit, then “Change the word”, puts it right).</li></ul></div>
+            </div>
+        </section>
+
+        <section class="sc-design" id="d2" role="tabpanel" aria-labelledby="t2" hidden>
+            <h2><span class="n">2</span>A window of its own</h2>
+            <p class="sc-how">Type the verse and press Add. A window opens with your verse on top and the other one in large
+                letters under it. Click a word, then confirm with a button that says what will happen. Afterwards the word
+                stands on a small tag beside the verse’s name.</p>
+            <div class="sc-demo"></div>
+            <div class="sc-two">
+                <div><h3>Good</h3><ul>
+                    <li>Large, calm and hard to get wrong: nothing is added before you confirm.</li>
+                    <li>Both verses are in view while you choose.</li>
+                    <li>The tags name the words outright, at both ends.</li></ul></div>
+                <div><h3>Not so good</h3><ul>
+                    <li>One more step every time, also for a whole verse.</li>
+                    <li>The window covers the chapter you are reading.</li></ul></div>
+            </div>
+        </section>
+
+        <section class="sc-design" id="d3" role="tabpanel" aria-labelledby="t3" hidden>
+            <h2><span class="n">3</span>Two verses and a line</h2>
+            <p class="sc-how">The verse you type appears beside your own, and a line runs from “loved” to whatever you point
+                at. Click a word to join them; the verse’s name (or Enter) stands for the whole verse. The fold-out then
+                shows the same picture: two verses with the line between them.</p>
+            <div class="sc-demo"></div>
+            <div class="sc-two">
+                <div><h3>Good</h3><ul>
+                    <li>You see the connection itself, while choosing and afterwards.</li>
+                    <li>Good for comparing the wording of two verses.</li></ul></div>
+                <div><h3>Not so good</h3><ul>
+                    <li>Takes the most room: a word with five cross-references makes a long fold-out.</li>
+                    <li>Your own verse is repeated each time, just under itself.</li>
+                    <li>The box has to be wider than it is now.</li></ul></div>
+            </div>
+        </section>
+
+        <section class="sc-design" id="d4" role="tabpanel" aria-labelledby="t4" hidden>
+            <h2><span class="n">4</span>Add first, pick after</h2>
+            <p class="sc-how">Adding works as it does today and points to the whole verse. The box closes, and the verse
+                unfolds with every word ready to click: click one to point to it, click it again to go back to the whole
+                verse, and press Done when it is right.</p>
+            <div class="sc-demo"></div>
+            <div class="sc-two">
+                <div><h3>Good</h3><ul>
+                    <li>No pop-up at all; nothing new to learn before adding.</li>
+                    <li>The same way of picking would work on every cross-reference you already have.</li>
+                    <li>Changing your mind is one click.</li></ul></div>
+                <div><h3>Not so good</h3><ul>
+                    <li>Not the pop-up you asked for: the verse only appears once it is added.</li>
+                    <li>It is easy to forget the second step and leave it at the whole verse.</li>
+                    <li>Adding several verses in a row is slower, since the box closes each time.</li></ul></div>
+            </div>
+        </section>
+
+        <section class="sc-design" id="d5" role="tabpanel" aria-labelledby="t5" hidden>
+            <h2><span class="n">5</span>Type the word too</h2>
+            <p class="sc-how">The verse appears inside the box as you type. Go on typing a word of it (“rom 5 8 love”) and
+                that word lights up; Enter adds it. Type no word for the whole verse. ↑ and ↓ move to another word, and a
+                click works too. Afterwards the word stands after the verse’s name, with only the few words around it.</p>
+            <div class="sc-demo"></div>
+            <div class="sc-two">
+                <div><h3>Good</h3><ul>
+                    <li>The fastest for typing: one line, one Enter, no mouse.</li>
+                    <li>The short quotes keep a long fold-out easy to read.</li></ul></div>
+                <div><h3>Not so good</h3><ul>
+                    <li>You have to know that a word can be typed there.</li>
+                    <li>A word that is in the verse twice needs ↓, or the word before it typed as well.</li>
+                    <li>A click only fills the field in; Enter or Add is still needed.</li></ul></div>
+            </div>
+        </section>
+
+        <section class="sc-compare">
+            <h2>The five side by side</h2>
+            <table class="sc-table">
+                <thead><tr><th scope="col">Design</th><th scope="col">Where the verse shows</th><th scope="col">Pointing to a word</th>
+                    <th scope="col">Pointing to the whole verse</th><th scope="col">How the word shows afterwards</th></tr></thead>
+                <tbody>
+                <tr><th scope="row">1 · A card under the field</th><td>On a card, while you type</td><td>One click</td><td>Enter</td><td>Underlined in the quoted verse</td></tr>
+                <tr><th scope="row">2 · A window of its own</th><td>In a window, after Add</td><td>Click, then confirm</td><td>Its own button</td><td>On a tag beside the verse’s name</td></tr>
+                <tr><th scope="row">3 · Two verses and a line</th><td>Beside your verse, while you type</td><td>One click</td><td>Enter, or click the verse’s name</td><td>At the end of a line between the verses</td></tr>
+                <tr><th scope="row">4 · Add first, pick after</th><td>In the fold-out, once added</td><td>One click, after adding</td><td>Leave it as it is</td><td>Named (at “love”) and underlined</td></tr>
+                <tr><th scope="row">5 · Type the word too</th><td>Inside the box, while you type</td><td>Type it, then Enter</td><td>Enter with no word typed</td><td>Named, with only the words around it</td></tr>
+                </tbody>
+            </table>
+        </section>
     </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
+<script th:inline="none">
+(() => {
+    'use strict';
+    const FROM = 'John 3:16', WORD = 'loved', EXAMPLE = 'rom 5 8';
+
+    // ---------------------------------------------------------------- small helpers
+
+    function el(tag, props, ...kids) {
+        const e = document.createElement(tag);
+        for (const [k, v] of Object.entries(props || {})) {
+            if (v == null || v === false) continue;
+            if (k === 'class') e.className = v;
+            else if (k === 'text') e.textContent = v;
+            else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+            else e.setAttribute(k, v === true ? '' : String(v));
+        }
+        for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
+        return e;
+    }
+    const button = (props, ...kids) => el('button', {type: 'button', ...props}, ...kids);
+    const quote = w => '“' + w + '”';
+    const letter = n => n < 26 ? String.fromCharCode(97 + n) : letter(Math.floor(n / 26) - 1) + letter(n % 26);
+    const plural = n => n + (n === 1 ? ' verse' : ' verses');
+    const norm = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}']/gu, '');
+    const word = (v, i) => v.words[i].word;
+    const named = (v, i) => v.label + (i == null ? '' : ' ' + quote(word(v, i)));
+    const wordable = v => v.kind === 'verse' && v.words.some(k => k.word);
+
+    // A typed verse, looked up by the page's own read-only address (each only once)
+    const asked = new Map();
+    function lookup(text, words) {
+        const k = (words ? 'w ' : '') + text.trim();
+        if (!asked.has(k)) {
+            asked.set(k, fetch('/test-showcase/verse?q=' + encodeURIComponent(text.trim()) + (words ? '&words=true' : ''))
+                .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+                .then(v => Object.assign(v, {key: v.place + ':' + v.verse}))
+                .catch(() => { asked.delete(k); return {error: 'Could not look that up: the app is not answering.'}; }));
+        }
+        return asked.get(k);
+    }
+
+    // ---------------------------------------------------------------- a verse's words
+
+    // A verse as text, with word i marked (and, with around, only that many words on each side of it)
+    function textOf(v, i, around) {
+        const from = around && i != null ? Math.max(0, i - around) : 0;
+        const to = around && i != null ? Math.min(v.words.length, i + around + 1) : v.words.length;
+        const out = from > 0 ? ['…'] : [];
+        for (let n = from; n < to; n++) {
+            const k = v.words[n];
+            out.push(k.pre, n === i ? el('span', {class: 'sc-mark', text: k.word}) : k.word, n === to - 1 && to < v.words.length ? '…' : k.post, n === to - 1 ? '' : k.space);
+        }
+        return v.words.length ? out : ['(no words in this translation)'];
+    }
+
+    // A verse with every word a button. One Tab stop; the arrow keys, Home and End move over the words.
+    function pickable(v, o) {
+        const group = el('span', {role: 'group', 'aria-label': 'The words of ' + v.label + ': arrow keys to move, Enter to choose'});
+        v.words.forEach((k, i) => {
+            if (!k.word) { group.append(k.pre + k.space); return; }
+            const b = button({class: 'sc-w', 'data-w': i, 'data-fk': o.fk ? o.fk + '-' + i : null, tabindex: -1, 'aria-pressed': String(i === o.chosen),
+                text: k.word, disabled: o.blocked?.(i) || null,
+                onclick: () => o.pick(i), onmouseenter: () => o.over?.(b), onmouseleave: () => o.over?.(null),
+                onfocus: () => { all().forEach(x => { x.tabIndex = x === b ? 0 : -1; }); o.over?.(b); }, onblur: () => o.over?.(null)});
+            group.append(el('span', {class: 'xr-wm'}, k.pre, b, k.post), k.space);
+        });
+        const all = () => [...group.querySelectorAll('.sc-w:not(:disabled)')];
+        const first = all().find(b => +b.dataset.w === o.chosen) || all()[0];
+        if (first) first.tabIndex = 0;
+        group.start = () => all().find(b => b.tabIndex === 0)?.focus();
+        group.addEventListener('keydown', e => {
+            const list = all(), at = list.indexOf(e.target);
+            if (at < 0) return;
+            let to;
+            if (e.key === 'ArrowRight') to = list[at + 1];
+            else if (e.key === 'ArrowLeft') to = list[at - 1];
+            else if (e.key === 'Home') to = list[0];
+            else if (e.key === 'End') to = list[list.length - 1];
+            else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                // the word most nearly above or below, on the next line
+                const down = e.key === 'ArrowDown', box = b => b.getBoundingClientRect(), here = box(e.target);
+                const mid = r => (r.left + r.right) / 2;
+                const beyond = list.filter(b => down ? box(b).top > here.top + 8 : box(b).top < here.top - 8);
+                if (beyond.length) {
+                    const line = box(down ? beyond[0] : beyond[beyond.length - 1]).top;
+                    to = beyond.filter(b => Math.abs(box(b).top - line) < 8)
+                        .reduce((a, b) => Math.abs(mid(box(b)) - mid(here)) < Math.abs(mid(box(a)) - mid(here)) ? b : a);
+                } else if (!down && o.up) { e.preventDefault(); o.up(); return; }
+            } else return;
+            e.preventDefault();
+            to?.focus();
+        });
+        return group;
+    }
+
+    // ---------------------------------------------------------------- one demo
+    // d: {n, el, src (John 3:16), refs: [{w, v, pick}] (from word w to verse v, at word pick or, null, the whole
+    // verse), open: {verse: the word whose fold-out is open, or 'end'}, edit: the words of John 3:16 in Edit,
+    // ui: the box for adding while it is open, last: the word it was last open on}
+
+    function start(d) {
+        Object.assign(d, {refs: [], open: {}, edit: new Set(), ui: null, last: d.src.words.findIndex(k => k.word === WORD)});
+        openBox(d, {w: d.last});
+    }
+
+    // The letters, as CrossRefViews gives them out: through each chapter in order; one letter for a word, whether it
+    // points somewhere, is pointed to, or both; and one at the end of a verse pointed to as a whole
+    function footnotes(d) {
+        const verses = new Map([[d.src.key, d.src]]), places = new Map(), out = new Map();
+        d.refs.forEach(r => { if (!verses.has(r.v.key)) verses.set(r.v.key, r.v); });
+        verses.forEach(v => places.set(v.place, [...(places.get(v.place) || []), v]));
+        places.forEach(list => {
+            let n = 0;
+            list.sort((a, b) => a.verse - b.verse).forEach(v => {
+                const notes = [];
+                v.words.forEach((k, i) => {
+                    const refs = v.key === d.src.key ? d.refs.filter(r => r.w === i) : [];
+                    const backs = d.refs.filter(r => r.v.key === v.key && r.pick === i);
+                    if (refs.length || backs.length) notes.push({at: i, letter: letter(n++), refs, backs});
+                });
+                const whole = d.refs.filter(r => r.v.key === v.key && r.pick == null);
+                if (whole.length) notes.push({at: 'end', letter: letter(n++), refs: [], backs: whole});
+                out.set(v.key, notes);
+                if (!notes.some(f => f.at === d.open[v.key])) delete d.open[v.key];
+            });
+        });
+        return {places, out};
+    }
+
+    // Draws both ends again, the box for adding kept as it is; focus: the data-fk of what to focus (else what was)
+    function render(d, focus) {
+        const had = d.el.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
+        const {places, out} = footnotes(d);
+        d.srcBox.replaceChildren(el('ol', {class: 'verse-list'}, verseRow(d, d.src, out.get(d.src.key), true)));
+        if (d.ui) {
+            const mine = d.refs.filter(r => r.w === d.ui.w && r !== d.ui.replacing);
+            d.ui.chips.replaceChildren(...mine.map(r => el('span', {class: 'xr-chip'}, el('span', {text: named(r.v, r.pick)}),
+                button({class: 'xr-x', text: '×', 'aria-label': 'Take away ' + named(r.v, r.pick), onclick: () => remove(d, r, 'input')}))));
+            d.ui.chips.hidden = !mine.length || !!d.ui.replacing;
+            d.srcBox.querySelector('.verse-text').append(d.ui.form);
+        }
+        d.addBtn.hidden = !!d.ui;
+        d.addBtn.textContent = 'Add a cross-reference to ' + quote(word(d.src, d.last));
+        const other = [];
+        places.forEach((list, place) => {
+            const rows = list.filter(v => v.key !== d.src.key);
+            if (rows.length) other.push(el('p', {class: 'sc-place', text: place}),
+                el('ol', {class: 'verse-list'}, rows.map(v => verseRow(d, v, out.get(v.key), false))));
+        });
+        d.otherBox.replaceChildren(...(other.length ? other : [el('p', {class: 'sc-empty', text: d.refs.length
+            ? 'Both ends are in John 3:16 itself, above.' : 'The verse you point to will show here.'})]));
+        const to = focus || had;
+        if (d.added) { d.added = false; show(d.otherBox); } // both ends in view
+        if (to) d.el.querySelector('[data-fk="' + CSS.escape(to) + '"]')?.focus();
+    }
+
+    // A verse as the chapter page draws it (chapter.html, "verses"): its words, their letters, their fold-outs
+    function verseRow(d, v, notes, mine) {
+        const id = at => 'sc' + d.n + '-' + v.key.replace(/\W+/g, '-') + '-' + at;
+        const mark = f => button({class: 'xr-mark' + (f.at === 'end' ? ' xr-end' : ''), text: f.letter, 'data-fk': id(f.at) + '-m',
+            'aria-expanded': String(d.open[v.key] === f.at), 'aria-controls': id(f.at),
+            'aria-label': f.at === 'end' ? 'Verses that point to verse ' + v.verse : 'Cross-references for ' + quote(word(v, f.at)),
+            onclick: () => { if (d.open[v.key] === f.at) delete d.open[v.key]; else d.open[v.key] = f.at; render(d); }});
+        const vt = el('span', {class: 'vt'}), end = notes.find(f => f.at === 'end');
+        v.words.forEach((k, i) => {
+            const note = notes.find(f => f.at === i), last = end && i === v.words.length - 1;
+            const bits = [k.pre, k.word && el('span', {class: 'w', 'data-w': mine ? i : null, text: k.word}), note && mark(note), k.post, last && mark(end)].filter(Boolean);
+            vt.append(...(note || last ? [el('span', {class: 'xr-wm'}, bits)] : bits), k.space);
+        });
+        if (!v.words.length) vt.append(...textOf(v), end ? mark(end) : '');
+        return el('li', {}, el('span', {class: 'verse-num', text: v.verse}),
+            el('div', {class: 'verse-text'}, vt, notes.map(f => panel(d, v, f, id(f.at)))));
+    }
+
+    function panel(d, v, f, id) {
+        const design = DESIGNS[d.n], editing = f.refs.length > 0 && d.edit.has(f.at), by = 'pointed to by ' + plural(f.backs.length);
+        const box = el('div', {class: 'xr-panel' + (editing ? ' xr-editing' : ''), id, hidden: d.open[v.key] !== f.at},
+            el('div', {class: 'xr-panel-head'}, el('span', {class: 'xr-mark', 'aria-hidden': 'true', text: f.letter}),
+                el('i', {text: f.at === 'end' ? 'Verse ' + v.verse : quote(word(v, f.at))}),
+                f.refs.length ? null : ' · ' + by,
+                f.refs.length ? button({class: 'xr-tbtn xr-edit', 'aria-pressed': String(editing), text: editing ? 'Done' : 'Edit', 'data-fk': 'edit-' + f.at,
+                    onclick: () => { if (editing) d.edit.delete(f.at); else d.edit.add(f.at); render(d); }}) : null));
+        if (editing && design.editHint) box.append(el('div', {class: 'sc-hint', text: design.editHint}));
+        f.refs.forEach(r => box.append(design.line(d, r, editing)));
+        if (f.refs.length && f.backs.length) box.append(el('div', {class: 'xr-panel-head', style: 'margin-top: 12px', text: by}));
+        f.backs.forEach(r => box.append(design.back(d, r)));
+        box.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || !editing || e.defaultPrevented) return;
+            e.preventDefault();
+            d.edit.delete(f.at);
+            render(d, 'edit-' + f.at);
+        });
+        return box;
+    }
+    const link = v => el('a', {href: v.url, text: v.label});
+    const keyOf = (d, r) => 'r' + d.refs.indexOf(r);
+    const cross = (d, r) => button({class: 'xr-x', text: '×', 'aria-label': 'Remove ' + named(r.v, r.pick), onclick: () => remove(d, r, 'edit-' + r.w)});
+    const change = (d, r, go) => wordable(r.v) ? button({class: 'xr-tbtn', text: r.pick == null ? 'Pick a word' : 'Change the word', 'data-fk': 'ch-' + keyOf(d, r),
+        'aria-label': (r.pick == null ? 'Pick a word in ' : 'Change the word in ') + r.v.label, onclick: go}) : null;
+
+    // ---------------------------------------------------------------- changing what is there
+
+    // Why a cross-reference can't be added, or null
+    function refused(d, w, v, pick, but) {
+        if (v.place === d.src.place && v.verse <= d.src.verse && d.src.verse <= v.last) {
+            if (v.kind === 'chapter') return 'That is this verse’s own chapter.';
+            if (v.kind === 'range') return 'Those verses have this one among them.';
+            if (pick == null) return 'That is this verse.' + (d.n === 4 ? '' : ' You can point to another word in it.');
+            if (pick === w) return 'That is the word itself: pick another.';
+        }
+        return d.refs.some(r => r !== but && r.w === w && r.v.ref === v.ref && r.pick === pick) ? named(v, pick) + ' is already there.' : null;
+    }
+    function unfold(d, r) {
+        d.added = true;
+        d.open[r.v.key] = r.pick ?? 'end';
+        d.open[d.src.key] = r.w;
+    }
+    // Adds what was typed (or puts it in place of the one being changed); what is wrong, or null
+    function add(d, v, pick) {
+        const ui = d.ui, no = refused(d, ui.w, v, pick, ui.replacing);
+        if (no) { ui.err.textContent = no; return no; }
+        const r = ui.replacing || {};
+        Object.assign(r, {w: ui.w, v, pick});
+        if (!ui.replacing) d.refs.push(r);
+        unfold(d, r);
+        ui.input.value = '';
+        clearTimeout(ui.timer);
+        ui.n++;
+        DESIGNS[d.n].clear?.(d);
+        ui.say.textContent = 'Added ' + named(v, pick);
+        if (ui.replacing) { d.ui = null; render(d, 'ch-' + keyOf(d, r)); } else render(d, 'input');
+        return null;
+    }
+    // Points one that is there at another word, or (null) at its whole verse
+    function repoint(d, r, pick, focus) {
+        const no = refused(d, r.w, r.v, pick, r);
+        if (no) return no;
+        r.pick = pick;
+        unfold(d, r);
+        render(d, focus);
+        return null;
+    }
+    function remove(d, r, focus) {
+        d.refs = d.refs.filter(x => x !== r);
+        if (!d.refs.some(x => x.w === r.w)) { d.edit.delete(r.w); if (focus !== 'input') focus = d.ui ? 'input' : 'add'; }
+        render(d, focus);
+    }
+
+    // ---------------------------------------------------------------- the box for adding (crossrefs.js, openForm)
+
+    function openBox(d, o) {
+        closeBox(d);
+        const design = DESIGNS[d.n], w = quote(word(d.src, o.w));
+        d.last = o.w;
+        const input = el('input', {type: 'text', class: 'xr-input', placeholder: design.placeholder || 'A verse, such as Romans 5:8', 'data-fk': 'input',
+            'aria-label': 'A verse for ' + w + ' to point to', autocomplete: 'off'});
+        const ui = d.ui = {w: o.w, replacing: o.replacing, input, n: 0, chips: el('div', {class: 'xr-chips'}), area: el('div'),
+            err: el('p', {class: 'xr-err', role: 'status'}), say: el('p', {class: 'visually-hidden', role: 'status'})};
+        ui.sug = suggestions(input);
+        ui.field = el('span', {class: 'xr-field'}, input, ui.sug);
+        const close = () => { const r = ui.replacing; closeBox(d); render(d, r ? 'ch-' + keyOf(d, r) : 'add'); };
+        ui.form = el('form', {class: 'xr-add', onsubmit: e => { e.preventDefault(); submit(d, ui); }},
+            el('div', {class: 'xr-add-head'}, o.replacing ? 'Change ' + o.replacing.v.label + ' for ' : 'Cross-references for ', el('b', {text: w})),
+            button({class: 'xr-close', text: '×', 'aria-label': 'Close', onclick: close}),
+            ui.chips, el('div', {class: 'xr-add-row'}, ui.field, el('button', {type: 'submit', class: 'nb', text: o.replacing ? 'Change' : 'Add'})),
+            ui.area, ui.err, ui.say);
+        ui.form.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            e.preventDefault();
+            if (!design.escape?.(d)) close();
+        });
+        input.addEventListener('input', () => {
+            const n = ++ui.n, text = input.value;
+            ui.err.textContent = '';
+            clearTimeout(ui.timer);
+            if (!design.live) return;
+            if (!/\p{L}.*\d/u.test(text)) { design.clear(d); return; }
+            ui.timer = setTimeout(async () => {
+                const v = await lookup(text, design.words);
+                if (n !== ui.n || d.ui !== ui) return;
+                if (v.error == null) design.live(d, v);
+                else { design.clear(d); ui.err.textContent = v.error; }
+            }, 150);
+        });
+        // the verse was put away (Escape, a press elsewhere): a click in the field, or ↓, shows it again
+        const again = () => {
+            if (!design.live || ui.card || ui.pair || ui.v || !input.value.trim()) return false;
+            input.dispatchEvent(new Event('input'));
+            return true;
+        };
+        input.addEventListener('click', again);
+        input.addEventListener('keydown', e => {
+            if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || !ui.sug.hidden) return;
+            if (e.key === 'ArrowDown' && again()) { e.preventDefault(); return; }
+            if (design.arrow?.(d, e.key === 'ArrowDown' ? 1 : -1)) e.preventDefault();
+        });
+        render(d);
+        if (o.text) { input.value = o.text; input.dispatchEvent(new Event('input')); }
+    }
+    function closeBox(d) {
+        if (d.ui) { clearTimeout(d.ui.timer); d.ui.n++; }
+        d.ui = null;
+    }
+    async function submit(d, ui) {
+        const text = ui.input.value.trim(), design = DESIGNS[d.n];
+        if (!text) return;
+        ui.err.textContent = '';
+        clearTimeout(ui.timer);
+        const v = await lookup(text, design.words);
+        if (d.ui !== ui) return;
+        if (v.error != null) {
+            ui.err.textContent = v.error || 'Type a verse, such as Romans 5:8, verses, such as 1 John 1:7-9, or a chapter, such as John 1.';
+            return;
+        }
+        design.enter(d, v);
+    }
+
+    // The books a name being typed could be (as in crossrefs.js; the same address, which only reads)
+    let lists = 0;
+    function suggestions(input) {
+        const id = 'sc-sug' + (++lists);
+        const box = el('ul', {class: 'xr-sug', role: 'listbox', id, 'aria-label': 'Books', hidden: true});
+        Object.entries({role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id}).forEach(([k, v]) => input.setAttribute(k, v));
+        let active = -1, n = 0;
+        const options = () => [...box.children];
+        function show(names) {
+            box.replaceChildren(...names.map((t, i) => el('li', {role: 'option', id: id + '-' + i, 'aria-selected': 'false', text: t})));
+            setActive(-1);
+            box.hidden = !names.length;
+            input.setAttribute('aria-expanded', String(names.length > 0));
+        }
+        function setActive(i) {
+            active = i;
+            options().forEach((o, j) => o.setAttribute('aria-selected', String(j === i)));
+            if (i >= 0) input.setAttribute('aria-activedescendant', id + '-' + i); else input.removeAttribute('aria-activedescendant');
+        }
+        function pick(o) { input.value = o.textContent + ' '; show([]); input.focus(); }
+        input.addEventListener('input', async () => {
+            const q = input.value, mine = ++n;
+            if (!/^\s*([1-3]\s*)?\p{L}[\p{L} .]*$/u.test(q)) { show([]); return; }
+            let names = [];
+            try {
+                const res = await fetch('/cross-refs/books?q=' + encodeURIComponent(q));
+                if (res.ok) names = await res.json();
+            } catch (e) { /* no suggestions, the field still works */ }
+            if (mine === n) show(names.length === 1 && names[0].toLowerCase() === q.trim().toLowerCase() ? [] : names);
+        });
+        input.addEventListener('keydown', e => {
+            if (box.hidden) return;
+            const count = options().length;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                setActive(e.key === 'ArrowDown' ? (active + 1) % count : (active <= 0 ? count : active) - 1);
+            } else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(options()[active]); }
+            else if (e.key === 'Escape') { e.preventDefault(); show([]); }
+        });
+        box.addEventListener('mousedown', e => e.preventDefault());
+        box.addEventListener('click', e => { const o = e.target.closest('li'); if (o) pick(o); });
+        input.addEventListener('blur', () => { n++; show([]); });
+        return box;
+    }
+
+    // ================================================================ the five designs
+    // line: a cross-reference in its word's fold-out; back: the same seen from the verse pointed to; live: the verse
+    // typed so far; clear: nothing to show; enter: Enter or Add; escape: true if it closed something of its own
+
+    const DESIGNS = {
+        // ------------------------------------------------ 1 · A card under the field
+        1: {
+            line: (d, r, editing) => {
+                const p = el('p', {class: 'sc-anchor'}, link(r.v), editing && cross(d, r), el('span', {class: 'xr-q'}, textOf(r.v, r.pick)));
+                if (editing) p.append(' ', change(d, r, () => {
+                    const c = card(d, r.v, {chosen: r.pick, blocked: i => refused(d, r.w, r.v, i, r),
+                        pick: i => repoint(d, r, i, 'ch-' + keyOf(d, r)), close: () => { c.remove(); d.el.querySelector('[data-fk="ch-' + keyOf(d, r) + '"]')?.focus(); }});
+                    d.el.querySelectorAll('.sc-card').forEach(x => x.remove());
+                    p.append(c);
+                    show(c);
+                    c.words.start();
+                }) || '');
+                return p;
+            },
+            back: (d, r) => el('p', {}, link(d.src), el('span', {class: 'xr-on', text: 'from ' + quote(word(d.src, r.w))}), el('span', {class: 'xr-q'}, textOf(d.src, r.w))),
+            live(d, v) {
+                const ui = d.ui;
+                this.clear(d);
+                ui.card = card(d, v, {chosen: null, typing: true, blocked: i => refused(d, ui.w, v, i, null), pick: i => add(d, v, i),
+                    close: () => { this.clear(d); ui.input.focus(); }, up: () => ui.input.focus()});
+                ui.field.append(ui.card);
+                show(ui.card);
+                ui.say.textContent = v.label + (wordable(v) ? ' is shown. Down arrow to pick a word, Enter for the whole verse.' : ' is shown. Enter adds it.');
+            },
+            clear(d) { d.ui.card?.remove(); d.ui.card = null; },
+            enter: (d, v) => add(d, v, null),
+            arrow: (d, by) => by > 0 && d.ui.card?.words ? (d.ui.card.words.start(), true) : false,
+            escape(d) { if (!d.ui.card) return false; this.clear(d); d.ui.input.focus(); return true; }
+        },
+        // ------------------------------------------------ 2 · A window of its own
+        2: {
+            line: (d, r, editing) => el('p', {}, link(r.v), editing && cross(d, r), r.pick != null && el('span', {class: 'sc-chip', text: quote(word(r.v, r.pick))}),
+                el('span', {class: 'xr-q'}, textOf(r.v)), ' ', editing && change(d, r, () => openWindow(d, r.v, r.w, r.pick, i => repoint(d, r, i, 'ch-' + keyOf(d, r)), 'ch-' + keyOf(d, r), r))),
+            back: (d, r) => el('p', {}, link(d.src), el('span', {class: 'sc-chip', text: quote(word(d.src, r.w))}), el('span', {class: 'xr-q'}, textOf(d.src))),
+            enter: (d, v) => { if (wordable(v)) openWindow(d, v, d.ui.w, null, i => add(d, v, i), 'input'); else add(d, v, null); }
+        },
+        // ------------------------------------------------ 3 · Two verses and a line
+        3: {
+            editHint: 'Click another word, or the verse’s name for the whole verse.',
+            line: (d, r, editing) => el('div', {class: 'sc-line'}, pair({left: {v: d.src, w: r.w}, right: {v: r.v, w: r.pick}, fk: 'p' + keyOf(d, r),
+                blocked: i => refused(d, r.w, r.v, i, r), pick: editing ? i => repoint(d, r, i) : null}),
+                editing && button({class: 'xr-tbtn', text: 'Remove', 'aria-label': 'Remove ' + named(r.v, r.pick), onclick: () => remove(d, r, 'edit-' + r.w)})),
+            back: (d, r) => el('div', {class: 'sc-line'}, pair({left: {v: r.v, w: r.pick}, right: {v: d.src, w: r.w}})),
+            live(d, v) {
+                const ui = d.ui, p = pair({left: {v: d.src, w: ui.w}, right: {v, w: null}, typing: true, up: () => ui.input.focus(),
+                    blocked: i => refused(d, ui.w, v, i, null), pick: i => add(d, v, i)});
+                ui.pair = p;
+                ui.area.replaceChildren(p, el('div', {class: 'sc-hint', text: wordable(v)
+                    ? 'Click the word to point to (or ↓, then ← →). Enter points to the whole verse.' : 'This is pointed to as a whole: Enter adds it.'}));
+                show(ui.form);
+                ui.say.textContent = v.label + ' is shown beside your verse.';
+            },
+            clear(d) { d.ui.area.replaceChildren(); d.ui.pair = null; },
+            enter: (d, v) => add(d, v, null),
+            arrow: (d, by) => by > 0 && d.ui.pair?.words ? (d.ui.pair.words.start(), true) : false,
+            escape(d) { if (!d.ui.pair) return false; this.clear(d); d.ui.input.focus(); return true; }
+        },
+        // ------------------------------------------------ 4 · Add first, pick after
+        4: {
+            editHint: 'Click the word to point to. Click it again for the whole verse.',
+            line: (d, r, editing) => {
+                if (!editing || !wordable(r.v)) {
+                    return el('p', {}, link(r.v), editing && cross(d, r), r.pick != null && el('span', {class: 'xr-on', text: 'at ' + quote(word(r.v, r.pick))}),
+                        el('span', {class: 'xr-q'}, textOf(r.v, r.pick)));
+                }
+                const k = keyOf(d, r);
+                return el('p', {}, link(r.v), cross(d, r), button({class: 'sc-wholebtn', text: 'the whole verse', 'data-fk': 'whole-' + k,
+                    'aria-pressed': String(r.pick == null), onclick: () => repoint(d, r, null)}),
+                    el('span', {class: 'xr-q'}, pickable(r.v, {chosen: r.pick, fk: 'w-' + k, blocked: i => refused(d, r.w, r.v, i, r),
+                        pick: i => repoint(d, r, i === r.pick ? null : i)})));
+            },
+            back: (d, r) => el('p', {}, link(d.src), el('span', {class: 'xr-on', text: 'from ' + quote(word(d.src, r.w))}), el('span', {class: 'xr-q'}, textOf(d.src, r.w))),
+            enter: (d, v) => {
+                const w = d.ui.w;
+                if (add(d, v, null)) return;
+                closeBox(d);
+                d.edit.add(w);
+                render(d, 'edit-' + w);
+                d.srcBox.querySelector('[data-fk^="w-r' + (d.refs.length - 1) + '-"][tabindex="0"]')?.focus();
+            }
+        },
+        // ------------------------------------------------ 5 · Type the word too
+        5: {
+            words: true,
+            placeholder: 'A verse, then a word of it: Romans 5:8 love',
+            line: (d, r, editing) => el('p', {}, link(r.v), editing && cross(d, r), r.pick != null && el('span', {class: 'xr-on', text: 'at ' + quote(word(r.v, r.pick))}),
+                el('span', {class: 'xr-q'}, textOf(r.v, r.pick, 5)), ' ', editing && change(d, r, () => {
+                    openBox(d, {w: r.w, replacing: r, text: r.v.label + (r.pick == null ? '' : ' ' + word(r.v, r.pick))});
+                    d.ui.wanted = r.pick;
+                    d.ui.input.focus();
+                })),
+            back: (d, r) => el('p', {}, link(d.src), el('span', {class: 'xr-on', text: 'from ' + quote(word(d.src, r.w))}), el('span', {class: 'xr-q'}, textOf(d.src, r.w, 5))),
+            live(d, v) {
+                const ui = d.ui;
+                ui.v = v;
+                ui.hits = wordable(v) ? matches(v, v.rest) : [];
+                ui.choice = ui.wanted != null && (ui.hits.includes(ui.wanted) || !v.rest) ? ui.wanted : ui.hits.length ? ui.hits[0] : null;
+                ui.wanted = null;
+                this.draw(d);
+            },
+            draw(d) {
+                const ui = d.ui, v = ui.v;
+                if (!wordable(v)) {
+                    ui.area.replaceChildren(el('div', {class: 'sc-inline'}, el('p', {class: 'sc-it'}, textOf(v)),
+                        el('p', {class: 'sc-state', text: v.rest ? 'A word can be typed only after a single verse.' : v.label + ' is pointed to as a whole: Enter adds it.'})));
+                    return;
+                }
+                const words = pickable(v, {chosen: ui.choice, blocked: i => refused(d, ui.w, v, i, ui.replacing), up: () => ui.input.focus(), pick: i => {
+                    ui.wanted = i;
+                    ui.input.value = v.label + ' ' + word(v, i);
+                    ui.input.focus();
+                    ui.input.dispatchEvent(new Event('input'));
+                }});
+                ui.hits.forEach(i => words.querySelector('[data-w="' + i + '"]').classList.add('sc-hit'));
+                const at = ui.hits.indexOf(ui.choice), w = el('b', {text: quote(word(d.src, ui.w))});
+                ui.area.replaceChildren(el('div', {class: 'sc-inline'}, el('p', {class: 'sc-it'}, words), el('p', {class: 'sc-state', role: 'status'},
+                    ui.choice != null ? [w, ' will point to ', el('b', {text: quote(word(v, ui.choice))}), at >= 0 && ui.hits.length > 1 ? ' (' + (at + 1) + ' of ' + ui.hits.length + ': ↓ for the next)' : '', '. Enter adds it.']
+                        : v.rest ? 'No word like ' + quote(v.rest) + ' in ' + v.label + '.'
+                        : [w, ' will point to the whole verse. Go on typing a word of it, or press ↓, to point to just that word.'])));
+                show(ui.form);
+            },
+            clear(d) { d.ui.area.replaceChildren(); d.ui.v = null; d.ui.choice = null; },
+            arrow(d, by) {
+                const ui = d.ui, v = ui.v;
+                if (!v || !wordable(v)) return false;
+                const from = v.rest ? ui.hits : v.words.map((k, i) => k.word && !refused(d, ui.w, v, i, ui.replacing) ? i : -1).filter(i => i >= 0);
+                if (!from.length) return true;
+                const at = from.indexOf(ui.choice);
+                ui.choice = at < 0 ? from[by > 0 ? 0 : from.length - 1] : from[(at + by + from.length) % from.length];
+                this.draw(d);
+                return true;
+            },
+            enter(d, v) {
+                const ui = d.ui;
+                if (v.rest && !wordable(v)) { ui.err.textContent = 'A word can be typed only after a single verse.'; return; }
+                const same = ui.v === v && ui.wanted == null;
+                const pick = same ? ui.choice : matches(v, v.rest)[0] ?? null;
+                if (v.rest && pick == null) { ui.err.textContent = 'No word like ' + quote(v.rest) + ' in ' + v.label + '.'; return; }
+                add(d, v, pick);
+            },
+            escape(d) { if (!d.ui.v) return false; this.clear(d); return true; }
+        }
+    };
+
+    // Scrolls just enough to show something that opened
+    const show = e => requestAnimationFrame(() => e.isConnected && e.scrollIntoView({block: 'nearest'}));
+
+    // 1: the card, with the verse's words
+    function card(d, v, o) {
+        const can = wordable(v);
+        const words = can ? pickable(v, {chosen: o.chosen, blocked: o.blocked, pick: o.pick, up: o.up}) : null;
+        const c = el('div', {class: 'sc-card', role: 'group', 'aria-label': v.label},
+            el('div', {class: 'sc-card-head'}, el('b', {text: v.label}), el('span', {text: can ? 'Click the word to point to'
+                : v.kind === 'verse' ? 'No words to pick here' : v.kind === 'chapter' ? 'A chapter is pointed to as a whole' : 'These verses are pointed to as a whole'})),
+            el('p', {class: 'sc-card-text'}, words || textOf(v)),
+            el('div', {class: 'sc-card-foot'}, button({class: 'nb', text: can ? 'The whole verse' : 'Add it', onclick: () => o.pick(null)}),
+                el('span', {class: 'sc-hint', text: !can ? 'or press Enter' : o.typing ? '↓ goes to the words · Enter takes the whole verse' : '← → move over the words · Esc closes'})));
+        c.words = words;
+        c.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); o.close(); } });
+        return c;
+    }
+    // A press outside the card closes it
+    document.addEventListener('mousedown', e => {
+        document.querySelectorAll('.sc-card').forEach(c => {
+            if (c.contains(e.target) || c.closest('.xr-field')?.contains(e.target) || e.target.closest('.xr-add button[type="submit"]')) return;
+            const d = demos.find(x => x.el.contains(c));
+            if (d.ui?.card === c) d.ui.card = null;
+            c.remove();
+        });
+    });
+
+    // 2: the window
+    function openWindow(d, v, w, chosen, save, back, but) {
+        let pick = chosen;
+        const from = quote(word(d.src, w));
+        const words = pickable(v, {chosen, blocked: i => refused(d, w, v, i, but), pick: i => { pick = i === pick ? null : i; draw(); }});
+        const state = el('p', {class: 'sc-state', role: 'status'}), err = el('p', {class: 'xr-err', role: 'status'});
+        const end = i => { const no = save(i); if (no) err.textContent = no; else done(); };
+        const done = () => { dlg.close(); dlg.remove(); d.el.querySelector('[data-fk="' + back + '"]')?.focus(); };
+        const whole = button({class: 'nb sc-go', text: 'Point to the whole verse', onclick: () => end(null)});
+        const one = button({class: 'nb sc-go main', onclick: () => end(pick)});
+        const dlg = el('dialog', {class: 'sc-win', 'aria-labelledby': 'sc-win-h'}, el('div', {class: 'sc-win-in'},
+            el('h2', {id: 'sc-win-h', text: 'Which word should ' + from + ' point to?'}),
+            el('p', {class: 'sc-side', text: 'From ' + d.src.label}), el('p', {class: 'sc-from'}, textOf(d.src, w)),
+            el('p', {class: 'sc-side', text: 'To ' + v.label}), el('p', {class: 'sc-to'}, words),
+            el('div', {class: 'sc-win-foot'}, state, button({class: 'nb sc-go', text: 'Cancel', onclick: () => done()}), whole, one), err));
+        function draw() {
+            words.querySelectorAll('.sc-w').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === pick)));
+            state.textContent = pick == null ? 'Click a word' : from + ' → ' + quote(word(v, pick));
+            one.hidden = pick == null;
+            one.textContent = pick == null ? '' : 'Point to ' + quote(word(v, pick));
+        }
+        draw();
+        dlg.addEventListener('keydown', e => {
+            if (/^Arrow/.test(e.key) && !e.target.closest('.sc-w')) { e.preventDefault(); words.start(); }
+        });
+        dlg.addEventListener('mousedown', e => { if (e.target === dlg) { e.preventDefault(); done(); } });
+        dlg.addEventListener('cancel', e => { e.preventDefault(); done(); }); // Escape
+        document.body.append(dlg);
+        dlg.showModal();
+        words.start();
+    }
+
+    // 3: two verses side by side, and the line from the one's word to the other's (or to its name: the whole verse)
+    const SVG = 'http://www.w3.org/2000/svg';
+    function pair(o) {
+        const svg = document.createElementNS(SVG, 'svg'), join = document.createElementNS(SVG, 'path'), ends = document.createElementNS(SVG, 'path');
+        svg.setAttribute('aria-hidden', 'true');
+        join.setAttribute('class', 'join');
+        ends.setAttribute('class', 'ends');
+        svg.append(join, ends);
+        const about = v => v.kind === 'chapter' ? 'the whole chapter' : v.kind === 'range' ? 'these verses' : 'the whole verse';
+        const can = o.pick && wordable(o.right.v), pickWhole = can && !o.blocked(null);
+        const words = can ? pickable(o.right.v, {chosen: o.right.w, fk: o.fk, blocked: o.blocked, pick: o.pick, up: o.up, over: b => draw(b)}) : null;
+        const names = [
+            el('span', {class: 'sc-pname', text: o.left.v.label}),
+            pickWhole ? button({class: 'sc-pname', 'aria-pressed': String(o.right.w == null), 'data-fk': o.fk ? o.fk + '-whole' : null, 'aria-label': o.right.v.label + ', the whole verse',
+                text: o.right.v.label, onclick: () => o.pick(null), onmouseenter: () => draw(names[1]), onmouseleave: () => draw(), onfocus: () => draw(names[1]), onblur: () => draw()})
+                : o.typing ? el('span', {class: 'sc-pname', text: o.right.v.label}) : el('a', {class: 'sc-pname', href: o.right.v.url, text: o.right.v.label})];
+        const texts = [el('p', {class: 'sc-pt'}, textOf(o.left.v, o.left.w)), el('p', {class: 'sc-pt'}, words || textOf(o.right.v, o.right.w))];
+        const cols = [o.left, o.right].map((s, n) => el('div', {class: 'sc-col'},
+            el('p', {class: 'sc-ph'}, names[n], pickWhole && n ? about(s.v) : s.w == null ? ' · ' + about(s.v) : null), texts[n]));
+        const box = el('div', {class: 'sc-pair'}, svg, cols);
+        // Along under the first word's line of text, down (or up) the middle, and along to the other word
+        function draw(over) {
+            if (!box.isConnected || !box.offsetWidth) return;
+            const R = box.getBoundingClientRect();
+            const a = (cols[0].querySelector('.sc-mark') || names[0]).getBoundingClientRect();
+            const to = over || cols[1].querySelector('.sc-mark, .sc-w[aria-pressed="true"]') || names[1], b = to.getBoundingClientRect();
+            box.classList.toggle('look', !!over && over.getAttribute('aria-pressed') !== 'true');
+            const y1 = Math.round(a.bottom - R.top) + 0.5, y2 = Math.round(b.bottom - R.top) + 0.5;
+            const x1 = a.left - R.left, x2 = b.right - R.left, mid = R.width / 2;
+            const down = Math.sign(y2 - y1), c = Math.min(8, Math.abs(y2 - y1) / 2);
+            join.setAttribute('d', 'M' + x1 + ' ' + y1 + 'H' + (mid - c) + 'Q' + mid + ' ' + y1 + ' ' + mid + ' ' + (y1 + down * c)
+                + 'V' + (y2 - down * c) + 'Q' + mid + ' ' + y2 + ' ' + (mid + c) + ' ' + y2 + 'H' + x2);
+            ends.setAttribute('d', 'M' + x1 + ' ' + y1 + 'H' + (a.right - R.left) + 'M' + (b.left - R.left) + ' ' + y2 + 'H' + x2);
+        }
+        new ResizeObserver(() => draw()).observe(box);
+        box.words = words;
+        return box;
+    }
+
+    // 5: the places of the words typed after a verse, whole words first; of a few words, the place of the last
+    function matches(v, rest) {
+        const want = (rest || '').split(/\s+/).map(norm).filter(Boolean);
+        if (!want.length) return [];
+        const all = v.words.map((k, i) => ({i, w: norm(k.word)})).filter(x => x.w), hits = [];
+        for (let s = 0; s + want.length <= all.length; s++) {
+            const last = all[s + want.length - 1], end = want[want.length - 1];
+            if (want.slice(0, -1).every((w, j) => all[s + j].w === w) && last.w.startsWith(end)) hits.push({i: last.i, exact: last.w === end});
+        }
+        return hits.sort((a, b) => b.exact - a.exact || a.i - b.i).map(h => h.i);
+    }
+
+    // ================================================================ the page
+
+    const demos = [1, 2, 3, 4, 5].map(n => {
+        const d = {n, el: document.querySelector('#d' + n + ' .sc-demo'), srcBox: el('div'), otherBox: el('div', {class: 'sc-other'})};
+        const typeIt = text => button({class: 'nb', text: 'Type “' + text + '” for me', onclick: () => {
+            if (!d.ui || d.ui.replacing) openBox(d, {w: d.last});
+            d.ui.input.value = text;
+            d.ui.input.focus();
+            d.ui.input.dispatchEvent(new Event('input'));
+        }});
+        d.addBtn = button({class: 'nb', 'data-fk': 'add', onclick: () => { openBox(d, {w: d.last}); d.ui.input.focus(); }});
+        d.el.append(el('div', {class: 'sc-tools'}, typeIt(EXAMPLE), n === 5 && typeIt(EXAMPLE + ' love'), d.addBtn,
+            button({class: 'nb', text: 'Start again', onclick: () => { start(d); d.ui.input.focus(); }})),
+            el('p', {class: 'lbl', text: 'The word you start from · John 3'}), d.srcBox,
+            el('p', {class: 'lbl', text: 'The other end'}), d.otherBox);
+        // as in the app: Ctrl+right-click on a word of the verse opens the box on it
+        d.srcBox.addEventListener('contextmenu', e => {
+            const w = e.ctrlKey && e.target.closest('.vt [data-w]');
+            if (!w) return;
+            e.preventDefault();
+            openBox(d, {w: +w.dataset.w});
+            d.ui.input.focus();
+        });
+        return d;
+    });
+    const ctrl = on => document.documentElement.classList.toggle('xr-ctrl', on);
+    addEventListener('keydown', e => { if (e.key === 'Control') ctrl(true); });
+    addEventListener('keyup', e => { if (e.key === 'Control') ctrl(false); });
+    addEventListener('mousemove', e => ctrl(e.ctrlKey), {passive: true});
+    addEventListener('blur', () => ctrl(false));
+
+    // The tabs; the design shown is in the address (#d3), so going back or reloading keeps it
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    function choose(tab, focus) {
+        tabs.forEach(t => {
+            t.setAttribute('aria-selected', String(t === tab));
+            t.tabIndex = t === tab ? 0 : -1;
+            document.getElementById(t.getAttribute('aria-controls')).hidden = t !== tab;
+        });
+        if (focus) { tab.focus(); history.replaceState(history.state, '', '#' + tab.getAttribute('aria-controls')); }
+    }
+    tabs.forEach((t, i) => {
+        t.addEventListener('click', () => choose(t, true));
+        t.addEventListener('keydown', e => {
+            const by = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+            if (by) { e.preventDefault(); choose(tabs[(i + by + tabs.length) % tabs.length], true); }
+        });
+    });
+    const asHash = () => tabs.find(t => '#' + t.getAttribute('aria-controls') === location.hash);
+    choose(asHash() || tabs[0]);
+    addEventListener('hashchange', () => { if (asHash()) choose(asHash()); });
+
+    lookup(FROM).then(v => demos.forEach(d => {
+        if (v.error != null) { d.srcBox.append(el('p', {class: 'xr-err', text: v.error})); return; }
+        d.src = v;
+        start(d);
+    }));
+})();
+</script>
 </body>
 </html>

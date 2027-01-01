@@ -33,7 +33,7 @@ import java.util.stream.Stream;
  * Your own cross-references, kept beside your notes ({@link NotesStore}) in its {@code Cross-references} folder, so
  * OneDrive copies them too: one file per book, e.g. {@code 43 John.json}, holding
  * {@code {"3:16": [{"word": 3, "text": "loved", "refs": ["Rom 5:8", "1Jn 4:9-10"]}]}} in verse order, each verse's
- * words in their order. A dated copy of them all goes into the notes' {@code Backups} folder each time the app starts
+ * words in their order (a reference to one word of a verse is {@code "Rom 5:8 @4 love"}, {@link CrossRef}). A dated copy of them all goes into the notes' {@code Backups} folder each time the app starts
  * and quits ({@code cross-references-YYYY-MM-DD.json}, the newest 30 kept).
  */
 @Component
@@ -149,6 +149,31 @@ public class CrossRefStore {
             return false;
         }
         list.set(i, new CrossRef(word, old.text(), List.copyOf(refs)));
+        all.put(key, list);
+        write(book, all);
+        return true;
+    }
+
+    /**
+     * Puts one of a word's references in place of another, where that one stood (the user's request, 2026-12-30: the
+     * word it points to is changed); false, and nothing changed, if the old one is gone or the new one is there.
+     */
+    public synchronized boolean replace(Book book, int chapter, int verse, int word, String ref, String by) throws IOException {
+        Map<String, List<CrossRef>> all = read(book);
+        String key = chapter + ":" + verse;
+        List<CrossRef> list = new ArrayList<>(all.getOrDefault(key, List.of()));
+        int i = indexOf(list, word);
+        if (i < 0) {
+            return false;
+        }
+        CrossRef old = list.get(i);
+        List<String> refs = new ArrayList<>(old.refs());
+        int at = refs.indexOf(ref);
+        if (at < 0 || refs.contains(by)) {
+            return false;
+        }
+        refs.set(at, by);
+        list.set(i, new CrossRef(word, old.text(), refs));
         all.put(key, list);
         write(book, all);
         return true;

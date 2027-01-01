@@ -20,6 +20,10 @@
 //    the same, also for a verse with none yet. On a verse page (the user's pick, "A mark at the verse's end",
 //    2026-12-12) the same cross-references unfold from a → at each verse's end, a fold-out like a word's (word -1);
 //    Ctrl+right-click on a verse's number opens it in Edit there.
+//  - Pointing to one word (the user's pick of five, "A card under the field", 2026-12-30): in every field where a
+//    verse is typed, the verse pops up on a card under it. A click on a word (or ↓, the arrow keys and Enter) points
+//    to that word; Enter in the field, or "The whole verse", to the verse. "Change the word" in a fold-out's Edit
+//    opens the same card. The cross-reference then shows at that word in the other verse too.
 (() => {
     'use strict';
     if (!document.querySelector('[data-xr-list]')) return;
@@ -78,13 +82,16 @@
         if (!word) { st.form = null; return; }
         st.form = {v, w};
         const panel = li.querySelector('.xr-panel[data-w="' + w + '"]');
-        const refs = panel ? [...panel.querySelectorAll('[data-ref]')].map(p => ({ref: p.dataset.ref, label: p.dataset.label})) : [];
+        const refs = panel ? own(panel).map(p => ({ref: p.dataset.ref, label: p.dataset.label})) : [];
         const input = el('input', {type: 'text', class: 'xr-input', placeholder: 'A verse, such as Romans 5:8',
             'aria-label': 'A verse for ' + quote(word.textContent) + ' to point to', autocomplete: 'off'});
         const err = el('p', {class: 'xr-err', role: 'status'});
+        const sug = suggestions(input);
+        const add = (ref, target, at) => send('PUT', v, '', {word: +w, ref, targetWord: target}, at);
+        const pop = popup(input, {v, w, err, add});
         const form = el('form', {class: 'xr-add', onsubmit: e => {
                 e.preventDefault();
-                if (input.value.trim()) send('PUT', v, '', {word: +w, ref: input.value.trim()}, err);
+                if (input.value.trim()) add(input.value.trim(), null, pop.err());
             }},
             el('div', {class: 'xr-add-head'}, 'Cross-references for ', el('b', {text: quote(word.textContent)})),
             el('button', {type: 'button', class: 'xr-close', text: '×', title: 'Close', 'aria-label': 'Close', onclick: done}),
@@ -92,7 +99,7 @@
                 el('span', {text: r.label}),
                 el('button', {type: 'button', class: 'xr-x', 'aria-label': 'Take away ' + r.label, text: '×',
                     onclick: () => send('DELETE', v, '?word=' + w + '&ref=' + encodeURIComponent(r.ref), null, err)})))) : null,
-            el('div', {class: 'xr-add-row'}, el('span', {class: 'xr-field'}, input, suggestions(input)),
+            el('div', {class: 'xr-add-row'}, el('span', {class: 'xr-field'}, input, sug),
                 el('button', {type: 'submit', class: 'nb', text: 'Add'})),
             err);
         form.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); done(); } });
@@ -158,6 +165,159 @@
         box.addEventListener('click', e => { const o = e.target.closest('li'); if (o) pick(o); });
         input.addEventListener('blur', () => show([]));
         return box;
+    }
+
+    // ---------------------------------------------------------------- the card with the verse typed
+
+    const single = ref => /^\S+ \d+:\d+(?: @|$)/.test(ref);
+    const found = new Map(); // each verse is looked up once
+    function lookup(text) {
+        const q = text.trim();
+        if (!found.has(q)) {
+            found.set(q, fetch('/cross-refs/verse?q=' + encodeURIComponent(q))
+                .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+                .catch(() => { found.delete(q); return {error: 'Could not look that up: the app is not answering.'}; }));
+        }
+        return found.get(q);
+    }
+
+    // Why word i of a verse can't be pointed to from word w of verse v: it is that word, or it is there already
+    // (but: the one being changed, left out)
+    function blocked(verse, i, v, w, but) {
+        if (+w === i && verse.ref === list().dataset.xr.split('/').slice(-2).join(' ') + ':' + v) return 'the word itself';
+        const panel = row(v)?.querySelector('.xr-panel[data-w="' + w + '"]');
+        const refs = panel ? own(panel).map(p => p.dataset.ref)
+            : [...row(v)?.querySelectorAll('.va-links a') || []].map(a => a.dataset.ref);
+        return refs.some(r => r !== but && r.startsWith(verse.ref + ' @' + i + ' ')) ? 'already there' : null;
+    }
+
+    // A verse on a card. o: {chosen: the word pointed to now, blocked(i), pick(i or null, err), close(), up(): out of the
+    // top line with ↑, typing: under a field}
+    function card(verse, o) {
+        const can = verse.kind === 'verse' && verse.words.some(k => k.word);
+        const err = el('p', {class: 'xr-err', role: 'status'});
+        const text = el('p', {class: 'xr-card-text'});
+        const all = () => [...text.querySelectorAll('.xr-w:not(:disabled)')];
+        if (can) {
+            text.setAttribute('role', 'group');
+            text.setAttribute('aria-label', 'The words of ' + verse.label + ': arrow keys to move, Enter to choose');
+            verse.words.forEach((k, i) => {
+                if (!k.word) { text.append(k.pre + k.space); return; }
+                const no = o.blocked(i);
+                const b = el('button', {type: 'button', class: 'xr-w', 'data-i': i, tabindex: -1, text: k.word, disabled: !!no, 'aria-label': no && k.word + ', ' + no,
+                    'aria-pressed': String(i === o.chosen), onclick: () => o.pick(i, err),
+                    onfocus: () => all().forEach(x => { x.tabIndex = x === b ? 0 : -1; })});
+                text.append(el('span', {class: 'xr-wm'}, k.pre, b, k.post), k.space);
+            });
+            // one Tab stop: the arrow keys move over the words
+            const first = all().find(b => +b.dataset.i === o.chosen) || all()[0];
+            if (first) first.tabIndex = 0;
+        } else {
+            text.append(verse.words.map(k => k.pre + k.word + k.post + k.space).join('') || '(no words in this translation)');
+        }
+        const box = el('div', {class: 'xr-card', role: 'group', 'aria-label': verse.label},
+            el('div', {class: 'xr-card-head'}, el('b', {text: verse.label}), el('span', {text: can ? 'Click the word to point to'
+                : verse.kind === 'verse' ? 'No words to pick here' : verse.kind === 'chapter' ? 'A chapter is pointed to as a whole' : 'These verses are pointed to as a whole'})),
+            text,
+            el('div', {class: 'xr-card-foot'}, el('button', {type: 'button', class: 'nb', text: can ? 'The whole verse' : 'Add it', onclick: () => o.pick(null, err)}),
+                el('span', {text: !can ? 'or press Enter' : o.typing ? '↓ goes to the words · Enter takes the whole verse' : '← → move over the words · Esc closes'})),
+            err);
+        box.err = err;
+        box.start = can ? () => all().find(b => b.tabIndex === 0)?.focus() : null;
+        box.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o.close(); return; }
+            const words = all(), at = words.indexOf(e.target);
+            if (at < 0 || !/^(Arrow|Home$|End$)/.test(e.key)) return;
+            e.preventDefault();
+            e.stopPropagation(); // on a verse page ← → also move over the original's words (grammar.js)
+            const place = b => b.getBoundingClientRect(), mid = b => (place(b).left + place(b).right) / 2;
+            let to;
+            if (e.key === 'ArrowRight') to = words[at + 1];
+            else if (e.key === 'ArrowLeft') to = words[at - 1];
+            else if (e.key === 'Home') to = words[0];
+            else if (e.key === 'End') to = words[words.length - 1];
+            else {
+                // the word most nearly above or below, on the next line
+                const down = e.key === 'ArrowDown', here = place(e.target).top;
+                const beyond = words.filter(b => down ? place(b).top > here + 8 : place(b).top < here - 8);
+                if (beyond.length) {
+                    const line = place(down ? beyond[0] : beyond[beyond.length - 1]).top;
+                    to = beyond.filter(b => Math.abs(place(b).top - line) < 8)
+                        .reduce((a, b) => Math.abs(mid(b) - mid(e.target)) < Math.abs(mid(a) - mid(e.target)) ? b : a);
+                } else if (!down) o.up?.();
+            }
+            to?.focus();
+        });
+        return box;
+    }
+    // Scrolls just enough to show a card that opened
+    const show = e => requestAnimationFrame(() => { if (e.isConnected) e.scrollIntoView({block: 'nearest'}); });
+
+    // The card under a field where a verse is typed. o: {v, w: the word (or -1, the verse) it is for, err: the field's
+    // own line for what is wrong, add(ref, word or null, err)}. Gives back err(): where to say what is wrong now.
+    // Call it after suggestions(input), whose keys go first.
+    function popup(input, o) {
+        let box = null, asked = 0, timer;
+        const say = el('p', {class: 'visually-hidden', role: 'status'});
+        const open = () => box?.isConnected;
+        const clear = () => { box?.remove(); box = null; };
+        const close = () => { clear(); input.focus(); };
+        function look(wait) {
+            const n = ++asked, text = input.value;
+            clearTimeout(timer);
+            o.err.textContent = '';
+            if (!/\p{L}.*\d/u.test(text)) { clear(); return; }
+            timer = setTimeout(async () => {
+                const verse = await lookup(text);
+                if (n !== asked || !input.isConnected) return;
+                clear();
+                if (verse.error != null) { o.err.textContent = verse.error; return; }
+                box = card(verse, {typing: true, blocked: i => blocked(verse, i, o.v, o.w), up: () => input.focus(), close,
+                    pick: (i, err) => o.add(verse.label, i, err)});
+                input.after(box);
+                // Enter was quicker than the card: what it was told moves where it can be read
+                box.err.textContent = o.err.textContent;
+                o.err.textContent = '';
+                if (!say.isConnected) input.after(say);
+                say.textContent = verse.label + (box.start ? ' is shown. Down arrow to pick a word, Enter for the whole verse.' : ' is shown. Enter adds it.');
+                show(box);
+            }, wait);
+        }
+        input.addEventListener('input', () => look(150));
+        // put away by Escape or a press elsewhere: a click in the field, or ↓, shows it again
+        input.addEventListener('click', () => { if (!open() && input.value.trim()) look(0); });
+        input.addEventListener('keydown', e => {
+            if (e.defaultPrevented) return; // the list of books had it
+            if (e.key === 'Escape' && open()) { e.preventDefault(); e.stopPropagation(); close(); }
+            else if (e.key === 'ArrowDown' && open() && box.start) { e.preventDefault(); box.start(); }
+            else if (e.key === 'ArrowDown' && !open() && input.value.trim()) { e.preventDefault(); look(0); }
+        });
+        return {err: () => open() ? box.err : o.err};
+    }
+    // A press outside a card closes it (a press on Add goes through)
+    document.addEventListener('mousedown', e => {
+        document.querySelectorAll('.xr-card').forEach(c => {
+            if (!c.contains(e.target) && !c.closest('.xr-field')?.contains(e.target)) c.remove();
+        });
+    });
+
+    // "Change the word" on a line of a fold-out in Edit: the card on that line
+    async function changeWord(panel, p, err) {
+        const v = panel.closest('li').dataset.v, w = panel.dataset.w, k = key(panel), ref = p.dataset.ref;
+        const btn = p.querySelector('.xr-change'), m = / @(\d+) /.exec(ref), place = own(panel).indexOf(p);
+        const verse = await lookup(ref.replace(/ @.*$/, ''));
+        if (!p.isConnected) return;
+        if (verse.error != null) { err.textContent = verse.error || 'Could not look that up.'; return; }
+        panel.querySelectorAll('.xr-card').forEach(c => c.remove());
+        const box = card(verse, {chosen: m ? +m[1] : null, blocked: i => blocked(verse, i, v, w, ref),
+            close: () => { box.remove(); btn.focus(); },
+            pick: (i, at) => {
+                st.after = () => { const now = panelOf(k); if (now) own(now)[place]?.querySelector('.xr-change')?.focus(); };
+                request('PUT', address(v, '/word'), {word: +w, ref, targetWord: i}, at);
+            }});
+        p.append(box);
+        show(box);
+        if (box.start) box.start(); else box.querySelector('button').focus();
     }
 
     // Closing the box puts the focus back on its word
@@ -255,6 +415,8 @@
     const key = panel => panel.closest('li').dataset.v + ':' + panel.dataset.w;
     const panelOf = k => { const [v, w] = k.split(':'); return row(v)?.querySelector('.xr-panel[data-w="' + w + '"]'); };
     const lines = panel => [...panel.querySelectorAll(':scope > p[data-ref]')];
+    // a word's own, without the verses pointing to it, which its fold-out lists after them
+    const own = panel => lines(panel).filter(p => p.dataset.back == null);
 
     // Edit on or off: a × on every verse, (for a word's verses, two or more) the grip that moves them, and (for a word)
     // a field to add another verse
@@ -265,19 +427,25 @@
             btn.textContent = on ? 'Done' : 'Edit';
         } else on = false; // nothing left to edit
         panel.classList.toggle('xr-editing', on);
-        panel.querySelectorAll('.xr-grip, .xr-x, .xr-strike, .xr-more, .xr-err').forEach(e => e.remove());
+        panel.querySelectorAll('.xr-grip, .xr-x, .xr-strike, .xr-change, .xr-card, .xr-more, .xr-err').forEach(e => e.remove());
         panel.querySelectorAll(':scope > p[data-ref] > a[hidden]').forEach(a => { a.hidden = false; });
         if (on) st.editing.add(key(panel)); else st.editing.delete(key(panel));
         // a verse's own fold-out with nothing in it (opened by Ctrl+right-click on its number) closes with Done
         if (!on && panel.dataset.w === '-1' && !lines(panel).length) panel.hidden = true;
         if (!on) return;
         const end = panel.dataset.w === 'end', whole = panel.dataset.w === '-1', all = lines(panel);
+        const mine = own(panel), err = el('p', {class: 'xr-err', role: 'status'});
         const struck = st.struck[panel.closest('li').dataset.v] || new Set();
         for (const p of all) {
-            const label = p.dataset.label;
-            if (!end && all.length > 1) {
+            const label = p.dataset.label, back = p.dataset.back != null;
+            if (!back && mine.length > 1) {
                 p.prepend(el('button', {type: 'button', class: 'xr-grip', text: '⠿', title: 'Drag to move, or press ↑ ↓',
                     'aria-label': 'Move ' + label + ' (up and down arrow keys)'}));
+            }
+            if (!back && single(p.dataset.ref)) {
+                const at = / @/.test(p.dataset.ref);
+                p.append(' ', el('button', {type: 'button', class: 'xr-tbtn xr-change', text: at ? 'Change the word' : 'Pick a word',
+                    'aria-label': (at ? 'Change the word of ' : 'Pick a word in ') + label, onclick: () => changeWord(panel, p, err)}));
             }
             // a verse's own: struck out by a click, removed by Done, as in the chapter page's side column (the
             // user's request, 2026-12-12)
@@ -289,23 +457,25 @@
                 continue;
             }
             p.querySelector('a').after(el('button', {type: 'button', class: 'xr-x', text: '×',
-                title: end ? 'Remove (at ' + label + ' too)' : 'Remove',
-                'aria-label': end ? 'Remove the cross-reference from ' + label : 'Remove ' + label,
+                title: back ? 'Remove (at ' + label + ' too)' : 'Remove',
+                'aria-label': back ? 'Remove the cross-reference from ' + label : 'Remove ' + label,
                 onclick: () => removeLine(panel, p)}));
         }
-        const err = el('p', {class: 'xr-err', role: 'status'});
         if (!end) {
             const v = panel.closest('li').dataset.v, w = panel.dataset.w, k = key(panel);
             const word = panel.querySelector('.xr-panel-head i')?.textContent || '';
             const input = el('input', {type: 'text', class: 'xr-input',
                 placeholder: w === '-1' ? 'Add A Cross Reference' : 'Add a verse, such as Romans 5:8',
                 'aria-label': (w === '-1' ? 'A verse for verse ' + v : 'Another verse for ' + word) + ' to point to', autocomplete: 'off'});
+            const add = (ref, target, at) => {
+                st.after = () => panelOf(k)?.querySelector('.xr-more .xr-input')?.focus();
+                request('PUT', address(v), {word: +w, ref, targetWord: target}, at);
+            };
+            const sug = suggestions(input), pop = popup(input, {v, w, err, add});
             panel.append(el('form', {class: 'xr-more', onsubmit: e => {
                 e.preventDefault();
-                if (!input.value.trim()) return;
-                st.after = () => panelOf(k)?.querySelector('.xr-more .xr-input')?.focus();
-                request('PUT', address(v), {word: +w, ref: input.value.trim()}, err);
-            }}, el('div', {class: 'xr-add-row'}, el('span', {class: 'xr-field'}, input, suggestions(input)),
+                if (input.value.trim()) add(input.value.trim(), null, pop.err());
+            }}, el('div', {class: 'xr-add-row'}, el('span', {class: 'xr-field'}, input, sug),
                 el('button', {type: 'submit', class: 'nb', text: 'Add'}))));
         }
         panel.append(err);
@@ -340,13 +510,13 @@
         }
         const v = panel.closest('li').dataset.v, k = key(panel);
         st.after = () => panelOf(k)?.querySelector('p[data-ref="' + CSS.escape(ref) + '"] .xr-grip')?.focus();
-        request('PUT', address(v, '/order'), {word: +panel.dataset.w, refs: lines(panel).map(p => p.dataset.ref)},
+        request('PUT', address(v, '/order'), {word: +panel.dataset.w, refs: own(panel).map(p => p.dataset.ref)},
             panel.querySelector('.xr-err'));
     }
     // a grip's list (a fold-out, or the side column's list in Edit) and its lines
     const boxOf = grip => grip.closest('.va-list') || grip.closest('.xr-panel');
     const lineOf = grip => grip.closest('.va-list > li') || grip.closest('p');
-    const linesIn = box => box.matches('.va-list') ? [...box.children] : lines(box);
+    const linesIn = box => box.matches('.va-list') ? [...box.children] : own(box);
 
     // The grip: ↑ ↓ move a verse one place; dragging moves it where it is let go
     document.addEventListener('keydown', e => {
@@ -410,12 +580,15 @@
                 title: 'Click to strike it out; Done removes it', 'aria-label': 'Strike out ' + r.label}))));
         const input = el('input', {type: 'text', class: 'xr-input', placeholder: 'Add a verse',
             'aria-label': 'A verse for verse ' + v + ' to point to', autocomplete: 'off'});
+        const add = (ref, target, at) => {
+            st.after = () => row(v)?.querySelector('.va-addf .xr-input')?.focus();
+            request('PUT', address(v), {word: -1, ref, targetWord: target}, at);
+        };
+        const sug = suggestions(input), pop = popup(input, {v, w: -1, err, add});
         const form = el('form', {class: 'va-addf', onsubmit: e => {
             e.preventDefault();
-            if (!input.value.trim()) return;
-            st.after = () => row(v)?.querySelector('.va-addf .xr-input')?.focus();
-            request('PUT', address(v), {word: -1, ref: input.value.trim()}, err);
-        }}, el('span', {class: 'xr-field'}, input, suggestions(input)), el('button', {type: 'submit', class: 'nb', text: 'Add'}));
+            if (input.value.trim()) add(input.value.trim(), null, pop.err());
+        }}, el('span', {class: 'xr-field'}, input, sug), el('button', {type: 'submit', class: 'nb', text: 'Add'}));
         side.querySelector('.va-refs').after(el('div', {class: 'va-ed'}, refs.length ? list : null, form, err));
     }
 

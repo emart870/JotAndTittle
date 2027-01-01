@@ -120,7 +120,7 @@ public class BibleController {
         List<ChapterSummary> chapters = repo.chapterSummaries(b);
         model.addAttribute("book", b);
         model.addAttribute("groups", ChapterSummary.inTens(chapters));
-        model.addAttribute("topWords", WordCounts.top(repo.bookText(b), BOOK_WORDS));
+        model.addAttribute("topWords", WordCounts.top(repo.bookWords(b), BOOK_WORDS));
         return "book";
     }
 

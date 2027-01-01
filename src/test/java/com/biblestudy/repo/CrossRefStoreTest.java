@@ -58,6 +58,22 @@ class CrossRefStoreTest {
     }
 
     @Test
+    void pointsAReferenceAtAnotherWordWhereItStood() throws Exception {
+        CrossRefStore store = new CrossRefStore(dir);
+        store.add(john, 3, 16, 3, "loved", "Rom 5:8");
+        store.add(john, 3, 16, 3, "loved", "Eph 2:4");
+        assertThat(store.replace(john, 3, 16, 3, "Rom 5:8", "Rom 5:8 @4 love")).isTrue();
+        assertThat(store.verse(john, 3, 16).get(0).refs()).containsExactly("Rom 5:8 @4 love", "Eph 2:4");
+        assertThat(store.pointingInto(Books.find("Rom").orElseThrow(), 5)).singleElement()
+                .satisfies(b -> assertThat(b.target().text()).isEqualTo("love"));
+        // the new one is there already, the old one isn't, or the word has none: nothing changes
+        assertThat(store.replace(john, 3, 16, 3, "Eph 2:4", "Rom 5:8 @4 love")).isFalse();
+        assertThat(store.replace(john, 3, 16, 3, "Rom 5:8", "Rom 5:8 @1 God")).isFalse();
+        assertThat(store.replace(john, 3, 16, 9, "Eph 2:4", "Eph 2:5")).isFalse();
+        assertThat(store.verse(john, 3, 16).get(0).refs()).containsExactly("Rom 5:8 @4 love", "Eph 2:4");
+    }
+
+    @Test
     void addsReadsAndTakesAwayCrossReferences() throws Exception {
         CrossRefStore store = new CrossRefStore(dir);
         assertThat(store.add(john, 3, 16, 6, "world", "Jhn 1:29")).isTrue();

@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,6 +25,27 @@ public final class EnglishSearch {
 
     /** A word of the text: letters or digits, with an apostrophe inside ("God's"). Hyphens split ("mother-in-law"). */
     private static final Pattern WORD = Pattern.compile("[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*");
+
+    /** Small words, which carry no meaning of their own ("and", "the", "of", "he", "said" …). */
+    private static final Set<String> SMALL_WORDS = Set.of(
+            "a", "an", "the", "and", "or", "but", "nor", "so", "yet", "for", "of", "to", "in", "on", "at", "by",
+            "with", "from", "into", "onto", "upon", "over", "under", "about", "against", "among", "through",
+            "before", "after", "out", "up", "down", "off", "as", "than", "then", "there", "here", "where", "when",
+            "what", "which", "who", "whom", "whose", "why", "how", "that", "this", "these", "those", "it", "its",
+            "itself", "he", "him", "his", "himself", "she", "her", "hers", "herself", "they", "them", "their",
+            "theirs", "themselves", "we", "us", "our", "ours", "ourselves", "you", "your", "yours", "yourself",
+            "yourselves", "i", "me", "my", "mine", "myself", "is", "are", "was", "were", "be", "been", "being",
+            "am", "have", "has", "had", "having", "do", "does", "did", "not", "no", "all", "any", "some", "each",
+            "every", "also", "very", "will", "shall", "would", "should", "may", "might", "must", "can", "could",
+            "let", "now", "if", "because", "until", "while", "even", "just", "only", "too", "again", "both",
+            "either", "neither", "own", "same", "such", "other", "another", "more", "most", "much", "many",
+            "said", "say", "says", "saying", "thee", "thou", "thy", "thine", "ye", "unto", "o", "oh", "whoever",
+            "whatever", "therefore", "however", "since", "though", "although", "away", "around", "toward",
+            "towards", "along", "within", "without", "across", "behind", "beside", "between", "beyond", "during",
+            "except", "near", "throughout", "till", "like", "indeed", "whether", "yes", "s",
+            // "no one", "the one who", "everyone who": stand-ins, not things; and "replied", like "said"
+            "one", "ones", "everyone", "anyone", "someone", "nothing", "everything", "anything", "something",
+            "replied");
 
     /** Scores of a word found as typed, as another form of it, as the start of a word, or as a close spelling. */
     static final double EXACT = 1.0, FORM = 0.9, START = 0.6, SPELLING_1 = 0.6, SPELLING_2 = 0.45;
@@ -195,9 +217,9 @@ public final class EnglishSearch {
             return new Result(q, List.of(), List.of(), List.of(), false, 0, 0, false);
         }
         // Small words are optional, unless they are in quotes or there is nothing else
-        boolean allSmall = typed.stream().allMatch(t -> WordCounts.SMALL_WORDS.contains(normalize(t)));
+        boolean allSmall = typed.stream().allMatch(t -> SMALL_WORDS.contains(normalize(t)));
         for (int i = 0; i < typed.size(); i++) {
-            boolean small = WordCounts.SMALL_WORDS.contains(normalize(typed.get(i)));
+            boolean small = SMALL_WORDS.contains(normalize(typed.get(i)));
             // Only the last word can be unfinished (it is being typed)
             terms.add(term(typed.get(i), small && !allSmall && !quoted.get(i), i == typed.size() - 1));
         }

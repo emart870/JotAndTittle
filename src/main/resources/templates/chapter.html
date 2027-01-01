@@ -41,7 +41,8 @@
      with cross-references has a small raised letter after it (a, b, c… through the chapter); clicking it unfolds, under
      the verse, the verses it points to with their text. A verse that others point to has one more letter at its end
      (cross-references go both ways, user's request 2026-12-12), unfolding the verses that point to it and the word
-     each was added on. A word with a letter is held together with it and its marks (span.xr-wm, no line break inside). Drawn again by
+     each was added on; one that points to a single word of the verse is listed at that word, under the word's one letter
+     (user's request, 2026-12-30), and the word is marked (mark.xr-at) where the verse is quoted. A word with a letter is held together with it and its marks (span.xr-wm, no line break inside). Drawn again by
      CrossRefController after each change.
      A verse page (around: its verse) shows the same list for the verses around it, its own verse marked and
      not a link (user's request, 2026-12-12). -->
@@ -56,16 +57,17 @@
                 th:if="${around != null and !r.verseRefs.isEmpty()}">&#160;<button type="button" class="xr-mark xr-whole" th:attr="aria-expanded='false',aria-controls=${'xr-' + r.verse + '-whole'},aria-label=${'Verse ' + r.verse + '’s own cross-references'}">→</button></th:block></span>
             <div class="xr-panel" th:each="f : ${r.notes}" th:id="'xr-' + ${r.verse} + '-' + ${f.letter}" th:attr="data-w=${f.end ? 'end' : f.word}" hidden>
                 <div class="xr-panel-head" th:unless="${f.end}"><span class="xr-mark" aria-hidden="true" th:text="${f.letter}">a</span><i
-                        th:text="'“' + ${f.text} + '”'">“loved”</i><button
+                        th:text="'“' + ${f.text} + '”'">“loved”</i><th:block th:if="${f.refs.isEmpty()}"> · <th:block th:replace="~{chapter :: pointedBy(${f.backs})}"></th:block></th:block><button
                         type="button" class="xr-tbtn xr-edit" aria-pressed="false">Edit</button></div>
                 <div class="xr-panel-head" th:if="${f.end}"><span class="xr-mark" aria-hidden="true" th:text="${f.letter}">c</span><i
-                        th:text="'Verse ' + ${r.verse}">Verse 16</i> · pointed to by <th:block th:text="${#lists.size(f.backs)} + (${#lists.size(f.backs) == 1} ? ' verse' : ' verses')">1 verse</th:block><button
+                        th:text="'Verse ' + ${r.verse}">Verse 16</i> · <th:block th:replace="~{chapter :: pointedBy(${f.backs})}"></th:block><button
                         type="button" class="xr-tbtn xr-edit" aria-pressed="false">Edit</button></div>
+                <p th:each="x : ${f.refs}" th:attr="data-ref=${x.ref},data-label=${x.name}"><a th:href="${x.url}" th:text="${x.label}" th:attr="aria-label=${x.word != null} ? ${x.name} : null">Romans 5:8</a>
+                    <span class="xr-q">[[${x.before}]]<mark class="xr-at" th:if="${x.word}" th:text="${x.word}">love</mark>[[${x.after}]]</span></p>
+                <div class="xr-panel-head xr-by" th:if="${!f.refs.isEmpty() and !f.backs.isEmpty()}"><th:block th:replace="~{chapter :: pointedBy(${f.backs})}"></th:block></div>
                 <p th:each="b : ${f.backs}" th:attr="data-back=${b.at},data-back-w=${b.index},data-ref=${b.ref},data-label=${b.from.label}"><a th:href="${b.from.url}" th:text="${b.from.label}">Psalms 1:2</a>
                     <span class="xr-on" th:text="${#strings.isEmpty(b.word)} ? 'from the whole verse' : 'from “' + ${b.word} + '”'">from “delight”</span>
-                    <span class="xr-q" th:text="${b.from.text}">But his delight is in the law of the LORD…</span></p>
-                <p th:each="x : ${f.refs}" th:attr="data-ref=${x.ref},data-label=${x.label}"><a th:href="${x.url}" th:text="${x.label}">Romans 5:8</a>
-                    <span class="xr-q" th:text="${x.text}">But God proves His love for us in this…</span></p>
+                    <span class="xr-q">[[${b.from.before}]]<mark class="xr-at" th:if="${b.from.word}" th:text="${b.from.word}">love</mark>[[${b.from.after}]]</span></p>
             </div>
             <!-- On a verse page, the verse's own cross-references (word -1): a → at the verse's end unfolds them (the
                  user's pick of seven, "A mark at the verse's end", 2026-12-12; its "Verse N · the whole verse" heading
@@ -73,8 +75,8 @@
                  can open it to add the first one. -->
             <div class="xr-panel" th:if="${around != null}" th:id="'xr-' + ${r.verse} + '-whole'" data-w="-1" hidden>
                 <div class="xr-panel-head xr-whole-head"><button type="button" class="xr-tbtn xr-edit" aria-pressed="false">Edit</button></div>
-                <p th:each="x : ${r.verseRefs}" th:attr="data-ref=${x.ref},data-label=${x.label}"><a th:href="${x.url}" th:text="${x.label}">Romans 5:8</a>
-                    <span class="xr-q" th:text="${x.text}">But God proves His love for us in this…</span></p>
+                <p th:each="x : ${r.verseRefs}" th:attr="data-ref=${x.ref},data-label=${x.name}"><a th:href="${x.url}" th:text="${x.label}" th:attr="aria-label=${x.word != null} ? ${x.name} : null">Romans 5:8</a>
+                    <span class="xr-q">[[${x.before}]]<mark class="xr-at" th:if="${x.word}" th:text="${x.word}">love</mark>[[${x.after}]]</span></p>
             </div>
             <div class="xr-panel wn-panel" th:each="n : ${r.wordNotes}" th:id="'wn-' + ${r.verse} + '-' + ${n.n}" hidden>
                 <div class="xr-panel-head"><span class="wn-mark" aria-hidden="true" th:text="${n.n}">1</span><i
@@ -94,12 +96,13 @@
             <p class="va-refs" th:classappend="${r.verseRefs.isEmpty()} ? 'va-empty'"><button type="button" class="va-arrow"
                     aria-pressed="false" title="Edit these cross-references"
                     th:attr="aria-label=${'Edit verse ' + r.verse + '’s cross-references'}">→</button><span class="va-links"><th:block
-                    th:each="x, xs : ${r.verseRefs}"><a th:href="${x.url}" th:attr="data-ref=${x.ref}" th:text="${x.label}">Romans 5:8</a><th:block
+                    th:each="x, xs : ${r.verseRefs}"><a th:href="${x.url}" th:attr="data-ref=${x.ref}" th:text="${x.name}">Romans 5:8</a><th:block
                     th:unless="${xs.last}">, </th:block></th:block></span></p>
             <p class="va-sn" th:unless="${#strings.isEmpty(r.note)}" th:text="${r.note}">The whole gospel in one sentence.</p>
         </div>
     </li>
 </ol>
+<th:block th:fragment="pointedBy(backs)">pointed to by [[${#lists.size(backs)}]] [[${#lists.size(backs) == 1} ? 'verse' : 'verses']]</th:block>
 <p th:fragment="xrError" th:text="${message}">Type a verse, such as Romans 5:8.</p>
 </th:block>
 </body>

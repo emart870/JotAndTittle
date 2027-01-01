@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${ref.label})}"></head>
 <body>
-<!-- No site bar on this page (user's request, 2026-12-11): the margin is how you move on. -->
+<header th:replace="~{fragments :: header}"></header>
 <!-- A verse, word by word, in three columns: the margin (the book, then chapter:verse, and for the Old Testament the
      Hebrew or the LXX's Greek); the text (the English of the verses around it, the verse word by word, and under it
      the note on the selected word); and beside it your own notes on the verse (the user's choice of 2026-12-11). -->
