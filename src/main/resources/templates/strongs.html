@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- A Strong's number, in the "Spectrum" layout (the user's pick of seven on /test-showcase, 2026-12-11): the word
-     and Strong's short entry at the top; then where it is used, led by every book of the Testament as a column;
-     then the verses, with the dictionaries (one at a time, a tab each) and the LXX in a rail beside them. The rail
-     is inside #concordance, which charts.js replaces in place when a book or chapter is picked. -->
+     and Strong's short entry at the top; then one verse word by word, where a number goes to every form of its word and
+     a written word to its own form ("Interlinear", the user's pick of seven, 2027-01-01); then where it is used, led by
+     every book of the Testament as a column; then the occurrences, with the word's forms, the dictionaries (one at a
+     time, a tab each) and the LXX in a rail beside them. All of it below the top is #concordance, which charts.js
+     replaces in place when a form, a book or a chapter is picked (data-chart-link; data-land: where the keyboard goes). -->
 <head th:replace="~{fragments :: head(${display})}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
@@ -33,6 +35,25 @@
         </div>
 
         <section class="concordance" id="concordance">
+            <!-- One verse word by word, a single row: charts.js leaves out the words at its ends that don't fit -->
+            <section class="form-strip" th:if="${strip}" aria-label="One verse, word by word">
+                <p class="fs-where">Word by word: <a th:href="${strip.url}" th:text="${strip.label}">1 John 4:8</a> <span class="fs-part" hidden>(part of the verse)</span></p>
+                <div class="rl-line fs-line" th:dir="${hebrew} ? 'rtl' : null">
+                    <div class="rl-word" th:each="w : ${strip.words}" th:classappend="${w.hit} ? 'fs-hit'">
+                        <span class="rl-nums" dir="ltr"><a class="rl-num" th:each="n : ${w.nums}" th:href="${n.url}" th:classappend="${n.on} ? 'fs-on'"
+                                th:attr="data-chart-link=${n.text == display} ? 'true' : null, data-land=${n.text == display} ? 'number' : null, aria-label=${n.text} + ', every form of this word'"
+                                th:text="${n.text}">G25</a><th:block th:if="${#lists.isEmpty(w.nums)}">&nbsp;</th:block></span>
+                        <a class="rl-go" th:href="${w.url}" th:classappend="${w.on} ? 'fs-on'" th:attr="data-chart-link=${w.here} ? 'true' : null, data-land=${w.here} ? 'word' : null">
+                            <span class="rl-original" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${w.original}">ἀγαπῶν</span>
+                            <span class="rl-translit" dir="ltr" th:text="${w.translit}">agapōn</span>
+                            <span class="rl-gloss" dir="ltr" th:text="${w.gloss}">loving</span>
+                        </a>
+                        <span class="fs-kind" dir="ltr" th:text="${w.kind} ?: '&nbsp;'">V-PAP-NSM</span>
+                    </div>
+                </div>
+                <p class="fs-key">Click a <b>number</b> for every form of that word. Click the <b th:text="${forms.language} + ' word'">Greek word</b> for that form only.</p>
+            </section>
+
             <!-- The user's picks "Title line" and "Title tabs" (2026-12-11): the count on the title's line, and where the
                  word is in both the New Testament and the LXX, the two titles side by side as the switch (in place).
                  The switch only where both texts have the word: the New Testament data files some words under another
@@ -43,14 +64,16 @@
                     tn=${#numbers.formatInteger(total, 1, 'COMMA')}, tw=${total == 1} ? 'occurrence' : 'occurrences'"
                 th:classappend="${both} ? 'title-tabs'">
                 <nav class="usage-tabs" th:if="${both}" aria-label="Which text to list">
-                    <a th:href="@{/strongs/{n}(n=${display})}" data-chart-link th:attr="aria-current=${lxx} ? null : 'true', data-noop=${!lxx and filterBook == null} ? 'true' : null">New Testament Usage</a>
-                    <a th:href="@{/strongs/{n}(n=${display},text='lxx')}" data-chart-link th:attr="aria-current=${lxx} ? 'true' : null, data-noop=${lxx and filterBook == null} ? 'true' : null">LXX Usage</a>
+                    <a th:href="@{/strongs/{n}(n=${display})}" data-chart-link th:attr="aria-current=${lxx} ? null : 'true', data-noop=${!lxx and filterBook == null and forms.everyForm} ? 'true' : null">New Testament Usage</a>
+                    <a th:href="@{/strongs/{n}(n=${display},text='lxx')}" data-chart-link th:attr="aria-current=${lxx} ? 'true' : null, data-noop=${lxx and filterBook == null and forms.everyForm} ? 'true' : null">LXX Usage</a>
                 </nav>
-                <a class="usage-title" th:unless="${both}" data-chart-link th:href="${lxx} ? @{/strongs/{n}(n=${display},text='lxx')} : @{/strongs/{n}(n=${display})}"
-                   th:attr="data-noop=${filterBook == null} ? 'true' : null"
+                <a class="usage-title" th:unless="${both}" data-chart-link th:href="${forms} ? ${forms.everyUrl} : ${wholeUrl}"
+                   th:attr="data-noop=${filterBook == null and (forms == null or forms.everyForm)} ? 'true' : null"
                    th:text="${lxx} ? 'LXX Usage' : (${hebrew} ? 'Old Testament Usage' : 'New Testament Usage')">Old Testament Usage</a>
-                <a class="title-n" data-chart-link th:href="${lxx} ? @{/strongs/{n}(n=${display},text='lxx')} : @{/strongs/{n}(n=${display})}"
-                   th:attr="data-noop=${filterBook == null} ? 'true' : null"><b
+                <!-- With a form picked the chart is only its own, so the count says whose it is -->
+                <a class="title-n" data-chart-link th:href="${wholeUrl}"
+                   th:attr="data-noop=${filterBook == null} ? 'true' : null"><th:block th:if="${forms != null and !forms.everyForm}"><bdi class="title-form" th:if="${forms.kind == null}"
+                        th:lang="${forms.lang}" th:text="${forms.written}">ἠγάπησεν</bdi><span th:if="${forms.kind}" th:text="${forms.kind}">Past (usually)</span>: </th:block><b
                         th:text="${tn}">116</b><th:block th:text="' ' + ${tw} + ' · '"> occurrences · </th:block><b
                         th:text="${bookCount}">24</b><th:block th:text="' of ' + ${testamentBooks} + ' books'"> of 27 books</th:block></a>
             </h2>
@@ -84,8 +107,7 @@
             <!-- The chapters of the picked book, as columns like the book chart's (the user's pick "Columns" of seven on
                  /test-showcase, 2026-12-11), in the book's section colour; every chapter the same width. -->
             <figure class="chapter-chart" th:if="${chapterBars != null}"
-                    th:with="n=${#lists.size(chapterBars)}, bk=${filterBook.name},
-                             whole=${lxx} ? @{/strongs/{n}(n=${display},book=${filterBook.code},text='lxx')} : @{/strongs/{n}(n=${display},book=${filterBook.code})}"
+                    th:with="n=${#lists.size(chapterBars)}, bk=${filterBook.name}, whole=${bookUrl}"
                     th:style="'--dc: var(' + ${bookColour} + ')'">
                 <!-- The heading and the count are links back to the whole book when a chapter is picked; otherwise they do
                      nothing (data-noop), at the user's request -->
@@ -124,33 +146,83 @@
 
             <div class="strongs-cols">
                 <div class="strongs-verses">
-                    <h2 class="title-line title-count title-verses" id="occurrence-list"><span><span th:text="${#numbers.formatInteger(verseCount, 1, 'COMMA')}">54</span><th:block
-                            th:text="${verseCount == 1} ? ' Verse' : ' Verses'"> Verses</th:block></span>
+                    <h2 class="title-line title-count title-verses" id="occurrence-list" tabindex="-1"><span><th:block th:if="${forms}"><bdi class="title-form" th:lang="${forms.lang}"
+                            th:text="${forms.written}">ἀγαπάω</bdi><th:block th:if="${forms.kind}" th:text="' · ' + ${forms.kind}"></th:block> · </th:block><th:block
+                            th:text="${#numbers.formatInteger(shown, 1, 'COMMA')} + (${shown == 1} ? ' occurrence' : ' occurrences')">143 occurrences</th:block></span>
                         <span class="title-n" th:if="${filterBook != null or pages > 1}"
                               th:text="${filterBook != null ? 'In ' + filterBook.name + (filterChapter != null ? ' ' + filterChapter : '') : ''} + ${filterBook != null and pages > 1 ? ' · ' : ''} + ${pages > 1 ? 'Showing ' + shownFrom + '–' + shownTo : ''}">Showing 1–100</span></h2>
+
+                    <!-- What is picked, and the way back; a spelling that can be several things lets you pick one -->
+                    <div class="form-under" th:if="${forms}">
+                        <p th:if="${forms.everyForm}" th:text="${forms.spellings == 1} ? 'This word has a single form.'
+                                : 'In any of its ' + ${forms.spellings} + ' spellings. Click the marked ' + ${forms.language} + ' word to see only that form.'">In any of its 33 spellings.</p>
+                        <th:block th:unless="${forms.everyForm}">
+                            <p><a class="nb" data-chart-link data-land="title" th:href="${forms.everyUrl}"><span aria-hidden="true">← </span><th:block th:text="'All forms (' + ${forms.total} + ')'">All forms (143)</th:block></a></p>
+                            <p th:if="${forms.kindNote}" th:text="${forms.kindNote}">Written in 6 ways.</p>
+                        </th:block>
+                        <th:block th:with="ways=${forms.ways}">
+                            <p th:if="${#lists.size(ways) == 1}"><b class="occ-code" th:text="${ways[0].code}">V-AAI-3S</b> <span class="occ-plain" th:text="${ways[0].phrase}">Verb · Aorist</span>
+                                <span class="form-means" th:text="${ways[0].means}">an action that happened</span></p>
+                            <th:block th:if="${#lists.size(ways) > 1}">
+                                <p th:text="'This spelling can be ' + ${#lists.size(ways)} + ' things. See them together, or pick one:'">This spelling can be 3 things.</p>
+                                <div class="form-ways" role="group" aria-label="The grammars of this spelling">
+                                    <a class="form-way" th:with="w=${forms.allWays}" th:href="${w.url}" data-chart-link data-land="way" th:attr="aria-current=${w.on} ? 'true' : null"><span
+                                            class="fl-n" th:text="${w.count}">15</span><span>All of them together</span></a>
+                                    <a class="form-way" th:each="w : ${ways}" th:href="${w.url}" data-chart-link data-land="way" th:attr="aria-current=${w.on} ? 'true' : null"><span
+                                            class="fl-n" th:text="${w.count}">7</span><span><b class="occ-code" th:text="${w.code}">V-PAM-2P</b> <span class="occ-plain" th:text="${w.phrase}">Verb · Present</span>
+                                        <span class="form-means" th:text="${w.means}">an order</span></span></a>
+                                </div>
+                            </th:block>
+                        </th:block>
+                        <p class="form-note" th:if="${lxx}">The LXX has no word-for-word English of its own, so that line gives each word’s dictionary meaning.</p>
+                    </div>
+
                     <ol class="occurrences">
-                        <li th:each="o : ${occurrences}">
-                            <a class="ref" th:href="${o.url}" th:text="${o.label}">John 3:16</a>
-                            <span class="forms" th:lang="${hebrew} ? 'he' : 'grc'" th:text="${o.forms}">ἠγάπησεν</span>
-                            <span class="glosses" th:text="'“' + ${o.glosses} + '”'">loved</span>
-                            <p class="occ-text" th:utext="${o.html}">For God so <b>loved</b> the world...</p>
+                        <li th:each="e : ${entries}">
+                            <div class="occ-top"><a class="ref" th:href="${e.url}" th:text="${e.label}">John 3:16</a><span class="occ-code" th:text="${e.code}">V-AAI-3S</span><span
+                                    class="occ-plain" th:text="${e.plain}">Past · he, she or it</span></div>
+                            <dl class="occ-lines">
+                                <dt th:text="${forms.language}">Greek</dt>
+                                <dd><bdi class="occ-orig" th:lang="${forms.lang}" th:dir="${hebrew} ? 'rtl' : 'ltr'">[[${e.original.before}]]<a th:if="${e.formUrl}" th:href="${e.formUrl}" data-chart-link
+                                        data-land="title" th:attr="aria-label=${e.original.hit} + ', this form only'" th:text="${e.original.hit}">ἠγάπησεν</a><b th:unless="${e.formUrl}" th:text="${e.original.hit}">ἠγάπησεν</b>[[${e.original.after}]]</bdi></dd>
+                                <dt th:text="${lxx} ? 'LXX English' : 'BSB'">BSB</dt>
+                                <dd th:if="${e.html}" th:utext="${e.html}">For God so <b>loved</b> the world...</dd>
+                                <dd th:unless="${e.html}" class="occ-none">No English for this verse in Brenton’s translation.</dd>
+                                <dt>Word for word</dt>
+                                <dd class="occ-int">[[${e.words.before}]]<b th:text="${e.words.hit}">loved</b>[[${e.words.after}]]</dd>
+                            </dl>
                         </li>
                     </ol>
                     <nav class="pager" th:if="${pages > 1}">
-                        <a th:if="${page > 1}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page - 1},text=${textValue})} + '#occurrence-list'">← Previous</a>
-                        <span th:unless="${page > 1}"></span>
-                        <a th:if="${page < pages}" th:href="@{/strongs/{n}(n=${display},book=${filterBook?.code},chapter=${filterChapter},page=${page + 1},text=${textValue})} + '#occurrence-list'">Next →</a>
+                        <a th:if="${previousUrl}" th:href="${previousUrl} + '#occurrence-list'">← Previous</a>
+                        <span th:unless="${previousUrl}"></span>
+                        <a th:if="${nextUrl}" th:href="${nextUrl} + '#occurrence-list'">Next →</a>
                     </nav>
                 </div>
 
-                <aside class="strongs-rail" aria-label="Dictionaries">
-                    <div class="dict-tabs" data-tabs th:unless="${#lists.isEmpty(dictionaries)}">
-                        <div class="tab-row" role="tablist" aria-label="Dictionaries">
+                <aside class="strongs-rail" aria-label="Forms and dictionaries">
+                    <div class="dict-tabs" data-tabs th:unless="${forms == null and #lists.isEmpty(dictionaries)}">
+                        <div class="tab-row" role="tablist" aria-label="Forms and dictionaries">
+                            <button type="button" role="tab" th:if="${forms}" data-tab="forms" aria-selected="true">Forms</button>
                             <button type="button" role="tab" th:each="d, st : ${dictionaries}" th:attr="data-tab=${st.index}"
-                                    th:aria-selected="${st.first}" th:text="${d.name}">Strong's</button>
+                                    th:aria-selected="${st.first and forms == null}" th:text="${d.name}">Strong's</button>
+                        </div>
+                        <!-- Every form and how often: all, the kinds of form, and each way it is written -->
+                        <div role="tabpanel" th:if="${forms}" data-panel="forms" aria-label="Forms">
+                            <nav class="form-list" aria-label="The forms of the word">
+                                <th:block th:each="g : ${forms.groups}">
+                                    <h3 th:if="${g.title}" th:text="${g.title}">By when it happens</h3>
+                                    <p class="form-note" th:if="${g.note}" th:text="${g.note}">Usually</p>
+                                    <ul>
+                                        <li th:each="r : ${g.rows}"><a th:href="${r.url}" data-chart-link data-land="row" th:attr="aria-current=${r.on} ? 'true' : null"><span class="fl-what"><bdi
+                                                class="fl-form" th:if="${r.lang}" th:lang="${r.lang}" th:text="${r.name}">ἠγάπησεν</bdi><span th:unless="${r.lang}" th:text="${r.name}">Past</span><span
+                                                class="fl-note" th:if="${r.note}" th:text="${r.note}">ēgapēsen</span></span><span class="fl-n" th:text="${r.count}">12</span></a></li>
+                                    </ul>
+                                </th:block>
+                            </nav>
                         </div>
                         <div role="tabpanel" th:each="d, st : ${dictionaries}" th:attr="data-panel=${st.index}"
-                             th:aria-label="${d.title}" th:hidden="${!st.first}">
+                             th:aria-label="${d.title}" th:hidden="${!st.first or forms != null}">
                             <div class="definition" th:if="${d.kind == 'html'}" th:utext="${d.html}"></div>
                             <th:block th:if="${d.kind == 'main'}">
                                 <div class="definition" th:utext="${main.definition}"></div>

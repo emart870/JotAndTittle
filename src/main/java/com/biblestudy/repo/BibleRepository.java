@@ -123,16 +123,6 @@ public class BibleRepository {
                                String gloss, String definition) {
     }
 
-    /**
-     * One verse containing a Strong's number, with the forms and glosses used there. {@code label} and
-     * {@code url} name and link the verse page; for an LXX verse they add the LXX numbering when it differs
-     * ("Psalms 23:1 (LXX 22:1)") and open the page in the LXX view.
-     */
-    /** A verse containing a word. {@code html} is the English with the word's translation in bold. */
-    public record Occurrence(VerseRef ref, String label, String url, String text, String html, String forms,
-                             String glosses, int count) {
-    }
-
     /** How often a word occurs in one chapter. */
     public record ChapterCount(int chapter, int count) {
     }
@@ -382,7 +372,17 @@ public class BibleRepository {
         return name + " " + chapter + ":" + verse + " (LXX)";
     }
 
-    private List<Word> lxxWords(String book, int chapter, String verse) {
+    /**
+     * An LXX verse in the English Bible's numbering, with the LXX's own where it differs: "Psalms 23:1 (LXX 22:1)".
+     */
+    static String lxxLabel(VerseRef ref, String lxxBook, int chapter, String verse) {
+        boolean esdras = lxxBook.equals("2Esdr");
+        String own = chapter + ":" + verse;
+        return !esdras && own.equals(ref.chapter() + ":" + ref.verse()) ? ref.label()
+                : ref.label() + " (LXX " + (esdras ? "2 Esdras " : "") + own + ")";
+    }
+
+    List<Word> lxxWords(String book, int chapter, String verse) {
         return jdbc.query("""
                 SELECT lw.position, lw.original, lw.translit, lw.gloss, lw.grammar, lw.strongs, lw.lemma,
                        (SELECT translit FROM lexicon WHERE strongs = lw.strongs ORDER BY sort LIMIT 1),
@@ -512,59 +512,6 @@ public class BibleRepository {
         return n == null ? 0 : n;
     }
 
-    /** Number of occurrences in each book, in canonical order. */
-    public List<BookCount> countsByBook(String strongs) {
-        return jdbc.query("""
-                SELECT book_id, COUNT(*) FROM word_strongs WHERE strongs = ?
-                GROUP BY book_id ORDER BY book_id""",
-                (rs, i) -> new BookCount(Books.byId(rs.getInt(1)), rs.getInt(2)), strongs);
-    }
-
-    public int verseCount(String strongs, Book bookFilter, Integer chapter) {
-        Integer n = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM (SELECT DISTINCT book_id, chapter, verse FROM word_strongs
-                                      WHERE strongs = ? AND (? IS NULL OR book_id = ?) AND (? IS NULL OR chapter = ?))""",
-                Integer.class, strongs, bookId(bookFilter), bookId(bookFilter), chapter, chapter);
-        return n == null ? 0 : n;
-    }
-
-    /**
-     * One page of verses containing the Strong's number, optionally limited to one book or chapter; the books in the
-     * home page's order, as on the chart (user's request, 2026-12-11: the Hebrew Bible's order for the Old Testament).
-     */
-    public List<Occurrence> occurrences(String strongs, Book bookFilter, Integer chapter, int limit, int offset) {
-        return jdbc.query("""
-                SELECT ws.book_id, ws.chapter, ws.verse, v.text, v.tags,
-                       GROUP_CONCAT(w.original, '  ') AS forms,
-                       GROUP_CONCAT(w.gloss, ' | ') AS glosses,
-                       COUNT(*) AS n
-                FROM word_strongs ws
-                JOIN words w ON w.id = ws.word_id
-                LEFT JOIN verses v ON v.book_id = ws.book_id AND v.chapter = ws.chapter AND v.verse = ws.verse
-                WHERE ws.strongs = ? AND (? IS NULL OR ws.book_id = ?) AND (? IS NULL OR ws.chapter = ?)
-                GROUP BY ws.book_id, ws.chapter, ws.verse
-                ORDER BY """ + " " + BookGroups.homeOrderSql("ws.book_id") + """
-                , ws.chapter, ws.verse
-                LIMIT ? OFFSET ?""",
-                (rs, i) -> {
-                    VerseRef ref = new VerseRef(Books.byId(rs.getInt(1)), rs.getInt(2), rs.getInt(3));
-                    String text = rs.getString(4);
-                    String glosses = rs.getString(7);
-                    return new Occurrence(ref, ref.label(), ref.url(), text,
-                            EnglishHighlight.html(text, rs.getString(5), strongs, glosses), rs.getString(6),
-                            cleanGlosses(glosses), rs.getInt(8));
-                },
-                strongs, bookId(bookFilter), bookId(bookFilter), chapter, chapter, limit, offset);
-    }
-
-    /** How often the Strong's number occurs in each chapter of one book (chapters where it occurs). */
-    public List<ChapterCount> countsByChapter(String strongs, Book book) {
-        return jdbc.query("""
-                SELECT chapter, COUNT(*) FROM word_strongs WHERE strongs = ? AND book_id = ?
-                GROUP BY chapter ORDER BY chapter""",
-                (rs, i) -> new ChapterCount(rs.getInt(1), rs.getInt(2)), strongs, book.id());
-    }
-
     private final Map<String, Map<Integer, Integer>> bookTotals = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
@@ -603,62 +550,6 @@ public class BibleRepository {
         return n == null ? 0 : n;
     }
 
-    /** LXX occurrences per book (in the English Bible's book order). */
-    public List<BookCount> lxxCountsByBook(String strongs) {
-        return jdbc.query("""
-                SELECT r.book_id, COUNT(*) FROM lxx_words lw
-                JOIN lxx_verse_ref r ON r.lxx_book = lw.book AND r.lxx_chapter = lw.chapter AND r.lxx_verse = lw.verse
-                WHERE lw.strongs = ?
-                GROUP BY r.book_id ORDER BY r.book_id""",
-                (rs, i) -> new BookCount(Books.byId(rs.getInt(1)), rs.getInt(2)), strongs);
-    }
-
-    public int lxxVerseCount(String strongs, Book bookFilter, Integer chapter) {
-        Integer n = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM (
-                    SELECT DISTINCT lw.book, lw.chapter, lw.verse FROM lxx_words lw
-                    JOIN lxx_verse_ref r ON r.lxx_book = lw.book AND r.lxx_chapter = lw.chapter
-                                        AND r.lxx_verse = lw.verse
-                    WHERE lw.strongs = ? AND (? IS NULL OR r.book_id = ?) AND (? IS NULL OR r.chapter = ?))""",
-                Integer.class, strongs, bookId(bookFilter), bookId(bookFilter), chapter, chapter);
-        return n == null ? 0 : n;
-    }
-
-    /** One page of LXX verses containing the Strong's number, with their English (LXX2012/Brenton); books in the home page's order. */
-    public List<Occurrence> lxxOccurrences(String strongs, Book bookFilter, Integer chapter, int limit, int offset) {
-        return jdbc.query("""
-                SELECT r.book_id, r.chapter, r.verse, lw.book, lw.chapter, lw.verse, e.text,
-                       GROUP_CONCAT(lw.original, '  '), GROUP_CONCAT(lw.gloss, ' | '), COUNT(*),
-                       CASE WHEN e.text IS NULL THEN
-                           (SELECT GROUP_CONCAT(x.original || char(1) || IFNULL(x.strongs, ''), char(2))
-                            FROM lxx_words x INDEXED BY idx_lxx_words_verse
-                            WHERE x.book = lw.book AND x.chapter = lw.chapter AND x.verse = lw.verse) END
-                FROM lxx_words lw
-                JOIN lxx_verse_ref r ON r.lxx_book = lw.book AND r.lxx_chapter = lw.chapter AND r.lxx_verse = lw.verse
-                LEFT JOIN lxx_english e ON e.book = lw.book AND e.chapter = lw.chapter AND e.verse = lw.verse
-                WHERE lw.strongs = ? AND (? IS NULL OR r.book_id = ?) AND (? IS NULL OR r.chapter = ?)
-                GROUP BY lw.book, lw.chapter, lw.verse
-                ORDER BY """ + " " + BookGroups.homeOrderSql("r.book_id") + """
-                , MIN(lw.id)
-                LIMIT ? OFFSET ?""",
-                (rs, i) -> {
-                    Book book = Books.byId(rs.getInt(1));
-                    VerseRef ref = new VerseRef(book, rs.getInt(2), rs.getInt(3));
-                    String lxxNumber = rs.getInt(5) + ":" + rs.getString(6);
-                    String english = ref.chapter() + ":" + ref.verse();
-                    String label = lxxNumber.equals(english) && !rs.getString(4).equals("2Esdr")
-                            ? ref.label()
-                            : ref.label() + " (LXX " + (rs.getString(4).equals("2Esdr") ? "2 Esdras " : "") + lxxNumber + ")";
-                    String text = rs.getString(7);
-                    String glosses = rs.getString(9);
-                    String html = text != null ? EnglishHighlight.html(text, null, strongs, glosses)
-                            : greekOnly(rs.getString(11), strongs);
-                    return new Occurrence(ref, label, ref.url() + "?text=lxx", text, html, rs.getString(8),
-                            cleanGlosses(glosses), rs.getInt(10));
-                },
-                strongs, bookId(bookFilter), bookId(bookFilter), chapter, chapter, limit, offset);
-    }
-
     /**
      * The English glosses of a verse's forms ("love, | love."), as the list of verses shows them: without the
      * punctuation the glosses carry from the sentence ("love"), each different one once, joined by " | ".
@@ -670,47 +561,6 @@ public class BibleRepository {
                 .filter(g -> !g.isEmpty())
                 .distinct()
                 .collect(java.util.stream.Collectors.joining(" | "));
-    }
-
-    /**
-     * The Greek of an LXX verse that has no English (Brenton leaves out a few verses, and Rahlfs orders Proverbs
-     * 24-31 differently), with the word in bold, so the list still shows the verse. {@code words} is
-     * items "word, character 1, Strong's number" joined by character 2, in verse order.
-     */
-    static String greekOnly(String words, String strongs) {
-        StringBuilder out = new StringBuilder("<span lang=\"grc\" class=\"occ-greek\">");
-        if (words != null) {
-            boolean first = true;
-            for (String item : words.split("\u0002")) {
-                String[] w = item.split("\u0001", -1);
-                if (!first) {
-                    out.append(' ');
-                }
-                first = false;
-                String word = escapeHtml(w[0]);
-                out.append(w.length > 1 && w[1].equals(strongs) ? "<b>" + word + "</b>" : word);
-            }
-        }
-        return out.append("</span> <span class=\"occ-note\">(No English for this verse in Brenton's translation; the Greek is shown.)</span>")
-                .toString();
-    }
-
-    private static String escapeHtml(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
-    }
-
-    /** LXX occurrences per chapter of one book (English chapter numbering). */
-    public List<ChapterCount> lxxCountsByChapter(String strongs, Book book) {
-        return jdbc.query("""
-                SELECT r.chapter, COUNT(*) FROM lxx_words lw
-                JOIN lxx_verse_ref r ON r.lxx_book = lw.book AND r.lxx_chapter = lw.chapter AND r.lxx_verse = lw.verse
-                WHERE lw.strongs = ? AND r.book_id = ?
-                GROUP BY r.chapter ORDER BY r.chapter""",
-                (rs, i) -> new ChapterCount(rs.getInt(1), rs.getInt(2)), strongs, book.id());
-    }
-
-    private static Integer bookId(Book book) {
-        return book == null ? null : book.id();
     }
 
     /** "H0430" becomes "H430", "G0025" becomes "G25". */

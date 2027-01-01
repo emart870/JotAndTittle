@@ -3,6 +3,7 @@ package com.biblestudy.web;
 import com.biblestudy.model.Book;
 import com.biblestudy.model.Books;
 import com.biblestudy.repo.BibleRepository;
+import com.biblestudy.repo.WordForms;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,21 +16,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** A Strong's number: its lexicon entry and every verse in the Bible where the word appears. */
+/**
+ * A Strong's number: its lexicon entry, the forms the word is written in, and every place in the Bible where it
+ * appears, in any form or only the picked one ({@link FormsView}).
+ */
 @Controller
 public class StrongsController {
 
     static final int PAGE_SIZE = 100;
 
     private final BibleRepository repo;
+    private final WordForms wordForms;
 
-    public StrongsController(BibleRepository repo) {
+    public StrongsController(BibleRepository repo, WordForms wordForms) {
         this.repo = repo;
+        this.wordForms = wordForms;
     }
 
     /**
      * A Strong's number. For a Greek number, {@code ?text=lxx} lists its verses in the LXX (Greek Old Testament)
-     * instead of the New Testament; that is the default for a word the New Testament doesn't use.
+     * instead of the New Testament; that is the default for a word the New Testament doesn't use. {@code form},
+     * {@code grammar} and {@code kind} pick some of its forms ({@link StrongsLink}); {@code at} ("Jhn.3.16.5", John
+     * 3:16, word 5) is the occurrence shown word by word at the top.
      */
     @GetMapping("/strongs/{number}")
     public String strongs(@PathVariable String number,
@@ -37,13 +45,11 @@ public class StrongsController {
                           @RequestParam(name = "page", defaultValue = "1") int page,
                           @RequestParam(name = "text", defaultValue = "") String text,
                           @RequestParam(name = "chapter", required = false) Integer chapterParam,
+                          @RequestParam(name = "form", required = false) String form,
+                          @RequestParam(name = "grammar", required = false) String grammar,
+                          @RequestParam(name = "kind", required = false) String kind,
+                          @RequestParam(name = "at", required = false) String at,
                           Model model) {
-        fill(number, bookCode, page, text, chapterParam, model);
-        return "strongs";
-    }
-
-    /** Puts everything a Strong's page shows into the model (also used by the test showcase). */
-    void fill(String number, String bookCode, int page, String text, Integer chapterParam, Model model) {
         String strongs = BibleRepository.normalizeStrongs(number).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not a Strong's number: " + number));
         Book book = bookCode == null || bookCode.isBlank() ? null : Books.find(bookCode).orElse(null);
@@ -60,33 +66,43 @@ public class StrongsController {
         boolean lxx = greek && lxxTotal > 0 && (text.equalsIgnoreCase("lxx") || ntTotal == 0);
 
         Integer chapter = book == null || chapterParam == null || chapterParam < 1 ? null : chapterParam;
-        int verses = lxx ? repo.lxxVerseCount(strongs, book, chapter) : repo.verseCount(strongs, book, chapter);
-        int pages = Math.max(1, (verses + PAGE_SIZE - 1) / PAGE_SIZE);
+        String display = BibleRepository.displayStrongs(strongs);
+
+        // the forms: which ones are picked, and where they occur (none for a word the text doesn't use)
+        WordForms.Word word = wordForms.word(strongs, lxx ? "lxx" : null).orElse(null);
+        Integer place = word == null ? null : wordForms.at(word, at).orElse(null);
+        if (StrongsLink.HERE.equals(form)) {
+            form = place == null ? null : word.forms().get(word.occ().get(place)[0]).spelling();
+        }
+        FormsView forms = word == null ? null : new FormsView(word, new StrongsLink(display, lxx, form, grammar, kind));
+        StrongsLink link = forms == null ? StrongsLink.all(display, lxx) : forms.link();
+        List<Integer> places = forms == null ? List.of() : forms.places(book, chapter);
+        int shown = places.size();
+        int pages = Math.max(1, (shown + PAGE_SIZE - 1) / PAGE_SIZE);
         page = Math.min(Math.max(page, 1), pages);
         int offset = (page - 1) * PAGE_SIZE;
 
         model.addAttribute("strongs", strongs);
-        model.addAttribute("display", BibleRepository.displayStrongs(strongs));
+        model.addAttribute("display", display);
         model.addAttribute("hebrew", !greek);
         model.addAttribute("main", lexicon.isEmpty() ? null : lexicon.get(0));
         model.addAttribute("otherSenses", lexicon.size() > 1 ? lexicon.subList(1, lexicon.size()) : List.of());
         model.addAttribute("lxx", lxx);
         model.addAttribute("textValue", lxx ? "lxx" : null);
         model.addAttribute("ntTotal", ntTotal);
-        model.addAttribute("total", lxx ? lxxTotal : ntTotal);
-        String display = BibleRepository.displayStrongs(strongs);
+        List<BibleRepository.BookCount> byBook = forms == null ? List.of() : forms.byBook();
+        model.addAttribute("total", byBook.stream().mapToInt(BibleRepository.BookCount::count).sum());
         String language = lxx || greek ? "Greek" : "Hebrew";
-        List<BibleRepository.BookCount> byBook = lxx ? repo.lxxCountsByBook(strongs) : repo.countsByBook(strongs);
-        List<ChartBar> bookBars = ChartBar.books(byBook, repo.wordsPerBook(lxx), book, display, lxx, language);
+        List<ChartBar> bookBars = ChartBar.books(byBook, repo.wordsPerBook(lxx), book, link, language);
         List<Spectrum.Section> spectrum = Spectrum.of(bookBars, !greek || lxx);
         model.addAttribute("spectrum", spectrum);
         model.addAttribute("bookCount", bookBars.size());
         model.addAttribute("testamentBooks", Spectrum.books(spectrum));
         if (book != null) {
             List<BibleRepository.ChapterCount> byChapter =
-                    lxx ? repo.lxxCountsByChapter(strongs, book) : repo.countsByChapter(strongs, book);
+                    forms == null ? List.of() : forms.byChapter(book);
             List<ChartBar> chapterBars = ChartBar.chapters(byChapter, repo.wordsPerChapter(lxx, book), book,
-                    chapter, display, lxx, language);
+                    chapter, link, language);
             model.addAttribute("chapterBars", chapterBars);
             model.addAttribute("chapterRows", Spectrum.rows(chapterBars, Spectrum.ROW_CHAPTERS));
             model.addAttribute("usedChapters", chapterBars.stream().filter(c -> c.count() > 0).count());
@@ -97,14 +113,22 @@ public class StrongsController {
         }
         model.addAttribute("filterBook", book);
         model.addAttribute("filterChapter", chapter);
-        model.addAttribute("verseCount", verses);
-        model.addAttribute("occurrences", lxx
-                ? repo.lxxOccurrences(strongs, book, chapter, PAGE_SIZE, offset)
-                : repo.occurrences(strongs, book, chapter, PAGE_SIZE, offset));
+        model.addAttribute("forms", forms);
+        model.addAttribute("wholeUrl", link.url()); // every book again, of the same forms
+        model.addAttribute("bookUrl", book == null ? null : link.url(book, null));
+        model.addAttribute("shown", shown);
+        if (forms != null) {
+            WordForms.Verse strip = shown == 0 ? null : forms.stripVerse(wordForms, place, book);
+            model.addAttribute("strip", strip == null ? null : forms.strip(strip, wordForms.verseWords(word, strip.i())));
+            model.addAttribute("entries", forms.entries(wordForms.verses(strongs, word.text(),
+                    places.subList(offset, Math.min(offset + PAGE_SIZE, shown)))));
+        }
+        model.addAttribute("previousUrl", page > 1 ? link.url(book, chapter, page - 1, at) : null);
+        model.addAttribute("nextUrl", page < pages ? link.url(book, chapter, page + 1, at) : null);
         model.addAttribute("page", page);
         model.addAttribute("pages", pages);
         model.addAttribute("shownFrom", String.format(Locale.US, "%,d", offset + 1));
-        model.addAttribute("shownTo", String.format(Locale.US, "%,d", Math.min(offset + PAGE_SIZE, verses)));
+        model.addAttribute("shownTo", String.format(Locale.US, "%,d", Math.min(offset + PAGE_SIZE, shown)));
         model.addAttribute("lxxTotal", lxxTotal);
         model.addAttribute("apocryphaTotal", lxxAll - lxxTotal);
         List<BibleRepository.Translation> translations = greek ? repo.lxxSources(strongs) : repo.lxxTranslations(strongs);
@@ -116,6 +140,7 @@ public class StrongsController {
         model.addAttribute("phonetic", phonetic(entry));
         model.addAttribute("strongsEntry", withoutHead(entry));
         model.addAttribute("dictionaries", dictionaries(greek, !lexicon.isEmpty(), more));
+        return "strongs";
     }
 
     /**

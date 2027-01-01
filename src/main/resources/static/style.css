@@ -785,6 +785,9 @@ body.resizing-columns, body.resizing-columns * { cursor: col-resize !important; 
 .wd-strongs:hover { text-decoration: none; }
 .wd-strongs:hover .wd-count { text-decoration: underline; text-underline-offset: 3px; }
 .wd-sn { font-weight: 600; }
+.wd-form { display: block; width: fit-content; margin-top: 4px; font: 13px/1.4 var(--sans); }
+.wd-form:hover { text-decoration: none; }
+.wd-form:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
 .wd-also { margin: 8px 0 0; font: 12.5px/1.5 var(--sans); color: var(--ink3); }
 .wd-also a { color: var(--ink2); }
 .wd-lxx { margin: 12px 0 0; font: 13px/1.5 var(--sans); color: var(--ink2); }
@@ -1153,6 +1156,91 @@ a.chap-link:hover > span:first-child, a.chap-sum:hover b { text-decoration: unde
 }
 .occ-greek { font-family: var(--greek-font); }
 .occ-note { font-size: 0.9em; font-style: italic; color: var(--ink3); }
+
+/* ---------- a word's forms on its Strong's page (the user's pick "Interlinear", 2027-01-01) ---------- */
+
+/* One verse word by word at the top, in the verse page's stacks, a single row (charts.js, oneRow). A number goes to
+   every form of its word, a written word to its own form; the chosen one of the two is in the accent. */
+.form-strip { margin: 0 0 48px; }
+.fs-where, .fs-key { margin: 0; font: 13px/1.5 var(--sans); color: var(--ink2); }
+.fs-where { margin-bottom: 14px; }
+.fs-where a { font-weight: 600; }
+.fs-part { margin-left: 4px; color: var(--ink3); }
+.fs-key { margin-top: 20px; }
+.fs-key b { font-weight: 600; color: var(--ink); }
+.fs-line { gap: 16px 28px; }
+.fs-line.fs-measure { width: max-content; flex-wrap: nowrap; }
+.fs-line .rl-word { cursor: default; }
+.fs-line .rl-word[hidden] { display: none; }
+.fs-line .rl-word:hover .rl-original { color: inherit; }
+.fs-line .rl-nums { font-size: 11.5px; }
+.fs-line .rl-original, .fs-line .rl-translit, .fs-line .rl-gloss { white-space: nowrap; }
+.fs-line .rl-go { color: inherit; }
+.fs-line .rl-go:hover { text-decoration: none; }
+.fs-line a.rl-go[href]:hover .rl-original { color: var(--acc); text-decoration: underline 1px; text-underline-offset: 6px; }
+.fs-line .rl-go:not([href]) { cursor: default; }
+.fs-kind { margin-top: 3px; font: 11.5px/1.5 var(--sans); white-space: nowrap; color: var(--ink3); }
+.fs-hit::after { background: var(--acc); }
+.fs-hit .fs-kind { color: var(--ink2); }
+.fs-line .rl-num.fs-on { color: var(--acc); font-weight: 700; }
+.fs-line .rl-word .rl-go.fs-on .rl-original { color: var(--acc); }
+
+/* A written form in a title is a little bigger than the words around it */
+.title-form { font-size: 1.2em; line-height: 1; }
+.title-form:lang(he) { font-size: 1.35em; }
+.title-n .title-form { font-size: 20px; color: var(--ink); }
+.title-n .title-form:lang(he) { font-size: 24px; }
+
+/* Under the occurrences' title: what is picked, and the way back */
+.form-under { display: grid; gap: 12px; margin: 0 0 18px; font: 14px/1.55 var(--sans); color: var(--ink2); }
+.form-under p { margin: 0; }
+.form-under .nb { display: inline-block; text-decoration: none; }
+.form-means { display: block; margin-top: 3px; font: 16px/1.55 var(--serif); color: var(--ink2); }
+.form-under .form-note, .form-list .form-note { font: 12.5px/1.5 var(--sans); color: var(--ink3); }
+.form-way {
+    display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 14px; padding: 9px 8px 10px 0;
+    border-top: 1px solid var(--rule); color: var(--ink2); box-shadow: inset 2px 0 transparent;
+}
+.form-way:hover { background: var(--surface); text-decoration: none; }
+.form-way .fl-n { text-align: right; }
+.form-way[aria-current] { color: var(--ink); background: var(--acc-soft); box-shadow: inset 2px 0 var(--acc); }
+
+/* An occurrence: its reference, code and grammar, then the lines: the original, the English, word for word */
+.form-under + .occurrences > li:first-child { border-top: 1px solid var(--rule); }
+.occ-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.occ-top .ref { margin-right: 0; }
+.occ-code { font: 600 12px/1.5 var(--sans); letter-spacing: 0.02em; color: var(--ink); }
+.occ-plain { font: 13px/1.5 var(--sans); color: var(--ink2); }
+.occ-lines { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 5px 14px; align-items: baseline; margin: 8px 0 0; }
+.occ-lines dt { font: 12px/1.5 var(--sans); color: var(--ink3); }
+.occ-lines dd { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink2); }
+.occ-orig { display: block; font-size: 19px; line-height: 1.5; }
+.occ-orig:lang(grc) { font-family: var(--greek-font); }
+.occ-orig:lang(he) { font-family: var(--hebrew-font); font-size: 24px; line-height: 1.5; }
+.occ-lines b, .occ-orig a { font-weight: inherit; color: var(--ink); text-decoration: underline 2px var(--acc); text-underline-offset: 4px; }
+.occ-orig:lang(he) b, .occ-orig:lang(he) a { text-underline-offset: 7px; }
+.occ-orig a:hover { color: var(--acc); }
+.occ-int { font-style: italic; }
+.occ-lines .occ-none { font-style: italic; color: var(--ink3); }
+
+/* The list of forms, the first tab beside the occurrences */
+.form-list { max-width: 440px; }
+.form-list ul { list-style: none; margin: 0; padding: 0; }
+.form-list h3 { margin: 22px 0 6px 10px; font: 600 13px/1.5 var(--sans); color: var(--ink); }
+.form-list .form-note { margin: -4px 0 6px 10px; }
+.form-list a {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 8px 4px 10px;
+    font: 13.5px/1.5 var(--sans); color: var(--ink2); box-shadow: inset 2px 0 transparent;
+}
+.form-list a:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
+.form-list a:focus-visible { outline-offset: -2px; }
+.form-list a[aria-current] { background: var(--acc-soft); color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 var(--acc); }
+.fl-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; min-width: 0; }
+.fl-form { font: 18px/1.35 var(--greek-font); color: var(--ink); }
+.fl-form:lang(he) { font: 22px/1.35 var(--hebrew-font); }
+.fl-note { font-size: 12px; font-weight: 400; color: var(--ink3); }
+.form-list a[aria-current] .fl-note, .form-list a:hover .fl-note { color: var(--ink2); }
+.fl-n { flex: none; font-variant-numeric: lining-nums tabular-nums; }
 
 /* ---------- word search ---------- */
 

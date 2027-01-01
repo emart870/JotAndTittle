@@ -53,6 +53,9 @@
         <span class="wd-count" th:if="${n != null}" th:text="${n} + (${n == 1} ? ' time' : ' times') + ' in the ' + (${lxx} ? 'LXX' : (${hebrew} ? 'Old Testament' : 'New Testament'))">143 times in the New Testament</span>
         <span aria-hidden="true">→</span>
     </a>
+    <!-- Only this form of the word (ἠγάπησεν, not every ἀγαπάω): its Strong's page with the form picked, this verse at the top -->
+    <a class="wd-form" th:if="${w.main}" th:with="at=${book.code + '.' + chapter + '.' + verse + '.' + w.position}"
+       th:href="${lxx} ? @{/strongs/{n}(n=${w.main.display},form='here',at=${at},text='lxx')} : @{/strongs/{n}(n=${w.main.display},form='here',at=${at})}"><span>Only this form</span> <span aria-hidden="true">→</span></a>
     <p class="wd-none" th:if="${w.main == null and #lists.isEmpty(w.prefixes) and #lists.isEmpty(w.pieces)}">This word has no Strong's number.</p>
     <p class="wd-also" th:if="${#lists.isEmpty(w.pieces) and !#lists.isEmpty(w.prefixes)}">Joined to it:
         <th:block th:each="t, st : ${w.prefixes}"><a th:href="@{/strongs/{n}(n=${t.display})}" th:text="${t.display}">H9001</a><th:block th:unless="${st.last}">, </th:block></th:block></p>

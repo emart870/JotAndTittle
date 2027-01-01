@@ -3,6 +3,8 @@
 // "Frequency"), Biblical Order or Descending Order for the books (remembered), and clicking a book or chapter, or
 // the Strong's page's New Testament / LXX switch, updates the charts and the verse list in place, without
 // reloading the page.
+// The Strong's page's forms work the same way (data-land on the link: where the keyboard goes after it), and the verse
+// word by word at its top is kept to one row here.
 // Also the Strong's page's dictionary tabs (a click, or ← → on a tab, shows its panel); the chosen tab is kept when
 // the section is replaced.
 (function () {
@@ -50,7 +52,28 @@
             b.addEventListener('click', function () { localStorage.setItem(SORT, b.dataset.sort); apply(section); });
         });
         apply(section);
+        oneRow(section);
         folderTab(section);
+    }
+
+    // The verse word by word at the top of a Strong's page: one row, as many words around the word as fit, so the page
+    // below it never moves. The words left out are still on the verse's page.
+    function oneRow(section) {
+        var line = section && section.querySelector('.fs-line');
+        if (!line) return;
+        var words = Array.from(line.children), hit = Math.max(0, words.findIndex(function (w) { return w.classList.contains('fs-hit'); }));
+        words.forEach(function (w) { w.hidden = false; });
+        line.classList.add('fs-measure');
+        var wide = words.map(function (w) { return Math.ceil(w.getBoundingClientRect().width) + 1; });
+        line.classList.remove('fs-measure');
+        var gap = parseFloat(getComputedStyle(line).columnGap) || 0, room = line.clientWidth, from = hit, to = hit, used = wide[hit], more = true;
+        while (more) {
+            more = false;
+            if (from > 0 && used + gap + wide[from - 1] <= room) { used += gap + wide[--from]; more = true; }
+            if (to < words.length - 1 && used + gap + wide[to + 1] <= room) { used += gap + wide[++to]; more = true; }
+        }
+        words.forEach(function (w, n) { w.hidden = n < from || n > to; });
+        section.querySelector('.fs-part').hidden = from === 0 && to === words.length - 1;
     }
 
     // The "Folder tab": one tinted shape behind the picked book's column, its section's coloured bar and name, and the
@@ -106,10 +129,33 @@
         }
         return d + ' Z';
     }
-    window.addEventListener('resize', function () { folderTab(document.getElementById('concordance')); });
-    if (document.fonts) document.fonts.ready.then(function () { folderTab(document.getElementById('concordance')); });
+    function draw() {
+        var section = document.getElementById('concordance');
+        oneRow(section);
+        folderTab(section);
+    }
+    window.addEventListener('resize', draw);
+    if (document.fonts) document.fonts.ready.then(draw);
 
-    function load(url, push) {
+    // After picking a form (land: the kind of link that was clicked) the keyboard is on the same link in the new
+    // section, or on the title; the list at the side stays where it was, and the occurrences start in sight.
+    function arrive(section, land, railTop) {
+        var rail = section.querySelector('.strongs-rail'), title = document.getElementById('occurrence-list');
+        var on = section.querySelector('.form-list [aria-current]');
+        if (rail && railTop != null) rail.scrollTop = railTop;
+        if (rail && on && on.offsetParent) {
+            var r = on.getBoundingClientRect(), b = rail.getBoundingClientRect();
+            if (r.top < b.top || r.bottom > b.bottom) rail.scrollTop += r.top - b.top - b.height / 3;
+        }
+        if (!land) return;
+        var to = {row: on, way: section.querySelector('.form-way[aria-current]'), word: section.querySelector('.fs-hit .rl-go'),
+            number: section.querySelector('.fs-hit .fs-on')}[land] || title;
+        if (to) to.focus({preventScroll: true});
+        var top = title.getBoundingClientRect().top;
+        if (top < 0 && land !== 'word' && land !== 'number') window.scrollBy({top: top - 24, behavior: 'instant'});
+    }
+
+    function load(url, push, land) {
         var section = document.getElementById('concordance');
         section.classList.add('loading');
         fetch(url).then(function (r) {
@@ -121,12 +167,14 @@
             if (!fresh) throw new Error('no section');
             var hadChapters = !!section.querySelector('.chapter-chart');
             var tab = section.querySelector('[data-tabs] [aria-selected="true"]');
+            var rail = section.querySelector('.strongs-rail'), railTop = rail ? rail.scrollTop : null;
             section.replaceWith(fresh);
             setup(fresh);
             var same = tab && fresh.querySelector('[data-tabs] [data-tab="' + tab.dataset.tab + '"]');
             if (same) showTab(same);
             document.title = doc.title;
             if (push) history.pushState(null, '', url);
+            arrive(fresh, land, railTop);
             var chapters = fresh.querySelector('.chapter-chart');
             if (chapters && !hadChapters) chapters.scrollIntoView({block: 'nearest', behavior: 'smooth'});
         }).catch(function () { location.href = url; });
@@ -151,6 +199,15 @@
         e.preventDefault();
     });
 
+    // The list of forms: ↑ ↓ Home End go through it
+    document.addEventListener('keydown', function (e) {
+        var row = e.target.closest && e.target.closest('.form-list a');
+        if (!row || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        var rows = Array.from(row.closest('.form-list').querySelectorAll('a')), i = rows.indexOf(row);
+        var to = rows[{ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1}[e.key]];
+        if (to) { e.preventDefault(); to.focus(); }
+    });
+
     // The spectrum's hover box is centred over its column; one that would run past the window's edge (the last
     // columns, a long name) is moved in just enough to fit.
     function fitTip(e) {
@@ -170,7 +227,7 @@
         if (!a || !a.href || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         if (a.hasAttribute('data-noop')) return; // a link to what is already shown (all books, the whole book)
-        load(a.href, true);
+        load(a.href, true, a.dataset.land);
     });
     window.addEventListener('popstate', function () { load(location.href, false); });
     setup(document.getElementById('concordance'));

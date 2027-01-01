@@ -30,9 +30,9 @@ import java.util.Map;
 public record ChartBar(String label, String url, boolean active, int count, int words, String countText,
                        String pctText, double countWidth, double pctWidth, boolean showLabel, String tip) {
 
-    /** One bar per book where the word occurs. */
+    /** One bar per book where the word occurs. {@code link}: the page's address, whose forms a click keeps. */
     static List<ChartBar> books(List<BibleRepository.BookCount> counts, Map<Integer, Integer> words, Book selected,
-                                String display, boolean lxx, String language) {
+                                StrongsLink link, String language) {
         int maxCount = counts.stream().mapToInt(BibleRepository.BookCount::count).max().orElse(1);
         double maxPct = counts.stream().mapToDouble(c -> percent(c.count(), words.get(c.book().id()))).max().orElse(1);
         List<ChartBar> out = new ArrayList<>();
@@ -43,7 +43,7 @@ public record ChartBar(String label, String url, boolean active, int count, int 
             String tip = c.book().name() + ": " + times(c.count()) + " · " + formatPercent(pct) + " of its "
                     + String.format(Locale.US, "%,d", total) + " " + language + " words · "
                     + (active ? "click to show all books" : "click to see it chapter by chapter");
-            out.add(new ChartBar(c.book().name(), active ? url(display, null, null, lxx) : url(display, c.book(), null, lxx),
+            out.add(new ChartBar(c.book().name(), active ? link.url() : link.url(c.book(), null),
                     active, c.count(), total, String.valueOf(c.count()), formatPercent(pct),
                     100.0 * c.count() / maxCount, maxPct > 0 ? 100.0 * pct / maxPct : 0, true, tip));
         }
@@ -70,7 +70,7 @@ public record ChartBar(String label, String url, boolean active, int count, int 
 
     /** One column per chapter of the book, including chapters where the word doesn't occur. */
     static List<ChartBar> chapters(List<BibleRepository.ChapterCount> counts, Map<Integer, Integer> words, Book book,
-                                   Integer selected, String display, boolean lxx, String language) {
+                                   Integer selected, StrongsLink link, String language) {
         Map<Integer, Integer> byChapter = new HashMap<>();
         counts.forEach(c -> byChapter.put(c.chapter(), c.count()));
         int last = 0;
@@ -95,29 +95,12 @@ public record ChartBar(String label, String url, boolean active, int count, int 
                     + (total > 0 ? " · " + formatPercent(pct) + " of its " + String.format(Locale.US, "%,d", total)
                     + " " + language + " words" : "")
                     + (count == 0 ? "" : active ? " · click to show the whole book" : " · click to list them");
-            String url = count == 0 ? null : active ? url(display, book, null, lxx) : url(display, book, ch, lxx);
+            String url = count == 0 ? null : link.url(book, active ? null : ch);
             out.add(new ChartBar(String.valueOf(ch), url, active, count, total, String.valueOf(count),
                     formatPercent(pct), 100.0 * count / maxCount, maxPct > 0 ? 100.0 * pct / maxPct : 0,
                     true, tip));
         }
         return out;
-    }
-
-    private static String url(String display, Book book, Integer chapter, boolean lxx) {
-        StringBuilder u = new StringBuilder("/strongs/").append(display);
-        String sep = "?";
-        if (book != null) {
-            u.append(sep).append("book=").append(book.code());
-            sep = "&";
-        }
-        if (chapter != null) {
-            u.append(sep).append("chapter=").append(chapter);
-            sep = "&";
-        }
-        if (lxx) {
-            u.append(sep).append("text=lxx");
-        }
-        return u.toString();
     }
 
     static double percent(int count, Integer words) {
